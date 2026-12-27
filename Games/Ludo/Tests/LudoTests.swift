@@ -206,7 +206,7 @@ private func randomMove(_ state: LudoState, _ random: inout SeededGenerator) -> 
         }
     }
 
-    /// Com sorte no meio, só muitas partidas mostram a diferença. O Mestre fica de fora: ganha do Forte por pouco.
+    /// Com sorte no meio, só muitas partidas mostram a diferença. O Mestre fica de fora porque demora; veja o teste seguinte.
     @Test(arguments: zip(ComputerLevel.allCases.dropFirst().prefix(3), ComputerLevel.allCases))
     func eachLevelBeatsThePrevious(_ stronger: ComputerLevel, _ weaker: ComputerLevel) throws {
         for (table, percent) in [(options(.stars, 2), 50), (options(.traditional, 4), 25)] {
@@ -220,6 +220,43 @@ private func randomMove(_ state: LudoState, _ random: inout SeededGenerator) -> 
             print("torneio: \(stronger.name) venceu \(wins) de \(games) contra \(weaker.name), a \(table.players)")
             #expect(wins * 100 > games * (percent + 2))
         }
+    }
+
+    /// O Mestre só difere do Forte quando troca a jogada dele. Cada troca é julgada por muitas partidas novas, com os
+    /// mesmos dados para as duas jogadas; no total, elas têm de ganhar mais partidas do que perdem.
+    @Test func theMasterImprovesOnForte() throws {
+        var master = LudoComputer(level: .mestre, timeLimit: nil)
+        master.skill.games = 300
+        let forte = LudoComputer(level: .forte, timeLimit: nil)
+        var random = SeededGenerator(seed: 21), dice = SeededGenerator(seed: 22), switches = 0, gains = 0, losses = 0
+        for seed in 0..<2 as Range<UInt64> {
+            var state = LudoRules.newGame(options: options(.traditional, 2), seed: seed), turn = 0
+            while state.winners.isEmpty {
+                let seat = Seat(state.turn.seat), usual = try forte.chooseMove(from: state, seat: seat, random: &random)
+                turn += 1
+                if state.movable.count > 1, turn.isMultiple(of: 3) {
+                    let other = try master.chooseMove(from: state, seat: seat, random: &random)
+                    if other != usual {
+                        switches += 1
+                        let ends = try [usual, other].map { try #require(state.applying($0)) }
+                        for _ in 0..<600 {
+                            let luck = dice.next()
+                            let won = ends.map { end in
+                                var random = SeededGenerator(seed: luck)
+                                return end.winners.isEmpty
+                                    ? LudoTaste.playout(end.board, end.turn, random: &random, for: state.mover)
+                                    : end.winners.contains(state.mover)
+                            }
+                            if won[1], !won[0] { gains += 1 }
+                            if won[0], !won[1] { losses += 1 }
+                        }
+                    }
+                }
+                state = try #require(state.applying(usual))
+            }
+        }
+        print("mestre: \(switches) trocas, \(gains) partidas ganhas e \(losses) perdidas")
+        #expect(switches > 0 && gains > losses)
     }
 
     @Test func theMasterCannotSeeTheDice() throws {

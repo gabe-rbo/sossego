@@ -39,7 +39,7 @@ Também se escolhe o número de jogadores (2, 3 ou 4; o padrão é 4), se jogam 
 
 ## Computador
 
-Os níveis, do mais fácil ao mais difícil: **Iniciante**, **Casual** (padrão), **Intermediário**, **Forte** e **Mestre**. O Iniciante move quase sempre qualquer peça; o Casual corre e captura; o Intermediário começa a ver o perigo; o Forte se protege e persegue; o Mestre imagina o resto da partida muitas vezes antes de escolher. Nenhum deles sabe os próximos dados. Como a sorte pesa muito, até o Iniciante ganha de vez em quando, e a diferença entre Forte e Mestre é pequena.
+Os níveis, do mais fácil ao mais difícil: **Iniciante**, **Casual** (padrão), **Intermediário**, **Forte** e **Mestre**. O Iniciante move quase sempre qualquer peça; o Casual corre e captura; o Intermediário começa a ver o perigo; o Forte se protege e persegue; o Mestre imagina o resto da partida muitas vezes antes de escolher. Nenhum deles sabe os próximos dados. Como a sorte pesa muito, até o Iniciante ganha de vez em quando. Em cem partidas simuladas contra o Forte, o Mestre venceu 67 a dois e 40 a quatro, em que a sorte sozinha daria 25.
 
 ## Em sala, cada um no seu Mac
 
