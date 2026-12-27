@@ -8,7 +8,7 @@ public enum EmporioModule: GameModule {
     public static let info = GameInfo(
         id: "emporio",
         title: "Empório",
-        tagline: "Junte mercadorias, encha a prateleira e faça a fama do seu secos e molhados.",
+        tagline: "Encha a prateleira e faça a fama do seu secos e molhados.",
         family: .board,
         rules: [
             "Na sua vez, faça **uma coisa**: levar mercadorias, comprar um produto ou fazer uma encomenda.",

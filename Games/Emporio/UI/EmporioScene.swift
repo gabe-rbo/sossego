@@ -92,7 +92,7 @@ struct EmporioScene: View, Equatable {
         for (i, id) in table.guests.enumerated() {
             let guest = EmporioGuest.all[id], r = layout.guest(i, of: table.guests.count)
             panel(&context, r)
-            EmporioArt.text(&context, guest.name, size: 8.5, weight: .semibold, at: CGPoint(x: r.midX, y: r.minY + 8))
+            EmporioArt.text(&context, guest.name, size: 10, weight: .semibold, at: CGPoint(x: r.midX, y: r.minY + 8))
             let kinds = (0..<5).filter { guest.wants[$0] > 0 }
             let step = min(22, (r.width - 4) / CGFloat(kinds.count))
             for (k, kind) in kinds.enumerated() {
@@ -100,7 +100,7 @@ struct EmporioScene: View, Equatable {
                 EmporioArt.good(&context, kind, center: CGPoint(x: x, y: r.minY + 22), size: 13)
                 // Quanto você já tem na prateleira do que ele quer.
                 let have = min(table.shops[0].yield[kind], guest.wants[kind])
-                EmporioArt.text(&context, "\(have)/\(guest.wants[kind])", size: 8.5, weight: .bold,
+                EmporioArt.text(&context, "\(have)/\(guest.wants[kind])", size: 10, weight: .bold,
                                 color: have == guest.wants[kind] ? Theme.done : EmporioArt.ink,
                                 at: CGPoint(x: x, y: r.minY + 34))
             }
@@ -137,7 +137,7 @@ struct EmporioScene: View, Equatable {
             EmporioArt.good(&layer, good, center: CGPoint(x: r.minX + r.width * 0.33, y: r.minY + 18), size: 24)
             EmporioArt.text(&layer, "\(count)", size: 17, weight: .bold,
                             at: CGPoint(x: r.minX + r.width * 0.73, y: r.minY + 18))
-            EmporioArt.text(&layer, EmporioArt.words(good), size: 9, color: EmporioArt.soft,
+            EmporioArt.text(&layer, EmporioArt.words(good), size: 10, color: EmporioArt.soft,
                             at: CGPoint(x: r.midX, y: r.maxY - 8))
         }
     }
@@ -145,15 +145,15 @@ struct EmporioScene: View, Equatable {
     private func drawMine(_ context: inout GraphicsContext) {
         let r = layout.mine, shop = table.shops[0]
         panel(&context, r, active: table.turn == 0 && !table.isOver)
-        let x = r.minX + 36
+        let x = r.minX + 39
         EmporioArt.text(&context, "Você", size: 11, weight: .bold, at: CGPoint(x: x, y: r.minY + 11))
         EmporioArt.text(&context, "\(shop.fame)", size: 27, weight: .bold, at: CGPoint(x: x, y: r.minY + 33))
-        EmporioArt.text(&context, "de \(table.goal) de fama", size: 8.5, color: EmporioArt.soft,
+        EmporioArt.text(&context, "de \(table.goal) de fama", size: 10, color: EmporioArt.soft,
                         at: CGPoint(x: x, y: r.minY + 50))
-        EmporioArt.text(&context, "caixa \(till.total)/\(EmporioTable.limit)", size: 9.5, weight: .bold,
+        EmporioArt.text(&context, "caixa \(till.total)/\(EmporioTable.limit)", size: 10, weight: .bold,
                         color: till.total > EmporioTable.limit ? Theme.error : EmporioArt.ink,
                         at: CGPoint(x: x, y: r.minY + 64))
-        EmporioArt.text(&context, "\(shop.cards.count) \(shop.cards.count == 1 ? "produto" : "produtos")", size: 8.5,
+        EmporioArt.text(&context, "\(shop.cards.count) \(shop.cards.count == 1 ? "produto" : "produtos")", size: 10,
                         color: EmporioArt.soft, at: CGPoint(x: x, y: r.minY + 76))
         for good in 0...5 {
             let box = layout.mineGood(good)
@@ -178,7 +178,7 @@ struct EmporioScene: View, Equatable {
             } else {
                 context.stroke(Path(roundedRect: box, cornerRadius: 6), with: .color(EmporioArt.woodDark),
                                style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                EmporioArt.text(&context, "encomenda", size: 9, color: EmporioArt.soft,
+                EmporioArt.text(&context, "encomenda", size: 10, color: EmporioArt.soft,
                                 at: CGPoint(x: box.midX, y: box.midY))
             }
         }
@@ -198,7 +198,7 @@ struct EmporioScene: View, Equatable {
             EmporioArt.good(&context, good, center: CGPoint(x: x, y: r.minY + 25), size: 12)
             EmporioArt.text(&context, "\(shop.goods[good])", size: 11, weight: .bold, at: CGPoint(x: x, y: r.minY + 38))
             if good < 5 {
-                EmporioArt.text(&context, "+\(shop.yield[good])", size: 9.5, weight: .semibold,
+                EmporioArt.text(&context, "+\(shop.yield[good])", size: 10, weight: .semibold,
                                 color: shop.yield[good] > 0 ? EmporioArt.ink : EmporioArt.soft.opacity(0.6),
                                 at: CGPoint(x: x, y: r.minY + 49))
             }
@@ -224,12 +224,12 @@ struct EmporioScene: View, Equatable {
         }
         // Produtos e fregueses.
         let count = "\(shop.cards.count) prod." + (shop.guests.isEmpty ? "" : " · \(shop.guests.count) freg.")
-        EmporioArt.text(&context, count, size: 9, color: EmporioArt.soft,
+        EmporioArt.text(&context, count, size: 10, color: EmporioArt.soft,
                         at: CGPoint(x: r.maxX - 6, y: r.minY + 69), anchor: .trailing)
         if let last = played[seat] {
             let box = CGRect(x: r.minX + 6, y: r.minY + 84, width: r.width - 12, height: r.height - 86)
             context.draw(Text(emporioAction(last))
-                .font(.system(size: 9.5, weight: last.guest == nil ? .regular : .bold))
+                .font(.system(size: 10, weight: last.guest == nil ? .regular : .bold))
                 .foregroundStyle(EmporioArt.ink), in: box)
         }
     }

@@ -55,12 +55,12 @@ struct EmporioLayout: Equatable {
     var mine: CGRect { CGRect(x: 0, y: 380, width: width, height: 86) }
 
     func mineGood(_ good: Int) -> CGRect {
-        let w = min(50, (width - 72 - 204 - 4) / 6)
-        return CGRect(x: 70 + CGFloat(good) * w, y: mine.minY + 6, width: w - 2, height: 74)
+        let w = min(50, (width - 78 - 219 - 4) / 6)
+        return CGRect(x: 76 + CGFloat(good) * w, y: mine.minY + 6, width: w - 2, height: 74)
     }
 
     func order(_ index: Int) -> CGRect {
-        CGRect(x: width - 4 - CGFloat(3 - index) * 68 + 4, y: mine.minY + 4, width: 64, height: 78)
+        CGRect(x: width - 4 - CGFloat(3 - index) * 73 + 4, y: mine.minY + 4, width: 69, height: 78)
     }
 
     func opponent(_ seat: Int) -> CGRect {

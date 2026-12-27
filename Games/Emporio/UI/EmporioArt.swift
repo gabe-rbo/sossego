@@ -166,15 +166,17 @@ enum EmporioArt {
         context.stroke(Path(roundedRect: r.insetBy(dx: 2, dy: 2), cornerRadius: 4), with: .color(wood), lineWidth: 1)
         context.stroke(outline, with: .color(woodDark), lineWidth: 1)
         good(&context, card.good, center: CGPoint(x: r.minX + 13, y: r.minY + 13), size: 19)
-        text(&context, "+1", size: 9, weight: .bold, color: soft, at: CGPoint(x: r.minX + 29, y: r.minY + 13))
+        text(&context, "+1", size: 10, weight: .bold, color: soft, at: CGPoint(x: r.minX + 29, y: r.minY + 13))
         if card.fame > 0 {
             fameSeal(&context, card.fame, center: CGPoint(x: r.maxX - 12, y: r.minY + 12), size: 16)
         } else {
             tier(&context, card.tier, in: CGRect(x: r.maxX - 20, y: r.minY + 6, width: 13, height: 12))
         }
-        context.draw(Text(card.name).font(.system(size: 9, weight: .semibold, design: .serif)).foregroundStyle(ink),
-                     in: centered(card.name, CGRect(x: r.minX + 3, y: r.minY + 23, width: r.width - 6, height: 24),
-                                  context: context))
+        let lines = lines(of: card.name, width: r.width - 6, context: context)
+        for (index, line) in lines.enumerated() {
+            context.draw(Text(line).font(nameFont).foregroundStyle(ink),
+                         at: CGPoint(x: r.midX, y: r.minY + 35 + (CGFloat(index) - CGFloat(lines.count - 1) / 2) * 11.5))
+        }
         cost(&context, card.cost, in: CGRect(x: r.minX + 3, y: r.minY + 47, width: r.width - 6, height: 28))
         if buyable {
             let green = Theme.done
@@ -189,11 +191,17 @@ enum EmporioArt {
         }
     }
 
-    /// Centraliza um texto de até duas linhas dentro de um retângulo.
-    private static func centered(_ name: String, _ r: CGRect, context: GraphicsContext) -> CGRect {
-        let resolved = context.resolve(Text(name).font(.system(size: 9, weight: .semibold, design: .serif)))
-        let size = resolved.measure(in: r.size)
-        return CGRect(x: r.midX - size.width / 2, y: r.midY - size.height / 2, width: size.width + 0.5, height: size.height)
+    private static let nameFont = Font.system(size: 10, weight: .semibold, design: .serif)
+
+    /// O nome inteiro em uma linha ou, se não couber, em duas o mais iguais possível.
+    private static func lines(of name: String, width: CGFloat, context: GraphicsContext) -> [String] {
+        func measure(_ text: String) -> CGFloat {
+            context.resolve(Text(text).font(nameFont)).measure(in: CGSize(width: CGFloat.infinity, height: .infinity)).width
+        }
+        guard measure(name) > width else { return [name] }
+        let words = name.split(separator: " ")
+        let cuts = (1..<max(2, words.count)).map { [words.prefix($0).joined(separator: " "), words.dropFirst($0).joined(separator: " ")] }
+        return cuts.min { max(measure($0[0]), measure($0[1])) < max(measure($1[0]), measure($1[1])) } ?? [name]
     }
 
     /// O verso, para montes e encomendas secretas: a prateleira em pontos.
@@ -210,7 +218,7 @@ enum EmporioArt {
             context.fill(Path(ellipseIn: CGRect(x: x - 2, y: r.midY + side * 0.45, width: 4, height: 4)),
                          with: .color(ink))
         }
-        if let label { text(&context, label, size: 9, weight: .bold, at: CGPoint(x: r.midX, y: r.maxY - 9)) }
+        if let label { text(&context, label, size: 10, weight: .bold, at: CGPoint(x: r.midX, y: r.maxY - 9)) }
     }
 }
 
