@@ -81,6 +81,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Vaivém, inspirado em Mini Motorways ★ | Ação e estratégia |
 | Azulejaria, inspirada em shapez | Ação e estratégia |
 | Estopim, inspirado em Bomberman | Ação e estratégia |
+| Alvará, inspirado em SimCity | Ação e estratégia |
 | Torreão, blocos que caem ★ | Ação e estratégia |
 | Despensa, labirinto com perseguidores ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
