@@ -266,7 +266,7 @@ private struct BlastScoreboard: View, Equatable {
         return VStack(spacing: 3) {
             HStack(spacing: 4) {
                 TatuIcon(seat: seat).frame(width: 22, height: 22)
-                Text(name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(name).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
                 Text("\(player.wins)/\(values.target)").font(.callout.monospacedDigit())
             }
@@ -294,7 +294,7 @@ private struct BlastScoreboard: View, Equatable {
         .padding(.vertical, 5)
         .background(Theme.cell, in: .rect(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(style.color.opacity(0.7), lineWidth: 1.5))
-        .opacity(player.isAlive ? 1 : 0.6)
+        .available(player.isAlive)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name): \(player.wins) de \(quantity(values.target, "rodada", "rodadas")), "
             + (player.isAlive ? "\(quantity(player.capacity, "pote", "potes")), alcance \(player.range)" : "fora desta rodada"))
