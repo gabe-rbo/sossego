@@ -1,4 +1,5 @@
 import BatalhaNavalRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -29,6 +30,8 @@ public enum BatalhaNavalModule: GameModule {
 
 private struct BatalhaNavalScreen: View {
     @State private var session: GameSession<BatalhaNavalRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
     @AppStorage("batalha-naval.marcaAguaCerta") private var marksWake = true
 
     init(store: SaveStore) {
@@ -62,6 +65,23 @@ private struct BatalhaNavalScreen: View {
                         .disabled(session.state.map { $0.options.allowsTouching || !$0.options.announcesSunk } ?? false)
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: BatalhaNavalRules.State, _ new: BatalhaNavalRules.State) -> Cue? {
+        if new.isPlacing {
+            // Da frota do outro, nada se ouve.
+            let moved = zip(old.seas[0].ships, new.seas[0].ships).count { $0 != $1 }
+            return moved == 0 ? nil : moved == 1 ? .place : .shuffle
+        }
+        guard let side = new.seas.indices.first(where: { new.seas[$0].shots.count > old.seas[$0].shots.count }),
+              let shot = new.seas[side].shots.last else { return .turn }
+        return switch new.marks(on: side)[BatalhaNavalRules.size.index(shot)] {
+        case .hit: .capture
+        case .sunk: side == 1 ? .complete(step: 3) : .complete(step: 0)
+        case .miss, .unknown: .lift
+        }
     }
 
     private func caption(_ state: BatalhaNavalState) -> String {

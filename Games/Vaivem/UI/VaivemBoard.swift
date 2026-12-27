@@ -277,13 +277,13 @@ struct VaivemBoard: View {
         let last = sketch.cells.last!
         // De volta à casa, ela recupera a saída que tinha.
         if sketch.cells.count > 1 || sketch.oldExit.map({ session.send(.link($0, last)) }) != true { session.send(.unlink(last, cell)) }
-        chimes.play(.wood, note: 62, volume: 0.14)
+        chimes.play(.wood, note: 64, volume: 0.14)
         tap()
     }
 
     private func erase(_ cell: Int) {
         guard session.send(.erase(cell)) else { return }
-        chimes.play(.wood, note: 55, volume: 0.16)
+        chimes.play(.wood, note: 57, volume: 0.16)
         tap()
     }
 
@@ -340,7 +340,7 @@ struct VaivemBoard: View {
     private func buyTiles() {
         isFocused = true
         guard session.send(.buyTiles) else { return complain(.noMoney) }
-        chimes.play(.bell, note: 64, volume: 0.2)
+        chimes.play(.bell, note: 66, volume: 0.2)
     }
 
     private func addRoundabout(_ cell: Int) {
@@ -349,7 +349,7 @@ struct VaivemBoard: View {
             return problem == .invalid ? complain(.needsCrossing) : complain(problem)
         }
         session.send(input)
-        chimes.play(.bell, note: 69, volume: 0.2)
+        chimes.play(.bell, note: 71, volume: 0.2)
         tool = .road
     }
 
@@ -371,7 +371,7 @@ struct VaivemBoard: View {
             return problem == .invalid ? say("O viaduto liga duas ruas que ainda não têm viaduto") : complain(problem)
         }
         session.send(input)
-        chimes.play(.bell, note: 74, volume: 0.2)
+        chimes.play(.bell, note: 76, volume: 0.2)
         (anchor, notice) = (nil, nil)
         tool = .road
     }
@@ -502,11 +502,11 @@ private struct Sounds: View, Equatable {
         Color.clear.onChange(of: values) { old, new in
             // Partida nova: os números só voltam atrás aí.
             guard new.delivered >= old.delivered, new.homes >= old.homes else { return }
-            if new.isClosed, !old.isClosed { return chimes.play(.low, note: 43, volume: 0.4) }
-            if new.medals > old.medals { chimes.play(.bell, note: 84, volume: 0.3) }
+            if new.isClosed, !old.isClosed { return chimes.play(.low, note: 45, volume: 0.4) }
+            if new.medals > old.medals { chimes.play(.bell, note: 86, volume: 0.3) }
             if new.shops > old.shops { chimes.play(.bell, note: pentatonic(new.shops % 5 + 5), volume: 0.2) }
-            if new.homes > old.homes { chimes.play(.wood, note: 67, volume: 0.14) }
-            if new.alarm > old.alarm { chimes.play(.low, note: 50, volume: 0.35) }
+            if new.homes > old.homes { chimes.play(.wood, note: 69, volume: 0.14) }
+            if new.alarm > old.alarm { chimes.play(.low, note: 52, volume: 0.35) }
             // Muitas entregas por segundo viram ruído: soa uma a cada três.
             if new.delivered / 3 > old.delivered / 3 {
                 let step = new.delivered / 3 % 14

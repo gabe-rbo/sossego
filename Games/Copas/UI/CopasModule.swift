@@ -1,3 +1,4 @@
+import ChimeKit
 import CopasRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum CopasModule: GameModule {
 
 private struct CopasScreen: View {
     @State private var session: GameSession<CopasRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -51,6 +54,15 @@ private struct CopasScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { CopasOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: CopasRules.State, _ new: CopasRules.State) -> Cue? {
+        if new.handNumber != old.handNumber { return .shuffle }
+        if new.results.count > old.results.count { return .complete(step: new.results.last?.points[0] == 0 ? 4 : 0) }
+        if old.phase == .pass { return new.phase != .pass || (new.passed[0] != nil && old.passed[0] == nil) ? .slide : nil }
+        return .card
     }
 
     private func caption(_ state: CopasRules.State) -> String {

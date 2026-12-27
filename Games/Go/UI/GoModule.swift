@@ -1,3 +1,4 @@
+import ChimeKit
 import GoRules
 import SuiteCore
 import SuiteUI
@@ -35,6 +36,8 @@ public enum GoModule: GameModule {
 
 private struct GoScreen: View {
     @State private var session: GameSession<GoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @AppStorage("go.pedrasEmPerigo") private var showsDanger = true
 
     init(store: SaveStore) {
@@ -62,6 +65,14 @@ private struct GoScreen: View {
                         .help(showsDanger ? "Não marcar pedras em perigo" : "Marcar grupos com uma liberdade só")
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: GoRules.State, _ new: GoRules.State) -> Cue? {
+        if new.phase != .playing || old.phase != .playing { return new.phase == old.phase ? .select : .turn }
+        if new.captures != old.captures { return .capture }
+        return new.passed != nil ? .turn : .stone
     }
 
     private func caption(_ state: GoState) -> String {

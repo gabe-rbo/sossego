@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -34,6 +35,8 @@ public enum VeredasModule: GameModule {
 
 private struct VeredasScreen: View {
     @State private var session: GameSession<VeredasRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -58,6 +61,12 @@ private struct VeredasScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { VeredasOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: session.state.flatMap { $0.options.opponent.level == nil ? nil : Seat($0.personSeat) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: VeredasRules.State, _ new: VeredasRules.State) -> Cue? {
+        new.table.events.isEmpty ? .place : .complete(step: min(7, new.table.events.reduce(0) { $0 + $1.points } / 3))
     }
 
     private func caption(_ state: VeredasRules.State) -> String {

@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -34,6 +35,8 @@ public enum TrucoModule: GameModule {
 
 private struct TrucoScreen: View {
     @State private var session: GameSession<TrucoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     @State private var showsHouseRules = false
 
     init(store: SaveStore) {
@@ -57,6 +60,15 @@ private struct TrucoScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { TrucoOptionsForm(options: $0, showsHouseRules: $showsHouseRules) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: TrucoRules.State, _ new: TrucoRules.State) -> Cue? {
+        if new.handNumber != old.handNumber { return .shuffle }
+        if let result = new.result, old.result == nil { return .complete(step: result.team == 0 ? 4 : 0) }
+        func played(_ state: TrucoRules.State) -> Int { state.tricks.reduce(0) { $0 + $1.plays.count } }
+        return played(new) > played(old) ? .card : .turn
     }
 
     private func caption(_ state: TrucoRules.State) -> String {

@@ -1,3 +1,4 @@
+import ChimeKit
 import DominoRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum DominoModule: GameModule {
 
 private struct DominoScreen: View {
     @State private var session: GameSession<DominoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     @AppStorage("domino.compraSozinho") private var isAutomatic = false
 
     init(store: SaveStore) {
@@ -67,6 +70,20 @@ private struct DominoScreen: View {
                     .help("Comprar e passar sozinho")
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: DominoRules.State, _ new: DominoRules.State) -> Cue? {
+        if new.roundNumber != old.roundNumber { return .shuffle }
+        if let result = new.result, old.result == nil { return .complete(step: result.team == 0 ? 4 : 0) }
+        guard new.events.count > old.events.count else { return nil }
+        return switch new.events.last?.action {
+        case .played: .stone
+        case .drew: .slide
+        case .passed: .refuse
+        case nil: nil
+        }
     }
 
     private func caption(_ state: DominoState) -> String {

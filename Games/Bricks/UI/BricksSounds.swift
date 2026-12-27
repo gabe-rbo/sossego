@@ -29,11 +29,11 @@ struct BricksSounds: View, Equatable {
     var body: some View {
         Color.clear.onChange(of: values) { old, new in
             guard new.score >= old.score else { return }
-            if new.isBouncing, !old.isBouncing { chimes.play(.wood, note: 67, volume: 0.25) }
+            if new.isBouncing, !old.isBouncing { chimes.play(.wood, note: 69, volume: 0.25) }
             if new.score > old.score { chimes.play(.pluck, note: pentatonic(new.score / 10 % 10), volume: 0.15) }
-            if new.level > old.level { chimes.play(.bell, note: 76, volume: 0.25) }
-            if new.lives < old.lives { chimes.play(.low, note: 48, volume: 0.35) }
-            if old.end == nil, new.end == .won { chimes.play(.bell, note: 84, volume: 0.3) }
+            if new.level > old.level { chimes.play(.bell, note: 78, volume: 0.25) }
+            if new.lives < old.lives { chimes.play(.low, note: 50, volume: 0.35) }
+            if old.end == nil, new.end == .won { chimes.play(.bell, note: 86, volume: 0.3) }
         }
     }
 }

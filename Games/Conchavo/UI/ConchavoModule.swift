@@ -1,3 +1,4 @@
+import ChimeKit
 import ConchavoRules
 import Foundation
 import SuiteCore
@@ -54,6 +55,8 @@ private struct PacedComputer: ComputerPlayer {
 
 private struct ConchavoScreen: View {
     @State private var session: GameSession<ConchavoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -80,6 +83,20 @@ private struct ConchavoScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { ConchavoOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: ConchavoRules.State, _ new: ConchavoRules.State) -> Cue? {
+        let news = new.log.dropFirst(old.log.count)
+        if news.contains(where: { if case .lost = $0 { true } else { false } }) { return .capture }
+        return switch news.last {
+        case .acted, .readFortune: .card
+        case .blocked, .challenged: .turn
+        case .succeeded: .stone
+        case .stopped: .refuse
+        case .lost, nil: nil
+        }
     }
 
     /// Joga por todos até o fim e mostra no ritmo pedido.

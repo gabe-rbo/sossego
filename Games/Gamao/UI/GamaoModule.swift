@@ -1,3 +1,4 @@
+import ChimeKit
 import GamaoRules
 import SuiteCore
 import SuiteUI
@@ -41,6 +42,8 @@ enum GamaoSettings {
 
 private struct GamaoScreen: View {
     @State private var session: GameSession<GamaoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @AppStorage(GamaoSettings.autoRoll) private var rollsAlone = false
     @AppStorage(GamaoSettings.showsTargets) private var showsTargets = true
 
@@ -69,6 +72,17 @@ private struct GamaoScreen: View {
                     .help("Ajustes do gamão")
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: GamaoRules.State, _ new: GamaoRules.State) -> Cue? {
+        if new.phase == .between, old.phase != .between {
+            return .complete(step: new.lastEnd?.winner == .light || new.computerSeat == nil ? 4 : 0)
+        }
+        if new.trace.count > old.trace.count { return new.trace.last?.isHit == true ? .capture : .stone }
+        if new.phase == .doubled || old.phase == .doubled { return .turn }
+        return !new.dice.isEmpty && new.phase != .rolling && (old.phase == .rolling || old.phase == .between) ? .dice : nil
     }
 
     private func caption(_ state: GamaoState) -> String {

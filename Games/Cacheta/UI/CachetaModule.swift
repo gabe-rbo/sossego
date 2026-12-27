@@ -1,4 +1,5 @@
 import CachetaRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -32,6 +33,8 @@ public enum CachetaModule: GameModule {
 
 private struct CachetaScreen: View {
     @State private var session: GameSession<CachetaRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -54,6 +57,16 @@ private struct CachetaScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { CachetaOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: CachetaRules.State, _ new: CachetaRules.State) -> Cue? {
+        if new.handNumber != old.handNumber { return .shuffle }
+        if let result = new.result, old.result == nil { return .complete(step: result.winner == 0 ? 4 : 0) }
+        if new.pile.count > old.pile.count { return .card }
+        if new.stock.count < old.stock.count { return .slide }
+        return new.pile.count < old.pile.count ? .lift : nil
     }
 
     private func caption(_ state: CachetaRules.State) -> String {

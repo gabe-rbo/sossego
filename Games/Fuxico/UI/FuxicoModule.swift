@@ -1,3 +1,4 @@
+import ChimeKit
 import FuxicoRules
 import SuiteCore
 import SuiteUI
@@ -33,6 +34,8 @@ public enum FuxicoModule: GameModule {
 
 private struct FuxicoScreen: View {
     @State private var session: GameSession<FuxicoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -57,6 +60,15 @@ private struct FuxicoScreen: View {
                 .id(session.match?.seed)
             },
             optionsForm: { FuxicoOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: FuxicoRules.State, _ new: FuxicoRules.State) -> Cue? {
+        guard new.table.round == old.table.round else {
+            return .complete(step: min(7, new.lastSewing.first?.sewn.count ?? 0))
+        }
+        return .place
     }
 
     /// O nível só interessa quando a vez é do computador.

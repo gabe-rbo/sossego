@@ -1,3 +1,4 @@
+import ChimeKit
 import GomokuRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum GomokuModule: GameModule {
 
 private struct GomokuScreen: View {
     @State private var session: GameSession<GomokuRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -49,6 +52,12 @@ private struct GomokuScreen: View {
             result: result,
             board: { state in GomokuTable(state: state, session: session).id(session.match?.seed) },
             optionsForm: { GomokuOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: GomokuRules.State, _ new: GomokuRules.State) -> Cue? {
+        new.board.count > old.board.count ? .stone : .turn
     }
 
     private func caption(_ state: GomokuState) -> String {

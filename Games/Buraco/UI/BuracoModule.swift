@@ -1,5 +1,6 @@
 import BuracoRules
 import CardCore
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -37,6 +38,8 @@ public enum BuracoModule: GameModule {
 
 private struct BuracoScreen: View {
     @State private var session: GameSession<BuracoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     @State private var showsHouseRules = false
 
     init(store: SaveStore) {
@@ -63,6 +66,20 @@ private struct BuracoScreen: View {
             optionsForm: { options in
                 BuracoOptionsForm(options: options, showsHouseRules: $showsHouseRules)
             })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: BuracoRules.State, _ new: BuracoRules.State) -> Cue? {
+        if new.handNumber != old.handNumber { return .shuffle }
+        if new.results.count > old.results.count, let teams = new.results.last?.teams {
+            return .complete(step: teams[0].total > teams[1].total ? 4 : 0)
+        }
+        func canastras(_ state: BuracoRules.State) -> Int { state.melds.joined().count { $0.isCanastra } }
+        if canastras(new) > canastras(old) { return .complete(step: 2) }
+        if new.pile.count > old.pile.count { return .card }
+        if new.pile.count < old.pile.count { return .shuffle }
+        return new.stock.count < old.stock.count ? .slide : .card
     }
 
     private func caption(_ state: BuracoRules.State) -> String {

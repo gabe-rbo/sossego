@@ -240,7 +240,7 @@ struct BondesBoard: View {
             chimes.play(.pluck, note: pentatonic(moved.stops.count + 2))
             tap()
         case .removed:
-            chimes.play(.wood, note: 62)
+            chimes.play(.wood, note: 64)
             tap()
         case .blocked: say("Falta ponte para cruzar a água. Compre uma embaixo.")
         }
@@ -350,7 +350,7 @@ struct BondesBoard: View {
         guard state.lines[line].isDrawn else { return say("Desenhe a linha \(line + 1) antes") }
         let isTram = aim == .tram
         if session.send(isTram ? .addTram(line: line) : .addTrailer(line: line)) {
-            chimes.play(.bell, note: isTram ? 72 : 76, volume: 0.2)
+            chimes.play(.bell, note: isTram ? 74 : 78, volume: 0.2)
         } else if !isTram {
             say(state.trams(on: line) == 0 ? "Ponha um bonde na linha antes" : "Os bondes desta linha já têm três reboques")
         }
@@ -358,7 +358,7 @@ struct BondesBoard: View {
 
     private func shelter(_ stop: Int) {
         aim = nil
-        if session.send(.buyShelter(stop: stop)) { chimes.play(.bell, note: 67, volume: 0.2) } else {
+        if session.send(.buyShelter(stop: stop)) { chimes.play(.bell, note: 69, volume: 0.2) } else {
             say("Este ponto já tem abrigo")
         }
     }
@@ -369,7 +369,7 @@ struct BondesBoard: View {
         switch item {
         case .line: return buyLine()
         case .bridge:
-            if session.send(.buyBridge) { chimes.play(.bell, note: 64, volume: 0.2) }
+            if session.send(.buyBridge) { chimes.play(.bell, note: 66, volume: 0.2) }
             return
         case .tram: new = .tram
         case .trailer: new = .trailer
@@ -385,7 +385,7 @@ struct BondesBoard: View {
     private func buyLine() {
         isFocused = true
         guard session.send(.buyLine) else { return }
-        chimes.play(.bell, note: 69, volume: 0.2)
+        chimes.play(.bell, note: 71, volume: 0.2)
         say("Linha \(state.lines.count) liberada")
     }
 
@@ -574,10 +574,10 @@ private struct Sounds: View, Equatable {
         Color.clear.onChange(of: values) { old, new in
             // Partida nova: os números só voltam atrás aí.
             guard new.delivered >= old.delivered, new.stops >= old.stops else { return }
-            if new.isClosed, !old.isClosed { return chimes.play(.low, note: 43, volume: 0.4) }
-            if new.medals > old.medals { chimes.play(.bell, note: 84, volume: 0.3) }
+            if new.isClosed, !old.isClosed { return chimes.play(.low, note: 45, volume: 0.4) }
+            if new.medals > old.medals { chimes.play(.bell, note: 86, volume: 0.3) }
             if new.stops > old.stops { chimes.play(.bell, note: pentatonic(new.stops % 5 + 5), volume: 0.2) }
-            if new.alarm > old.alarm { chimes.play(.low, note: 50, volume: 0.35) }
+            if new.alarm > old.alarm { chimes.play(.low, note: 52, volume: 0.35) }
             // Um arpejo que sobe e desce, uma nota por passageiro.
             if new.delivered > old.delivered {
                 let step = new.delivered % 14

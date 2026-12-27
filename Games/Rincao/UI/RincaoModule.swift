@@ -1,3 +1,4 @@
+import ChimeKit
 import Foundation
 import RincaoRules
 import SuiteCore
@@ -63,6 +64,8 @@ private struct PacedComputer: ComputerPlayer {
 
 private struct RincaoScreen: View {
     @State private var session: GameSession<RincaoRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -89,6 +92,25 @@ private struct RincaoScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { RincaoOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: RincaoRules.State, _ new: RincaoRules.State) -> Cue? {
+        let news = new.table.news.suffix(min(new.table.newsCount - old.table.newsCount, new.table.news.count))
+        // Uma jogada dá várias notícias. Vale a que se vê primeiro na mesa.
+        for event in news {
+            switch event {
+            case .rolled: return .dice
+            case .built(_, let building): return building == .town ? .complete(step: 3) : .place
+            case .boughtCard, .played, .exchanged, .traded: return .card
+            case .moved: return .capture
+            case .offered: return .turn
+            case .lost: return .slide
+            case .replied, .gained, .shortage, .tookAll, .tookFromStore, .stole, .longRoad, .manySieves, .won: continue
+            }
+        }
+        return nil
     }
 
     private func caption(_ state: RincaoState) -> String {

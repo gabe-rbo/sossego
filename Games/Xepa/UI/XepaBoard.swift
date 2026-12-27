@@ -246,11 +246,11 @@ private struct Sounds: View, Equatable {
 
     var body: some View {
         Color.clear.onChange(of: values) { old, new in
-            if new.isOver, !old.isOver { return chimes.play(.low, note: 41, volume: 0.45) }
-            if new.hasBoss, !old.hasBoss { return chimes.play(.low, note: 46, volume: 0.45) }
-            if new.hasFound, !old.hasFound { return chimes.play(.bell, note: new.isSpecial ? 84 : 79, volume: 0.3) }
+            if new.isOver, !old.isOver { return chimes.play(.low, note: 43, volume: 0.45) }
+            if new.hasBoss, !old.hasBoss { return chimes.play(.low, note: 48, volume: 0.45) }
+            if new.hasFound, !old.hasFound { return chimes.play(.bell, note: new.isSpecial ? 86 : 81, volume: 0.3) }
             if new.level > old.level { return chimes.play(.bell, note: pentatonic(new.level % 5 + 5), volume: 0.25) }
-            if new.health < old.health { return chimes.play(.wood, note: 50, volume: 0.35) }
+            if new.health < old.health { return chimes.play(.wood, note: 52, volume: 0.35) }
             if new.fallen > old.fallen { chimes.play(.pluck, note: pentatonic(new.fallen % 8), volume: 0.1) }
         }
     }

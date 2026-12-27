@@ -1,4 +1,5 @@
 import CanteiroRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -31,6 +32,8 @@ public enum CanteiroModule: GameModule {
 
 private struct CanteiroScreen: View {
     @State private var session: GameSession<CanteiroRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     @AppStorage("canteiro.mostraQuinas") private var showsCorners = true
 
     init(store: SaveStore) {
@@ -60,6 +63,12 @@ private struct CanteiroScreen: View {
                         .help(showsCorners ? "Esconder as quinas abertas" : "Mostrar as quinas abertas")
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: session.state.flatMap { $0.options.opponent.level == nil ? nil : Seat($0.personSeat) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: CanteiroRules.State, _ new: CanteiroRules.State) -> Cue? {
+        new.planted.count > old.planted.count ? .place : nil
     }
 
     private func caption(_ state: CanteiroState) -> String {

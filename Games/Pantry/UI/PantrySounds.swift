@@ -28,17 +28,17 @@ struct PantrySounds: View, Equatable {
     var body: some View {
         Color.clear.onChange(of: values) { old, new in
             guard new.score >= old.score else { return }
-            if new.level > old.level { return chimes.play(.bell, note: 76, volume: 0.25) }
+            if new.level > old.level { return chimes.play(.bell, note: 78, volume: 0.25) }
             if new.crumbs < old.crumbs {
                 chimes.play(.pluck, note: pentatonic(new.crumbs.isMultiple(of: 2) ? 5 : 7), volume: 0.07)
             }
-            if new.bells < old.bells { chimes.play(.bell, note: 67, volume: 0.3) }
-            if new.lives == old.lives, new.home > old.home { chimes.play(.bell, note: 81, volume: 0.25) }
+            if new.bells < old.bells { chimes.play(.bell, note: 69, volume: 0.3) }
+            if new.lives == old.lives, new.home > old.home { chimes.play(.bell, note: 83, volume: 0.25) }
             if old.hasCheese, !new.hasCheese, new.score >= old.score + 100 {
-                chimes.play(.bell, note: 84, volume: 0.25)
+                chimes.play(.bell, note: 86, volume: 0.25)
             }
-            if new.lives < old.lives { chimes.play(.low, note: 45, volume: 0.4) }
-            if new.isOver, !old.isOver { chimes.play(.low, note: 38, volume: 0.4) }
+            if new.lives < old.lives { chimes.play(.low, note: 47, volume: 0.4) }
+            if new.isOver, !old.isOver { chimes.play(.low, note: 40, volume: 0.4) }
         }
     }
 }

@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -34,6 +35,8 @@ public enum TropeadaModule: GameModule {
 
 private struct TropeadaScreen: View {
     @State private var session: GameSession<TropeadaRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -58,6 +61,18 @@ private struct TropeadaScreen: View {
                 .id(session.match?.seed)
             },
             optionsForm: { TropeadaOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: TropeadaRules.State, _ new: TropeadaRules.State) -> Cue? {
+        let seat = old.seen(by: 0).turn
+        return switch new.lastPlayed[seat]?.deed {
+        case .opened(let trail, _): .complete(step: TropeadaMap.trails[trail].length)
+        case .drew: .card
+        case .kept: .slide
+        case .passed, nil: nil
+        }
     }
 
     private func caption(_ state: TropeadaState) -> String {

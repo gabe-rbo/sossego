@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -31,6 +32,8 @@ public enum TrilhaModule: GameModule {
 
 private struct TrilhaScreen: View {
     @State private var session: GameSession<TrilhaRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @State private var choice = TrilhaChoice()
 
     init(store: SaveStore) {
@@ -53,6 +56,13 @@ private struct TrilhaScreen: View {
                     .onAppear { choice.clear() }
             },
             optionsForm: { TrilhaOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: TrilhaRules.State, _ new: TrilhaRules.State) -> Cue? {
+        guard let move = new.lastMove else { return nil }
+        return !move.captures.isEmpty ? .capture : move.from == nil ? .stone : .slide
     }
 
     private func caption(_ state: TrilhaState) -> String {

@@ -1,3 +1,4 @@
+import ChimeKit
 import CorreioRules
 import SuiteCore
 import SuiteUI
@@ -33,6 +34,8 @@ public enum CorreioModule: GameModule {
 
 private struct CorreioScreen: View {
     @State private var session: GameSession<CorreioRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -57,6 +60,15 @@ private struct CorreioScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { CorreioOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: CorreioRules.State, _ new: CorreioRules.State) -> Cue? {
+        if new.round != old.round { return .shuffle }
+        if new.phase == .roundOver, old.phase == .play { return .complete(step: new.roundWinners.contains(0) ? 4 : 0) }
+        let isOut = new.log.dropFirst(old.log.count).contains { if case .out = $0 { true } else { false } }
+        return isOut ? .capture : .card
     }
 
     private func caption(_ state: CorreioRules.State) -> String {

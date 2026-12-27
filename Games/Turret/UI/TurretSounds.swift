@@ -27,9 +27,9 @@ struct TurretSounds: View, Equatable {
             if new.courses > old.courses {
                 chimes.play(.bell, note: pentatonic(new.courses % 8 + 3), volume: 0.25)
             } else if new.count > old.count {
-                chimes.play(.wood, note: 55, volume: 0.3)
+                chimes.play(.wood, note: 57, volume: 0.3)
             }
-            if new.isOver, !old.isOver { chimes.play(.low, note: 41, volume: 0.4) }
+            if new.isOver, !old.isOver { chimes.play(.low, note: 45, volume: 0.4) }
         }
     }
 }

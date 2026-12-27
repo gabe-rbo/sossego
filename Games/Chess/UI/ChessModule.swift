@@ -1,4 +1,5 @@
 import ChessRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -30,6 +31,8 @@ public enum ChessModule: GameModule {
 
 private struct ChessScreen: View {
     @State private var session: GameSession<ChessRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @State private var isFlipped = false
 
     init(store: SaveStore) {
@@ -58,6 +61,12 @@ private struct ChessScreen: View {
                 }
             }
             .onChange(of: session.match?.seed) { isFlipped = false }
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: ChessRules.State, _ new: ChessRules.State) -> Cue? {
+        new.captured.count > old.captured.count ? .capture : .place
     }
 
     private func caption(_ state: ChessState) -> String {

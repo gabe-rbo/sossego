@@ -1,3 +1,4 @@
+import ChimeKit
 import MancalaRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum MancalaModule: GameModule {
 
 private struct MancalaScreen: View {
     @State private var session: GameSession<MancalaRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -48,6 +51,13 @@ private struct MancalaScreen: View {
             result: result,
             board: { state in MancalaTable(state: state, session: session).id(session.match?.seed) },
             optionsForm: { MancalaOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: MancalaRules.State, _ new: MancalaRules.State) -> Cue? {
+        guard let house = new.lastMove else { return nil }
+        return old.position.trace(of: house).captured.isEmpty ? .stone : .capture
     }
 
     private func caption(_ state: MancalaState) -> String {

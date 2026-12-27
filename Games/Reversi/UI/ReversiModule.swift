@@ -1,3 +1,4 @@
+import ChimeKit
 import ReversiRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum ReversiModule: GameModule {
 
 private struct ReversiScreen: View {
     @State private var session: GameSession<ReversiRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @State private var showsPanel = true
     @AppStorage("reversi.mostraDestinos") private var showsTargets = true
 
@@ -59,6 +62,12 @@ private struct ReversiScreen: View {
                         .help(showsTargets ? "Esconder as jogadas possíveis" : "Mostrar as jogadas possíveis")
                 }
             }
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: ReversiRules.State, _ new: ReversiRules.State) -> Cue? {
+        .stone
     }
 
     /// Sem o painel, o placar vem no subtítulo. Um aviso de passagem de vez fica sozinho, para não ser cortado.

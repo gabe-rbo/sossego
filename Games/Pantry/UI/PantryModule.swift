@@ -37,7 +37,8 @@ private struct PantryScreen: View {
     @State private var best = 0
     private let records: ScoreRecords
     @State private var chimes = Chimes()
-    @AppStorage("pantry-som") private var hasSound = false
+    @State private var music = MusicPlayer(.porch)
+    @AppStorage(SoundSettings.effects) private var hasSound = true
 
     init(store: SaveStore) {
         _session = State(initialValue: RealtimeSession(game: PantryModule.info.id, store: store))
@@ -74,14 +75,7 @@ private struct PantryScreen: View {
                     ForEach(PantryOptions.Difficulty.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
             })
-        .toolbar {
-            ToolbarItem {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
-            }
-        }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
+        .sounds(chimes, music: music, in: session)
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }

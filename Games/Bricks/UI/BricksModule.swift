@@ -35,7 +35,8 @@ private struct BricksScreen: View {
     @State private var best = 0
     private let records: ScoreRecords
     @State private var chimes = Chimes()
-    @AppStorage("bricks-som") private var hasSound = false
+    @State private var music = MusicPlayer(.line)
+    @AppStorage(SoundSettings.effects) private var hasSound = true
 
     init(store: SaveStore) {
         _session = State(initialValue: RealtimeSession(game: BricksModule.info.id, store: store))
@@ -73,14 +74,7 @@ private struct BricksScreen: View {
                 }
                 Toggle("Sem fim", isOn: options.endless)
             })
-        .toolbar {
-            ToolbarItem {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
-            }
-        }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
+        .sounds(chimes, music: music, in: session)
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }

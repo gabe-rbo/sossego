@@ -1,3 +1,4 @@
+import ChimeKit
 import EmporioRules
 import SuiteCore
 import SuiteUI
@@ -34,6 +35,8 @@ public enum EmporioModule: GameModule {
 
 private struct EmporioScreen: View {
     @State private var session: GameSession<EmporioRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -58,6 +61,20 @@ private struct EmporioScreen: View {
                 .id(session.match?.seed)
             },
             optionsForm: { EmporioOptionsForm(options: $0) })
+            .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: EmporioRules.State, _ new: EmporioRules.State) -> Cue? {
+        let seat = old.seen(by: 0).turn
+        guard let played = new.lastPlayed[seat] else { return nil }
+        if played.guest != nil { return .complete(step: 5) }
+        return switch played.move {
+        case .take: .stone
+        case .buy: .complete(step: 1)
+        case .order, .orderTop: .card
+        case .pass: nil
+        }
     }
 
     private func caption(_ state: EmporioState) -> String {

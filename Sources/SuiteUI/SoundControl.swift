@@ -40,9 +40,17 @@ extension View {
         _ player: any CuePlayer, music: (any TunePlayer)? = nil, in session: RealtimeSession<R>,
         watch: @escaping (R.State) -> Values, cue: @escaping (_ old: Values, _ new: Values) -> Cue?
     ) -> some View {
-        background { RealtimeSounds(player: player, session: session, watch: watch, cue: cue) }
+        background { WhenAudible { RealtimeSounds(player: player, session: session, watch: watch, cue: cue) } }
             .sounds(player, music: music, in: session)
     }
+}
+
+/// Sem efeitos, nem os números da partida são olhados.
+private struct WhenAudible<Content: View>: View {
+    @AppStorage(SoundSettings.effects) private var hasEffects = true
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { if hasEffects { content() } }
 }
 
 /// Fica à parte para que só ela, vazia, seja refeita a cada quadro.

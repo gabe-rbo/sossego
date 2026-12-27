@@ -23,11 +23,11 @@ struct BeltSounds: View, Equatable {
     var body: some View {
         Color.clear.onChange(of: values) { old, new in
             guard new.score >= old.score else { return }
-            if new.shots > old.shots { chimes.play(.wood, note: 74, volume: 0.08) }
-            if new.score > old.score { chimes.play(.low, note: 55, volume: 0.25) }
-            if new.lives < old.lives { chimes.play(.low, note: 41, volume: 0.4) }
-            if new.lives > old.lives { chimes.play(.bell, note: 81, volume: 0.25) }
-            if new.wave > old.wave, old.wave > 0 { chimes.play(.bell, note: 72, volume: 0.2) }
+            if new.shots > old.shots { chimes.play(.wood, note: 76, volume: 0.08) }
+            if new.score > old.score { chimes.play(.low, note: 57, volume: 0.25) }
+            if new.lives < old.lives { chimes.play(.low, note: 45, volume: 0.4) }
+            if new.lives > old.lives { chimes.play(.bell, note: 83, volume: 0.25) }
+            if new.wave > old.wave, old.wave > 0 { chimes.play(.bell, note: 74, volume: 0.2) }
         }
     }
 }

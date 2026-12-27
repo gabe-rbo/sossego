@@ -38,8 +38,8 @@ public enum Voice: Hashable, Sendable {
     }
 }
 
-/// Escala pentatônica: quaisquer notas dela combinam entre si, em qualquer ordem.
-public func pentatonic(_ step: Int, root: Int = 60) -> Int {
+/// Escala pentatônica de ré: quaisquer notas dela combinam entre si, em qualquer ordem, e com as músicas da suíte.
+public func pentatonic(_ step: Int, root: Int = 62) -> Int {
     let scale = [0, 2, 4, 7, 9]
     let octave = step >= 0 ? step / 5 : (step - 4) / 5
     return root + octave * 12 + scale[step - octave * 5]

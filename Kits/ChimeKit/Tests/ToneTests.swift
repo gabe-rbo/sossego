@@ -16,7 +16,7 @@ import Testing
 
 @Test func pentatonicClimbsAcrossOctaves() {
     let notes = (-5...5).map { pentatonic($0) }
-    #expect(notes == [48, 50, 52, 55, 57, 60, 62, 64, 67, 69, 72])
+    #expect(notes == [50, 52, 54, 57, 59, 62, 64, 66, 69, 71, 74])
 }
 
 /// Passa pelo motor de áudio de verdade, sem tocar nada: o volume pedido vale desde o ataque, em qualquer tocador.

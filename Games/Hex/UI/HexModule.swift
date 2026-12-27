@@ -1,3 +1,4 @@
+import ChimeKit
 import HexRules
 import SuiteCore
 import SuiteUI
@@ -29,6 +30,8 @@ public enum HexModule: GameModule {
 
 private struct HexScreen: View {
     @State private var session: GameSession<HexRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -49,6 +52,12 @@ private struct HexScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: optionsForm)
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: HexRules.State, _ new: HexRules.State) -> Cue? {
+        new.board.stoneCount > old.board.stoneCount ? .stone : .slide
     }
 
     private func caption(_ state: HexState) -> String {

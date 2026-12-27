@@ -27,10 +27,10 @@ struct SnakeSounds: View, Equatable {
             if new.eaten > old.eaten {
                 chimes.play(.pluck, note: pentatonic(new.eaten % 10), volume: 0.2)
             } else if new.score > old.score {
-                chimes.play(.bell, note: 81, volume: 0.2)
+                chimes.play(.bell, note: 83, volume: 0.2)
             }
             if old.end == nil, new.end != nil {
-                chimes.play(new.end == .filled ? .bell : .low, note: new.end == .filled ? 72 : 45, volume: 0.35)
+                chimes.play(new.end == .filled ? .bell : .low, note: new.end == .filled ? 74 : 47, volume: 0.35)
             }
         }
     }

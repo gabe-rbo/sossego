@@ -1,3 +1,4 @@
+import ChimeKit
 import DamasRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum DamasModule: GameModule {
 
 private struct DamasScreen: View {
     @State private var session: GameSession<DamasRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @State private var isFlipped = false
 
     init(store: SaveStore) {
@@ -59,6 +62,12 @@ private struct DamasScreen: View {
                 }
             }
             .onChange(of: session.match?.seed) { isFlipped = false }
+            .sounds(chimes, music: music, in: session, seat: session.state?.computerSeat.map { Seat(1 - $0.index) }, cue: cue)
+    }
+
+    /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
+    private func cue(_ old: DamasRules.State, _ new: DamasRules.State) -> Cue? {
+        new.lastMove?.isCapture == true ? .capture : .place
     }
 
     private func caption(_ state: DamasState) -> String {

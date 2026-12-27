@@ -37,7 +37,7 @@ public enum CoroaModule: GameModule {
 private struct CoroaScreen: View {
     @State private var session: GameSession<CoroaRules>
     @State private var chimes = Chimes()
-    @AppStorage("coroa-som") private var hasSound = false
+    @State private var music = MusicPlayer(.felt)
 
     private let store: SaveStore
 
@@ -77,12 +77,8 @@ private struct CoroaScreen: View {
                 Text(note(options.wrappedValue)).font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: 260, alignment: .leading)
             })
-        .toolbar {
-            ToolbarItem {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
-            }
-        }
+        // As batalhas tocam os próprios efeitos, no tempo da animação. Aqui, só o fim da aventura.
+        .sounds(chimes, music: music, in: session) { _, _ in nil }
         .onChange(of: session.status.isFinished) { hadEnded, hasEnded in
             if hasEnded {
                 // As opções ainda trazem a entrada do último andar; quem voltar depois começa do início.
@@ -92,8 +88,6 @@ private struct CoroaScreen: View {
                 session.newGame(options: fresh(session.options))
             }
         }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
     }
 
     private func fresh(_ options: CoroaOptions) -> CoroaOptions {

@@ -89,7 +89,7 @@ final class Playback {
         case .damage(let amount, let isCritical, let isWeak):
             struck = event.slot
             pop(event.slot, "\(amount)", isCritical ? "Crítico!" : isWeak ? "Fraqueza!" : nil, event.slot.isFoe ? Theme.ink : Theme.error)
-            chimes.play(isCritical || isWeak ? .low : .wood, note: event.slot.isFoe ? 64 : 52)
+            chimes.play(isCritical || isWeak ? .low : .wood, note: event.slot.isFoe ? 66 : 54)
             return 0.42
         case .heal(let amount):
             pop(event.slot, "+\(amount)", nil, Theme.done)
@@ -115,7 +115,7 @@ final class Playback {
             return 0.35
         case .fall:
             caption = "\(name) cai."
-            chimes.play(.low, note: 45)
+            chimes.play(.low, note: 47)
             return 0.45
         case .rise:
             caption = "\(name) se levanta!"
@@ -145,7 +145,7 @@ final class Playback {
         case .transform(let monster, _):
             caption = "Nerval cai, mas a sombra dele se levanta!"
             pop(event.slot, monster.name, nil, Ink.purple)
-            chimes.play(.low, note: 38)
+            chimes.play(.low, note: 40)
             return 1.6
         case .endTurn:
             withAnimation(.snappy(duration: 0.18)) { acting = nil }
