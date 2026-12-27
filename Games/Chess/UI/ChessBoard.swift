@@ -128,7 +128,7 @@ struct ChessBoard: View {
         _ context: inout GraphicsContext, _ metrics: GridMetrics, _ point: GridPoint, _ square: ChessSquare
     ) {
         let rect = metrics.rect(point).insetBy(dx: metrics.cell * 0.06, dy: metrics.cell * 0.04)
-        let font = Font.system(size: max(8, metrics.cell * 0.15), weight: .semibold, design: .rounded)
+        let font = Font.system(size: max(10, metrics.cell * 0.15), weight: .semibold, design: .rounded)
         let color = (square.isLight ? ChessStyle.marker : Color.white).opacity(0.55)
         let name = square.description
         func text(_ value: Substring) -> Text { Text(value).font(font).foregroundStyle(color) }
