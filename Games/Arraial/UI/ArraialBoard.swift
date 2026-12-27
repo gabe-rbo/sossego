@@ -5,10 +5,14 @@ import SuiteUI
 import SwiftUI
 
 /// O campo com as barras: desenho, mouse e teclado.
+///
+/// Este `body` não lê a partida, para não ser refeito a cada quadro. Quem lê é cada `Live`: o desenho muda
+/// sempre, e as barras e o menu só quando um dos seus valores muda. Mouse, teclado e foco ficam parados.
 struct ArraialBoard: View {
     let session: RealtimeSession<ArraialRules>
-    let state: ArraialState
-    let progress: Double
+
+    /// A posição no momento de uma ação do jogador. O tabuleiro só existe enquanto há partida.
+    private var state: ArraialState { session.run!.state }
 
     @State private var sprites = SpriteBook()
     @State private var selection: Int?
@@ -29,22 +33,32 @@ struct ArraialBoard: View {
             let unit = max(8, floor(min(proxy.size.width / ArraialState.width,
                                         (proxy.size.height - Self.bars) / ArraialState.height) * 2) / 2)
             let field = CGSize(width: unit * ArraialState.width, height: unit * ArraialState.height)
-            let values = HudValues(state)
             VStack(spacing: 8) {
-                TopBar(values: values) { send(.callWave) }.equatable()
+                Live(session: session) { state, _ in
+                    TopBar(values: HudValues(state)) { send(.callWave) }.equatable()
+                }
                 ZStack(alignment: .topLeading) {
-                    FieldScenery(stage: state.options.stage, unit: unit).equatable()
-                    live(unit: unit, field: field)
-                    if let selection, aim == nil, !values.isFinished {
-                        let spot = state.stage.spots[selection]
-                        SpotMenu(values: .init(state, spot: selection),
-                                 center: CGPoint(x: spot.x * unit, y: (spot.y - 0.3) * unit), field: field,
-                                 send: act, setRally: { startAim(.rally(spot: selection)) }, preview: $preview)
-                            .equatable()
+                    Live(session: session) { state, _ in
+                        FieldScenery(stage: state.options.stage, unit: unit).equatable()
+                    }
+                    canvas(unit: unit)
+                    if let selection, aim == nil {
+                        Live(session: session) { state, _ in
+                            if !ArraialRules.status(of: state).isFinished {
+                                let spot = state.stage.spots[selection]
+                                SpotMenu(values: .init(state, spot: selection),
+                                         center: CGPoint(x: spot.x * unit, y: (spot.y - 0.3) * unit), field: field,
+                                         send: act, setRally: { startAim(.rally(spot: selection)) }, preview: $preview)
+                                    .equatable()
+                            }
+                        }
                     }
                 }
                 .frame(width: field.width, height: field.height)
-                PowerBar(values: values, aim: aim, prompt: prompt, choose: startAim) { send(.heroSkill) }.equatable()
+                Live(session: session) { state, _ in
+                    PowerBar(values: HudValues(state), aim: aim, prompt: prompt(state), choose: startAim) { send(.heroSkill) }
+                        .equatable()
+                }
             }
             .frame(width: max(field.width, min(proxy.size.width, 480)))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -62,7 +76,7 @@ struct ArraialBoard: View {
         }
     }
 
-    private var prompt: String? {
+    private func prompt(_ state: ArraialState) -> String? {
         if let aim { return aim.prompt }
         guard !state.hasStarted else { return nil }
         return state.towers.allSatisfy { $0 == nil }
@@ -71,14 +85,16 @@ struct ArraialBoard: View {
 
     // MARK: Campo
 
-    private func live(unit: CGFloat, field: CGSize) -> some View {
-        let drawing = FieldDrawing(
-            state: state, ahead: session.isRunning ? progress : 0, unit: unit, sprites: sprites,
-            selection: selection, reach: reach, aim: aim, aimPlace: aimPlace)
-        return Canvas { context, _ in
-            MainActor.assumeIsolated {
-                sprites.prepare(unit: unit, scale: displayScale)
-                drawing.draw(&context)
+    private func canvas(unit: CGFloat) -> some View {
+        Live(session: session) { state, progress in
+            let drawing = FieldDrawing(
+                state: state, ahead: session.isRunning ? progress : 0, unit: unit, sprites: sprites,
+                selection: selection, reach: reach(state), aim: aim, aimPlace: aimPlace)
+            Canvas { context, _ in
+                MainActor.assumeIsolated {
+                    sprites.prepare(unit: unit, scale: displayScale)
+                    drawing.draw(&context)
+                }
             }
         }
         .clipShape(.rect(cornerRadius: unit * 0.5))
@@ -95,20 +111,26 @@ struct ArraialBoard: View {
                 send(.moveHero(Place(location.x / unit, location.y / unit)))
             }
         }
-        .accessibilityElement()
-        .accessibilityLabel(
-            "\(state.stage.name): onda \(state.wave) de \(state.totalWaves), \(state.lives) vidas, \(state.gold) moedas, "
-                + "\(state.enemies.count) inimigos no campo")
-        .accessibilityValue(selection.map(describe) ?? "")
+        .accessibilityHidden(true)
+        .overlay {
+            Live(session: session) { state, _ in
+                FieldLabel(label: label(state), value: selection.map { describe($0, state) } ?? "").equatable()
+            }
+        }
     }
 
-    private func describe(_ spot: Int) -> String {
+    private func label(_ state: ArraialState) -> String {
+        "\(state.stage.name): onda \(state.wave) de \(state.totalWaves), \(state.lives) vidas, \(state.gold) moedas, "
+            + "\(state.enemies.count) inimigos no campo"
+    }
+
+    private func describe(_ spot: Int, _ state: ArraialState) -> String {
         let name = state.towers[spot].map { "\($0.path?.name ?? $0.kind.name), nível \($0.level)" } ?? "vazio"
         return "Terreno \(spot + 1) de \(state.towers.count): \(name)"
     }
 
     /// Alcance da torre escolhida, ou de como ela vai ficar com a opção sob o ponteiro.
-    private var reach: (center: Place, radius: Double)? {
+    private func reach(_ state: ArraialState) -> (center: Place, radius: Double)? {
         guard let selection else { return nil }
         let center = state.stage.spots[selection]
         if let tower = state.towers[selection] {
@@ -138,6 +160,7 @@ struct ArraialBoard: View {
     }
 
     private func startAim(_ new: Aim) {
+        guard session.run != nil else { return }
         isFocused = true
         if aim == new {
             aim = nil
@@ -157,6 +180,7 @@ struct ArraialBoard: View {
     }
 
     private func click(_ place: Place) {
+        guard session.run != nil else { return }
         isFocused = true
         if aim != nil {
             aimPlace = place
@@ -177,7 +201,8 @@ struct ArraialBoard: View {
     // MARK: Teclado
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
-        guard press.modifiers.isDisjoint(with: [.command, .control, .option]), !session.status.isFinished else { return .ignored }
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]), session.run != nil,
+              !session.status.isFinished else { return .ignored }
         if let step = direction(press.key) {
             move(step)
             return .handled
@@ -263,6 +288,30 @@ struct ArraialBoard: View {
             preview = nil
             self.selection = best.spot
         }
+    }
+}
+
+/// A parte da tela que acompanha a partida quadro a quadro.
+private struct Live<Content: View>: View {
+    let session: RealtimeSession<ArraialRules>
+    @ViewBuilder let content: (ArraialState, Double) -> Content
+
+    var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
+    }
+}
+
+/// O campo para leitores de tela, refeito só quando o texto muda.
+private struct FieldLabel: View, Equatable {
+    let label: String
+    let value: String
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
     }
 }
 

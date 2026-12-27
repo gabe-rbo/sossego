@@ -72,9 +72,7 @@ private struct ArraialScreen: View {
             ArraialModule.info, session: session, speeds: [1, 2, 3],
             caption: { state in "\(state.stage.name) · \(state.options.difficulty.name)" },
             result: result,
-            board: { state, progress in
-                ArraialBoard(session: session, state: state, progress: progress)
-            },
+            board: { _, _ in ArraialBoard(session: session) },
             optionsForm: optionsForm)
         .overlay {
             if session.status.isFinished, !session.isPreparing, !isShowingCampaign { finishButtons }
