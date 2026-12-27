@@ -32,7 +32,7 @@ struct TropeadaPlayers: View {
                 Text(tropeadaSeats[seat]).font(.system(size: 11, weight: .bold)).lineLimit(1)
                 if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 6)) }
                 Spacer(minLength: 2)
-                Text("\(totals?[seat] ?? player.points) pt").font(.system(size: 11, weight: .bold).monospacedDigit())
+                Text("\(tally(totals?[seat] ?? player.points)) pt").font(.system(size: 11, weight: .bold).monospacedDigit())
             }
             HStack(spacing: table.players.count == 4 && !isWide ? 5 : 8) {
                 fact(player.mules) {
@@ -259,7 +259,7 @@ struct TropeadaScoreView: View {
                 Text(tropeadaSeats[seat]).font(.system(size: 13, weight: .bold))
                 if won { Image(systemName: "crown.fill").font(.system(size: 11)).foregroundStyle(TropeadaArt.gold) }
                 Spacer()
-                Text("Total \(score.total)").font(.system(size: 14, weight: .heavy, design: .serif))
+                Text("Total \(tally(score.total))").font(.system(size: 14, weight: .heavy, design: .serif))
             }
             HStack(spacing: 10) {
                 Text("Trilhas \(score.trails)")

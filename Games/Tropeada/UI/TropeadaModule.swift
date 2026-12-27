@@ -76,7 +76,7 @@ private struct TropeadaScreen: View {
             return GameResult(winners.contains(0) ? "Vitória dividida" : "Dividiram", mine, symbol: "equal.circle.fill")
         }
         let seat = winners.first ?? 1
-        return GameResult("\(tropeadaSeats[seat]) venceu", "\(mine) e \(tropeadaSeats[seat]), \(scores[seat].total)",
+        return GameResult("\(tropeadaSeats[seat]) venceu", "\(mine) e \(tropeadaSeats[seat]), \(tally(scores[seat].total))",
                           symbol: "flag.fill")
     }
 }

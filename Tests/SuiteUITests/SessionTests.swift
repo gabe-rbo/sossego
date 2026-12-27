@@ -364,3 +364,10 @@ private enum Bounce: RealtimeRules {
         #expect(current(Rules(isClosed: true, target: 2000)) == nil)
     }
 }
+
+@Suite struct QuantityTests {
+    @Test func namesAndSignsAgreeWithTheNumber() {
+        #expect(quantity(0, "ponto", "pontos") == "0 pontos" && quantity(1, "ponto", "pontos") == "1 ponto")
+        #expect(quantity(-1, "ponto", "pontos") == "−1 ponto" && tally(-60) == "−60" && tally(.min).hasPrefix("−9"))
+    }
+}
