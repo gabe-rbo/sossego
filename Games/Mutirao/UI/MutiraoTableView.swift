@@ -10,10 +10,12 @@ struct MutiraoTableView: View {
     let canPlay: Bool
     let play: (Move) -> Void
 
-    private enum Mode: Equatable { case none, sharing, lifting(City), aid(Aid) }
+    private enum Mode: Equatable { case none, sharing, giving(Card), lifting(City), aid(Aid) }
 
     @State private var mode = Mode.none
     @State private var selected: City?
+    /// O que falta de uma caminhada de várias ações. Em sala, cada passo espera a mesa confirmar o anterior.
+    @State private var walk: [Move] = []
     @State private var showsHands = false
     @State private var showsThreats = false
     @FocusState private var isFocused: Bool
@@ -34,15 +36,28 @@ struct MutiraoTableView: View {
             .onChange(of: state.phase) { reset() }
             .onChange(of: state.turn) { reset() }
             .onChange(of: state.places) { selected = nil }
+            .onChange(of: Moment(events: state.log.count, canPlay: canPlay)) { keepWalking() }
             .onChange(of: state.log.count) { old, new in
                 guard new > old else { return }
                 AccessibilityNotification.Announcement(state.log[old...].map(state.text).joined(separator: " ")).post()
             }
     }
 
+    private struct Moment: Equatable {
+        let events: Int
+        let canPlay: Bool
+    }
+
     private func reset() {
         mode = .none
         selected = nil
+        walk = []
+    }
+
+    private func keepWalking() {
+        guard canPlay, !walk.isEmpty else { return }
+        let move = walk.removeFirst()
+        if legal.contains(move) { play(move) } else { walk = [] }
     }
 
     private func table(_ size: CGSize) -> some View {
@@ -53,10 +68,14 @@ struct MutiraoTableView: View {
                     status(isTight: true)
                     if showsHands { ScrollView { hands }.frame(maxHeight: .infinity) } else {
                         MutiraoMap(state: state, size: CGSize(width: size.width, height: max(150, size.height - 200)), open: open, selected: selected, choose: choose)
-                        stage(isTight: true).frame(maxHeight: .infinity)
+                        ViewThatFits(in: .vertical) {
+                            stage(isTight: true)
+                            ScrollView { stage(isTight: true) }
+                        }
+                        .frame(maxHeight: .infinity)
                     }
                     HStack(spacing: 4) {
-                        if isDiscarding { Spacer() } else {
+                        if isDiscarding, mode == .none { Spacer() } else {
                             ScrollView(.horizontal) { HStack(spacing: 4) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: true) } } }
                                 .scrollIndicators(.never)
                         }
@@ -71,10 +90,22 @@ struct MutiraoTableView: View {
                         status(isTight: size.width < 900)
                         MutiraoMap(state: state, size: CGSize(width: size.width - side - 12, height: size.height - 34), open: open, selected: selected, choose: choose)
                     }
-                    VStack(spacing: 10) {
-                        hands
-                        stage(isTight: false)
-                        history
+                    // O que há para fazer fica sempre à vista: primeiro some a história, depois as mãos passam a rolar.
+                    ViewThatFits(in: .vertical) {
+                        VStack(spacing: 10) {
+                            hands
+                            stage(isTight: false)
+                            history
+                        }
+                        VStack(spacing: 10) {
+                            hands
+                            stage(isTight: false)
+                            Spacer(minLength: 0)
+                        }
+                        VStack(spacing: 10) {
+                            ScrollView { hands }
+                            stage(isTight: false)
+                        }
                     }
                     .frame(width: side)
                 }
@@ -170,7 +201,7 @@ struct MutiraoTableView: View {
     private func chip(_ card: Card, _ seat: Int, isBig: Bool) -> some View {
         Button {
             isFocused = true
-            if canPlay, seat == me, state.phase == .discard(me), card.aid == nil || mode == .aid(card.aid!) { return play(.discard(card)) }
+            if seat == me, isDiscarding, card.aid == nil { return play(.discard(card)) }
             if let city = card.city { selected = selected == city ? nil : city } else if let aid = card.aid, seat == me, canPlay { mode = mode == .aid(aid) ? .none : .aid(aid) }
         } label: {
             CardChip(card: card, isBig: isBig, isOn: card.city.map { $0 == selected } ?? (seat == me && mode == .aid(card.aid!)))
@@ -197,7 +228,7 @@ struct MutiraoTableView: View {
     private func stage(isTight: Bool) -> some View {
         VStack(spacing: 7) {
             Text(prompt).font(isTight ? .callout.weight(.semibold) : .headline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            if isTight, isDiscarding { Wrap(spacing: 5, isCentered: true) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: true) } } }
+            if isTight, isDiscarding, mode == .none { Wrap(spacing: 5, isCentered: true) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: true) } } }
             if canPlay { choices(isTight) }
             if isTight {
                 VStack(spacing: 0) {
@@ -218,6 +249,7 @@ struct MutiraoTableView: View {
         case (.over, _): return "Fim da partida."
         case (_, .aid(let aid)) where canPlay: return "\(aid.name). \(aid.power)\(aid.needsCity ? " Escolha a cidade no mapa." : "")"
         case (_, .sharing) where canPlay: return "Qual carta passa de mão?"
+        case (_, .giving(let card)) where canPlay: return "Passar \(card.name) a quem?"
         case (_, .lifting(let city)) where canPlay: return "Voar a \(city.name) gastando qual carta?"
         case (.act, _) where canPlay:
             let who = isMany ? "\(state.name(me)): " : "Sua vez: "
@@ -255,13 +287,25 @@ struct MutiraoTableView: View {
             }
             return (moves.contains(.aid(aid, nil)) ? [option(.aid(aid, nil), "Usar", symbol: aid.symbol, key: "return", isMain: true)] : []) + [back]
         case .sharing:
-            return shares.enumerated().map { index, move in
-                let key = index < 9 ? "\(index + 1)" : nil
+            var list: [Choice] = [], seen: Set<Card> = []
+            for move in shares {
+                let key = "\(list.count + 1)"
                 switch move {
-                case .give(let card, let other): return option(move, "\(card.name) a \(other == 0 && state.options.partners == .computer ? "você" : state.name(other))", disease: card.disease, key: key)
-                case .take(let card, let other): return option(move, "\(card.name) de \(state.name(other))", disease: card.disease, key: key)
-                default: return back
+                case .give(let card, _):
+                    guard seen.insert(card).inserted else { continue }
+                    let others = givings(card)
+                    if others.count == 1 { list.append(option(move, "Dar \(card.name)", disease: card.disease, key: key)) } else {
+                        list.append(Choice(id: "dar \(card.rawValue)", title: "Dar \(card.name)…", disease: card.disease, key: key) { mode = .giving(card) })
+                    }
+                case .take(let card, _): list.append(option(move, "Pegar \(card.name)", disease: card.disease, key: key))
+                default: continue
                 }
+            }
+            return list + [back]
+        case .giving(let card):
+            return givings(card).enumerated().compactMap { index, move in
+                guard case .give(_, let other) = move else { return nil }
+                return option(move, state.name(other), symbol: state.roles[other].symbol, key: "\(index + 1)")
             } + [back]
         case .lifting(let city):
             return lifts(to: city, moves).enumerated().map { index, card in
@@ -294,12 +338,17 @@ struct MutiraoTableView: View {
         }
     }
 
+    private func givings(_ card: Card) -> [Move] {
+        shares.filter { if case .give(card, _) = $0 { true } else { false } }
+    }
+
     /// Os jeitos de ir a uma cidade que não está ao lado.
     private func ways(to city: City, _ moves: [Move]) -> [Choice] {
         var list: [Choice] = []
         if let route = state.route(to: city), route.count <= state.actions {
             list.append(Choice(id: "andar", title: "\(city.name): \(quantity(route.count, "ação", "ações"))", symbol: "figure.walk", key: "return", isMain: true) {
-                for move in route { play(move) }
+                walk = route
+                keepWalking()
             })
         }
         if moves.contains(.fly(city)) { list.append(option(.fly(city), "Voar, gastando \(city.name)", symbol: "airplane", key: "V")) }
@@ -372,7 +421,7 @@ struct MutiraoTableView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
-        .frame(maxHeight: .infinity)
+        .frame(minHeight: 60, idealHeight: 60, maxHeight: .infinity)
         .background(MutiraoStyle.panel.opacity(0.6), in: .rect(cornerRadius: 9, style: .continuous))
     }
 
@@ -460,12 +509,12 @@ private struct ThreatList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Contágio").font(.headline)
-            Text("A cada vez, \(state.rate) cidades adoecem. Saem do primeiro grupo até ele acabar, em ordem sorteada.").font(.callout).foregroundStyle(.secondary)
+            Text(state.isCalm ? "O próximo contágio não acontece: a noite é tranquila." : "A cada vez, \(state.rate) cidades adoecem. Saem do primeiro grupo até ele acabar, em ordem sorteada.").font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(state.threatLayers.enumerated()), id: \.offset) { index, layer in
-                        group(index == 0 ? "Podem sair agora" : index == 1 ? "Depois" : "Mais tarde", layer)
+                        group(index < state.nextLayers ? "Podem sair agora" : index == max(1, state.nextLayers) || index == 0 ? "Depois" : "Mais tarde", layer)
                     }
                     if !state.threatDiscard.isEmpty { group("Já saíram: voltam para cima na próxima epidemia", state.threatDiscard.sorted { $0.rawValue < $1.rawValue }) }
                 }

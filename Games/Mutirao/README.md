@@ -62,7 +62,7 @@ Cinco cartas especiais. Não gastam ação. Use na sua vez, ou quando tiver cart
 ## No mapa
 
 - Cada doença tem uma cor e uma forma. As formas pequenas embaixo de uma cidade são os casos.
-- Um círculo **vermelho** marca a cidade à beira de um surto. Se for cheio, ela pode sair no próximo contágio. Se for tracejado, ainda não.
+- Um círculo **vermelho** marca a cidade à beira de um surto. Se for cheio, ela pode sair no próximo contágio. Se for tracejado, só mais tarde, ou se uma epidemia trouxer a cidade de volta antes.
 - As cidades azuladas são as que você alcança com uma ação, sem gastar carta.
 - Clique em **por vez**, no alto, para ver que cidades podem sair no contágio.
 

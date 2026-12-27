@@ -143,6 +143,16 @@ extension MutiraoRules {
             case .over: nil
             }
         }
+        /// Quantas camadas do monte entram no próximo contágio: as de baixo só quando as de cima não bastam.
+        public var nextLayers: Int {
+            var left = isCalm ? 0 : rate, count = 0
+            while left > 0, count < layers.count {
+                left -= layers[count]
+                count += 1
+            }
+            return count
+        }
+
         /// O que está nas camadas do monte de contágio, da de cima à de baixo, em ordem fixa.
         public var threatLayers: [[City]] {
             var end = threats.count

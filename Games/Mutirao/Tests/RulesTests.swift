@@ -251,6 +251,23 @@ func cards(_ disease: Disease, _ count: Int) -> [Card] { (0..<count).map { Card(
         #expect(Set(next.threatLayers[0]) == out && next.threatDiscard.isEmpty && next.phase == .infect)
     }
 
+    /// Quando o grupo de cima não basta, o próximo contágio também tira do seguinte.
+    @Test func nextInfectionReachesDeeperLayers() {
+        var state = State.bare([.driver, .teacher])
+        state.phase = .infect
+        state.hasDrawn = true
+        let count = state.threats.count
+        #expect(state.nextLayers == 1)
+        state.layers = [1, 1, count - 2]
+        #expect(state.nextLayers == 2)
+        let able = Set(state.threatLayers.prefix(state.nextLayers).joined())
+        #expect(Set(state.after(.infect).threatDiscard).subtracting(state.threatDiscard) == able)
+        state.layers = [1, count - 1]
+        #expect(state.nextLayers == 2)
+        state.isCalm = true
+        #expect(state.nextLayers == 0)
+    }
+
     @Test func runningOutOfCardsLoses() {
         var state = State.bare([.driver, .teacher])
         state.deck = [Card(rawValue: 1)]

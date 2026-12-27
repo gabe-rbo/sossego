@@ -45,7 +45,7 @@ struct MutiraoMap: View {
     }
 
     var body: some View {
-        let fresh = state.fresh, top = Set(state.isCalm ? [] : state.threatLayers.first ?? [])
+        let fresh = state.fresh, next = Set(state.threatLayers.prefix(state.nextLayers).joined()), names = names, pawns = pawns(names)
         ZStack(alignment: .topLeading) {
             background.accessibilityHidden(true)
             ForEach(City.all, id: \.self) { city in
@@ -53,7 +53,7 @@ struct MutiraoMap: View {
                 Button { choose(city) } label: {
                     CityMark(
                         city: city, state: state, radius: radius, isOpen: open.contains(city), isSelected: selected == city,
-                        isFresh: fresh.contains(city), isNext: top.contains(city))
+                        isFresh: fresh.contains(city), isNext: next.contains(city))
                         .frame(width: side, height: side)
                         .contentShape(.circle.inset(by: radius * 0.75))
                 }
@@ -63,9 +63,9 @@ struct MutiraoMap: View {
                 .accessibilityHint(open.contains(city) ? "Dá para ir agora" : "")
                 .help(label(city))
             }
-            names.accessibilityHidden(true).allowsHitTesting(false)
+            labels(names).accessibilityHidden(true).allowsHitTesting(false)
             ForEach(state.places.indices, id: \.self) { seat in
-                let spot = pawn(seat), side = radius * 1.9
+                let spot = pawns[seat], side = radius * 1.9
                 RoleBadge(role: state.roles[seat], size: side, isMine: seat == state.hero)
                     .offset(x: spot.x - side / 2, y: spot.y - side / 2)
                     .allowsHitTesting(false)
@@ -78,25 +78,102 @@ struct MutiraoMap: View {
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
     }
 
-    /// As peças ficam em cima da cidade, lado a lado.
-    private func pawn(_ seat: Int) -> CGPoint {
-        let city = state.places[seat], center = point(city)
-        let together = state.places.indices.filter { state.places[$0] == city }, index = together.firstIndex(of: seat)!
-        return CGPoint(x: center.x + (CGFloat(index) - CGFloat(together.count - 1) / 2) * radius * 1.75, y: max(radius, center.y - radius * 1.5))
+    private var fontSize: CGFloat { max(10, radius * 0.86) }
+
+    /// No mapa baixo os nomes compostos encurtam: "P. Alegre".
+    private func shownName(_ city: City) -> String {
+        let parts = city.name.split(separator: " ")
+        guard size.height < size.width * 0.75, size.height < 400, parts.count == 2 else { return city.name }
+        return "\(parts[0].prefix(1)). \(parts[1])"
     }
 
-    /// Os nomes ficam por cima de todas as cidades, com um contorno da cor da terra. Sem casos, o nome sobe para o lugar deles.
-    private var names: some View {
+    /// Onde fica o nome de cada cidade: embaixo dela, ou em outro lado quando ali cobriria uma vizinha. Só depende do tamanho do mapa.
+    private var names: [CGRect] {
+        let points = City.all.map(point), height = fontSize * 1.15
+        // A cidade e a fileira de casos embaixo dela.
+        let marks = points.map { CGRect(x: $0.x - radius * 0.9, y: $0.y - radius * 0.9, width: radius * 1.8, height: radius * 2.4) }
+        let choices = points.indices.map { index in
+            let place = points[index], width = CGFloat(shownName(City.all[index]).count) * fontSize * 0.57 + 2, left = -width - radius, right = radius
+            let spots: [(CGFloat, CGFloat)] = [
+                (-width / 2, radius * 1.5), (-width / 2, -radius - height), (right, -height / 2), (left, -height / 2),
+                (right, radius * 0.5), (left, radius * 0.5), (right, -radius - height * 0.4), (left, -radius - height * 0.4),
+                (-width * 0.2, radius * 1.5), (-width * 0.8, radius * 1.5), (-width * 0.2, -radius - height), (-width * 0.8, -radius - height),
+            ]
+            return spots.map { CGRect(x: place.x + $0.0, y: place.y + $0.1, width: width, height: height) }
+        }
+        func shared(_ a: CGRect, _ b: CGRect) -> CGFloat {
+            max(0, min(a.maxX, b.maxX) - max(a.minX, b.minX)) * max(0, min(a.maxY, b.maxY) - max(a.minY, b.minY))
+        }
+        func distance(_ a: CGRect, _ b: CGPoint) -> CGFloat {
+            hypot(max(0, a.minX - b.x, b.x - a.maxX), max(0, a.minY - b.y, b.y - a.maxY))
+        }
+        let area = CGRect(origin: .zero, size: size)
+        // O que cada lugar cobre das cidades não muda, e pesa mais que um nome tocar outro; entre os nomes, cada um se ajeita algumas vezes.
+        let fixed = choices.enumerated().map { city, spots in
+            spots.enumerated().map { index, spot -> CGFloat in
+                // Mais perto de outra cidade que da sua, o nome engana.
+                let own = distance(spot, points[city]), isNearer = points.indices.contains { $0 != city && distance(spot, points[$0]) < own }
+                return marks.reduce(index == 0 ? 0 : 3 + CGFloat(index)) { $0 + shared($1, spot) * 2 } + (spot.width * spot.height - shared(area, spot)) * 4 + (isNearer ? 80 : 0)
+            }
+        }
+        var found = choices.map { $0[0] }
+        for _ in 0..<10 {
+            var isSettled = true
+            for index in found.indices {
+                var best = found[index], least = CGFloat.infinity
+                for (spot, cost) in zip(choices[index], fixed[index]) {
+                    var cost = cost
+                    for other in found.indices where other != index { cost += shared(found[other], spot) }
+                    if cost < least { (best, least) = (spot, cost) }
+                }
+                if best != found[index] { (found[index], isSettled) = (best, false) }
+            }
+            if isSettled { break }
+        }
+        return found
+    }
+
+    /// O centro da peça de cada lugar. As de uma mesma cidade ficam juntas, em cima dela ou no lado que cobre menos nomes.
+    private func pawns(_ names: [CGRect]) -> [CGPoint] {
+        var spots = Array(repeating: CGPoint.zero, count: state.players)
+        let side = radius * 1.9, step = radius * 1.75
+        for city in Set(state.places) {
+            let seats = state.places.indices.filter { state.places[$0] == city }, center = point(city)
+            // Três ou quatro juntas formam duas fileiras.
+            let columns = min(2, seats.count), rows = (seats.count + 1) / 2
+            let width = step * CGFloat(columns - 1) + side, height = step * CGFloat(rows - 1) + side, beside = width / 2 + radius * 0.6
+            var best = CGRect.zero, least = CGFloat.infinity
+            for (x, y) in [(0, -1.5), (beside, -1), (-beside, -1), (beside + radius * 0.5, 0), (-beside - radius * 0.5, 0), (beside, 1), (-beside, 1)] as [(CGFloat, CGFloat)] {
+                var group = CGRect(x: center.x + x - width / 2, y: center.y + y * radius + (y < 0 ? side / 2 - height : y > 0 ? -side / 2 : -height / 2), width: width, height: height)
+                group.origin.x = min(max(0, group.minX), size.width - width)
+                group.origin.y = max(0, group.minY)
+                var covered = names.reduce(0) { sum, name in
+                    let shared = name.intersection(group)
+                    return shared.isNull ? sum : sum + shared.width * shared.height
+                }
+                // Outra cidade embaixo da peça também atrapalha, e o posto fica à esquerda.
+                covered += City.all.reduce(0) { $1 != city && group.contains(point($1)) ? $0 + radius * radius : $0 }
+                if x < 0, state.hasPost(city) { covered += radius * radius }
+                if covered < least - 1 { (best, least) = (group, covered) }
+            }
+            for (index, seat) in seats.enumerated() {
+                spots[seat] = CGPoint(x: best.minX + side / 2 + step * CGFloat(index % columns), y: best.minY + side / 2 + step * CGFloat(index / columns))
+            }
+        }
+        return spots
+    }
+
+    /// Os nomes ficam por cima de todas as cidades, com um contorno da cor da terra.
+    private func labels(_ names: [CGRect]) -> some View {
         ForEach(City.all, id: \.self) { city in
-            let isWell = Disease.allCases.allSatisfy { state.cases($0, in: city) == 0 }, place = point(city)
-            Text(city.name)
-                .font(.system(size: max(7.5, radius * 0.86), weight: .semibold))
+            Text(shownName(city))
+                .font(.system(size: fontSize, weight: .semibold))
                 .foregroundStyle(Theme.ink)
                 .fixedSize()
                 .shadow(color: MutiraoStyle.land, radius: 0.6)
                 .shadow(color: MutiraoStyle.land, radius: 0.6)
                 .shadow(color: MutiraoStyle.land, radius: 1)
-                .position(x: place.x, y: place.y + radius * (isWell ? 1.55 : 2.05))
+                .position(x: names[city.rawValue].midX, y: names[city.rawValue].midY)
         }
     }
 

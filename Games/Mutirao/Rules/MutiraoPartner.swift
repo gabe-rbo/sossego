@@ -294,11 +294,14 @@ struct Outlook {
 
     /// Quanto vale pular este contágio.
     func calmWorth(_ table: MutiraoRules.State, _ outbreak: Double) -> Double {
-        guard let top = table.threatLayers.first else { return 0 }
-        let share = min(1, Double(table.rate) / Double(top.count))
-        return top.reduce(0) { sum, city in
-            guard !table.isProtected(city, from: city.disease) else { return sum }
-            return sum + share * (table.cases(city.disease, in: city) == 3 ? outbreak : 0.8)
+        var worth = 0.0, left = table.rate
+        for layer in table.threatLayers where left > 0 {
+            let share = min(1, Double(left) / Double(layer.count))
+            for city in layer where !table.isProtected(city, from: city.disease) {
+                worth += share * (table.cases(city.disease, in: city) == 3 ? outbreak : 0.8)
+            }
+            left -= layer.count
         }
+        return worth
     }
 }

@@ -59,7 +59,7 @@ struct CardChip: View {
             } else if let aid = card.aid {
                 Image(systemName: aid.symbol).font(.system(size: size - 1)).foregroundStyle(MutiraoStyle.aid)
             }
-            Text(card.name).font(.system(size: size, weight: isBig ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Theme.ink)
+            Text(card.name).font(.system(size: size, weight: isBig ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, isBig ? 6 : 4)
         .frame(height: isBig ? 26 : 18)
