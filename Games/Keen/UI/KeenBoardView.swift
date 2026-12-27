@@ -102,11 +102,13 @@ struct KeenBoardView: View {
     // MARK: Botões
 
     private func controls(isWide: Bool) -> some View {
-        let numbers = Array(repeating: GridItem(.fixed(48), spacing: 6), count: isWide ? 2 : side)
-        let actions = isWide ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        // De pé, números e ferramentas dividem a mesma largura; o último ímpar ocupa a linha inteira.
+        let width: CGFloat = 120, half = (width - 6) / 2
+        let rows = isWide ? stride(from: 1, through: side, by: 2).map { Array($0...min($0 + 1, side)) } : [Array(1...side)]
+        let actions = isWide ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return VStack(spacing: isWide ? 16 : 10) {
-            LazyVGrid(columns: numbers, spacing: 6) {
-                ForEach(1...side, id: \.self) { digit in
+            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                ForEach(rows, id: \.self) { row in GridRow { ForEach(row, id: \.self) { digit in
                     let left = state.entries.remaining[digit - 1]
                     Button {
                         enter(digit)
@@ -115,27 +117,31 @@ struct KeenBoardView: View {
                             Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded)
                             Text("\(left)").font(.caption2).foregroundStyle(.secondary)
                         }
-                        .frame(width: 26, height: 38)
+                        .frame(width: (isWide ? (row.count == 1 ? width : half) : 48) - 22, height: 38)
                     }
                     .buttonStyle(.glass)
-                    .opacity(left == 0 ? 0.45 : 1)
+                    .available(left > 0)
                     .accessibilityLabel("Número \(digit), faltam \(left)")
-                }
+                    .gridCellColumns(isWide && row.count == 1 ? 2 : 1)
+                } } }
             }
             .fixedSize()
             actions {
-                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil") }
+                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil").frame(maxWidth: isWide ? .infinity : nil) }
                     .toggleStyle(.button)
                     .help("Anotar (N)")
-                Button("Apagar", systemImage: "eraser", action: erase)
+                Button(action: erase) { Label("Apagar", systemImage: "eraser").frame(maxWidth: isWide ? .infinity : nil) }
                     .help("Apagar (Delete)")
-                Button("Anotar tudo", systemImage: "square.grid.3x3") {
+                Button {
                     session.play(.fillNotes)
                     isFocused = true
+                } label: {
+                    Label("Anotar tudo", systemImage: "square.grid.3x3").frame(maxWidth: isWide ? .infinity : nil)
                 }
                 .help("Escreve em cada casa vazia os números que ainda não estão na linha nem na coluna")
             }
             .buttonStyle(.glass)
+            .frame(width: isWide ? width : nil)
         }
         .fixedSize()
         .disabled(!session.acceptsInput)

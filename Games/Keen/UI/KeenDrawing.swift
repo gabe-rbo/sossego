@@ -116,7 +116,7 @@ struct KeenPainter {
             let x = frame.minX + cell * (0.08 + 0.84 * (CGFloat((digit - 1) % columns) + 0.5) / CGFloat(columns))
             let y = frame.minY + cell * (0.3 + 0.67 * (CGFloat((digit - 1) / columns) + 0.5) / CGFloat(rows))
             context.draw(
-                Text(verbatim: "\(digit)").font(.system(size: max(8, cell * 0.2), weight: .medium, design: .rounded))
+                Text(verbatim: "\(digit)").font(.system(size: max(10, cell * 0.2), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.ink.opacity(0.7)),
                 at: CGPoint(x: x, y: y))
         }
@@ -127,7 +127,7 @@ struct KeenPainter {
         let isWrong = state.status(ofCage: index) == .wrong
         let text = context.resolve(
             Text(verbatim: cage.label)
-                .font(.system(size: max(9, cell * 0.23), weight: .bold, design: .rounded))
+                .font(.system(size: max(10, cell * 0.23), weight: .bold, design: .rounded))
                 .foregroundStyle(isWrong ? Theme.error : Theme.ink))
         let origin = CGPoint(x: frame.minX + cell * 0.09, y: frame.minY + cell * 0.05)
         context.draw(text, at: origin, anchor: .topLeading)
