@@ -118,7 +118,20 @@ Para o jogo ficar leve:
   `options`, `hasRun` e `isRunning`, ou a barra de ferramentas inteira será refeita a cada quadro.
 - Fundo que não muda vai em um `Canvas` separado, atrás do que se move, em uma view `Equatable` que não recebe
   a posição.
-- Meça jogando: a Cobrinha é a referência.
+- Mouse, teclado e foco também custam se forem refeitos a cada quadro. Faça a view do tabuleiro receber só a
+  `session`, sem ler `session.run` no `body`, e ponha dentro de um `Live` cada parte que muda:
+
+  ```swift
+  ZStack {
+      Live(session) { state, progress in Canvas { context, _ in desenha(state, progress, &context) } }
+      Live(session) { state, _ in Placar(pontos: state.score).equatable() }
+  }
+  .onKeyPress(phases: [.down, .up], action: handle)
+  ```
+
+  No Arraial isso baixou o uso de CPU de 48% para cerca de 30% de um núcleo na mesma onda.
+- Meça jogando e compare com o Quebra-muro na mesma hora e no mesmo Mac. A porcentagem sozinha engana: o Mac
+  muda a velocidade do processador conforme a carga, e o mesmo jogo já deu 11% e 31%.
 
 Para medir sem tomar a frente da tela, abra a cópia de teste direto no jogo e deixe o relógio andar em segundo
 plano:

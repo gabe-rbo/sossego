@@ -59,7 +59,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
             willInterrupt: { session.pause() }
         ) {
             ZStack {
-                LiveBoard(session: session, board: board)
+                Live(session, content: board)
                 // Se dá para jogar em pausa, o botão cobriria o campo: aí o da barra ganha o nome por extenso.
                 if session.isPaused, !session.isPreparing, !R.acceptsInputWhilePaused {
                     Button("Continuar", systemImage: "play.fill") { session.resume() }
@@ -121,13 +121,24 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
 /// Só para medir desempenho sem tomar a frente da tela: `--args -RodarEmSegundoPlano YES`.
 private var runsInBackground: Bool { UserDefaults.standard.bool(forKey: "RodarEmSegundoPlano") }
 
-/// A única parte da tela refeita a cada quadro.
-private struct LiveBoard<R: RealtimeRules, Board: View>: View {
-    let session: RealtimeSession<R>
-    let board: (R.State, Double) -> Board
+/// Uma parte da tela que acompanha a partida, refeita a cada quadro.
+///
+/// O tabuleiro de um jogo pode receber só a sessão e pôr um `Live` em volta de cada parte que muda: o desenho em
+/// um, o placar em outro. Assim mouse, teclado e foco, que ficam de fora, não são refeitos 60 vezes por segundo.
+/// O que muda pouco deve ser uma view `Equatable`, com `.equatable()`.
+public struct Live<R: RealtimeRules, Content: View>: View {
+    private let session: RealtimeSession<R>
+    private let content: (R.State, Double) -> Content
 
-    var body: some View {
-        if let run = session.run { board(run.state, run.progress) }
+    public init(
+        _ session: RealtimeSession<R>, @ViewBuilder content: @escaping (R.State, Double) -> Content
+    ) {
+        self.session = session
+        self.content = content
+    }
+
+    public var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
     }
 }
 

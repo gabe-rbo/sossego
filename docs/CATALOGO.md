@@ -29,11 +29,17 @@ a aparência do jogo.
 | Sudoku ★ | Lógica |
 | Campo minado ★ | Lógica |
 | Klondike | Paciências |
+| FreeCell ★ | Paciências |
+| Spider ★ | Paciências |
 | Buraco ★ | Cartas |
 | Truco ★ | Cartas |
 | Copas ★ | Cartas |
+| Cacheta ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
+| Damas ★ | Tabuleiro |
+| Reversi ★ | Tabuleiro |
+| Gamão ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
 | Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
@@ -99,7 +105,7 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Spider, com 1, 2 ou 4 naipes ★ | M | FreeCell, com prova de que há solução ★ | D |
+| Spider, com 1, 2 ou 4 naipes ★ ✓ | M | FreeCell, com prova de que há solução ★ ✓ | D |
 | Yukon e Russa | M | Pirâmide | F |
 | TriPeaks | F | Golf | F |
 
@@ -142,7 +148,7 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Pife | M | Cacheta ★ | D |
+| Pife | M | Cacheta ★ ✓ | D |
 | Gin rummy | D | Escopa | M |
 | Mau-mau | F | Cribbage | D |
 
@@ -154,7 +160,7 @@ Compartilham um motor de busca alfa-beta genérico.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Damas brasileiras ★ | D | Reversi ★ | M |
+| Damas brasileiras ★ ✓ | D | Reversi ★ ✓ | M |
 | Quatro em linha | M | Trilha | M |
 | Mancala | F | Gomoku | D |
 | Jogo da onça | M | Hasami shogi | M |
@@ -163,7 +169,7 @@ Compartilham um motor de busca alfa-beta genérico.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Gamão ★ | D | Dominó, de dois ou em duplas ★ | D |
+| Gamão ★ ✓ | D | Dominó, de dois ou em duplas ★ | D |
 | Hex ★ ✓ | D | Go 9 por 9 ★ | XD |
 | Batalha naval ★ | M | Ludo | F |
 | Xadrez chinês (xiangqi) | XD | Shogi | XD |
