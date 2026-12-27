@@ -220,6 +220,31 @@ jobs:
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
             if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
           }
+          # O que só aparece com um clique: a busca, a entrada em uma sala, a sala, a ajuda e um jogo novo.
+          if ($jogos -contains 'rincao') {
+            Add-Type -Namespace Tela -Name Rato -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint acao, uint x, uint y, uint dado, UIntPtr nada);'
+            function Clicar($x, $y) {
+              [Tela.Rato]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200
+              [Tela.Rato]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
+              [Tela.Rato]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1500
+            }
+            # Cada linha: nome, jogo aberto, lugar do clique na janela de tamanho inicial, e o que digitar em seguida.
+            $experiencias = @(
+              @('busca', '', 1210, 185, 'rinc'), @('entrar-em-sala', '', 1410, 186, ''), @('sala', 'rincao', 1178, 184, ''),
+              @('sala-aberta', 'rincao', 1178, 184, '{ENTER}'), @('som', 'rincao', 1370, 184, ''),
+              @('ajuda', 'rincao', 1418, 184, ''), @('jogo-novo', 'rincao', 1466, 184, '')
+            )
+            foreach ($e in $experiencias) {
+              $nome, $env:SOSSEGO_JOGO, $x, $y, $teclas = $e
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\clique-$nome-erros.txt"
+              Start-Sleep 4
+              Clicar $x $y
+              if ($teclas) { [System.Windows.Forms.SendKeys]::SendWait($teclas); Start-Sleep 4 }
+              Fotografar "clique-$nome"
+              "clique em ${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
+              if ($app.HasExited) { $script:falhas++ } else { Stop-Process $app }
+            }
+          }
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
           "Escala: $([Tela.Escala]::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1))" | Tee-Object -Append C:\fotos\estado.txt
