@@ -56,7 +56,7 @@ private struct FairScreen: View {
                 let hand = "Maior mão: \(state.bestHand.formatted()) pontos"
                     + (state.bestHand > best ? ", um recorde." : ". O recorde é \(best.formatted()).")
                 return outcome == .solved
-                    ? GameResult("A quermesse é sua!", "Oito noites vencidas. \(hand)", symbol: "trophy.fill")
+                    ? GameResult("A quermesse é sua!", "Sete noites vencidas. \(hand)", symbol: "trophy.fill")
                     : GameResult("A festa acabou", "Você chegou à noite \(state.night). \(hand)",
                                  symbol: "moon.zzz.fill")
             },
