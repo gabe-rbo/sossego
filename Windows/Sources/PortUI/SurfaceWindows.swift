@@ -178,7 +178,7 @@ private final class PictureCache {
         switch kind {
         case .fill(let path, let paint, let isEvenOdd):
             use(paint, state)
-            with(path, isEvenOdd: isEvenOdd) { wd_fill(surface, $0) }
+            with(path, isEvenOdd: isEvenOdd) { wd_fill(surface, $0, state.isAntialiased ? 1 : 0) }
         case .stroke(let path, let paint, let style):
             use(paint, state)
             with(path, isEvenOdd: false) { shape in with(style) { wd_stroke(surface, shape, $0) } }

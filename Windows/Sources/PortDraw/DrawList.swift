@@ -67,6 +67,7 @@ public struct DrawState: Equatable, Sendable {
     public var blendMode = BlendMode.normal
     /// Quanto clarear, de 0 a 1.
     public var brightness: CGFloat = 0
+    public var isAntialiased = true
     public init() {}
 }
 

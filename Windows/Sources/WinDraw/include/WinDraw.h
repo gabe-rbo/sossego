@@ -66,7 +66,8 @@ void wd_paint_solid(WDSurface *_Nonnull surface, WDStop color, float opacity);
 void wd_paint_linear(WDSurface *_Nonnull surface, const WDStop *_Nonnull stops, int32_t count, float x0, float y0, float x1, float y1, float opacity);
 void wd_paint_radial(WDSurface *_Nonnull surface, const WDStop *_Nonnull stops, int32_t count, float x, float y, float radius, float opacity);
 
-void wd_fill(WDSurface *_Nonnull surface, WDShape *_Nonnull shape);
+/// Com `smooth` zero, a beirada não é suavizada.
+void wd_fill(WDSurface *_Nonnull surface, WDShape *_Nonnull shape, int32_t smooth);
 void wd_stroke(WDSurface *_Nonnull surface, WDShape *_Nonnull shape, const WDStroke *_Nonnull stroke);
 void wd_text(WDSurface *_Nonnull surface, const WDText *_Nonnull text, float x, float y, float width);
 void wd_measure(const WDText *_Nonnull text, float width, float *_Nonnull outWidth, float *_Nonnull outHeight);

@@ -220,30 +220,72 @@ jobs:
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
             if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
           }
-          # O que só aparece com um clique: a busca, a entrada em uma sala, a sala, a ajuda e um jogo novo.
-          if ($jogos -contains 'rincao') {
-            Add-Type -Namespace Tela -Name Rato -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint acao, uint x, uint y, uint dado, UIntPtr nada);'
-            function Clicar($x, $y) {
-              [Tela.Rato]::SetCursorPos($x, $y) | Out-Null; Start-Sleep -Milliseconds 200
-              [Tela.Rato]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60
-              [Tela.Rato]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1500
+          # O que só aparece com o mouse: a busca, as salas, a ajuda, um jogo novo, um menu, uma jogada e um traço arrastado.
+          Add-Type -TypeDefinition @'
+          using System; using System.Runtime.InteropServices;
+          public static class Rato {
+            public struct Canto { public int Esquerda, Alto, Direita, Baixo; }
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint acao, uint x, uint y, uint dado, UIntPtr nada);
+            [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr janela);
+            [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr janela, int qual, out Canto canto, int tamanho);
+          }
+          '@
+          # Lugares em pontos, a partir do canto de cima da janela. Um x negativo conta da direita.
+          function Lugar($app, $x, $y) {
+            $app.Refresh(); $c = New-Object Rato+Canto
+            [Rato]::DwmGetWindowAttribute($app.MainWindowHandle, 9, [ref]$c, 16) | Out-Null
+            $escala = [Rato]::GetDpiForWindow($app.MainWindowHandle) / 96
+            $borda = if ($x -lt 0) { $c.Direita } else { $c.Esquerda }
+            return [int]($borda + $x * $escala), [int]($c.Alto + $y * $escala)
+          }
+          function Apertar($app, $x, $y, $ateX = $null, $ateY = $null) {
+            $de = Lugar $app $x $y
+            [Rato]::SetCursorPos($de[0], $de[1]) | Out-Null; Start-Sleep -Milliseconds 200
+            [Rato]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
+            if ($null -ne $ateX) {
+              $ate = Lugar $app $ateX $ateY
+              foreach ($k in 1..20) {
+                [Rato]::SetCursorPos([int]($de[0] + ($ate[0] - $de[0]) * $k / 20), [int]($de[1] + ($ate[1] - $de[1]) * $k / 20)) | Out-Null
+                Start-Sleep -Milliseconds 30
+              }
             }
-            # Cada linha: nome, jogo aberto, lugar do clique na janela de tamanho inicial, e o que digitar em seguida.
-            $experiencias = @(
-              @('busca', '', 1210, 185, 'rinc'), @('entrar-em-sala', '', 1410, 186, ''), @('sala', 'rincao', 1178, 184, ''),
-              @('sala-aberta', 'rincao', 1178, 184, '{ENTER}'), @('som', 'rincao', 1370, 184, ''),
-              @('ajuda', 'rincao', 1418, 184, ''), @('jogo-novo', 'rincao', 1466, 184, '')
-            )
+            [Rato]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1200
+          }
+          # Cada linha: nome, jogo aberto, onde clicar, e o que digitar em seguida.
+          $experiencias = @(
+            @('busca', '', -290, 59, 'rinc'), @('entrar-em-sala', '', -90, 59, ''), @('sala-aberta', 'rincao', -322, 58, 'Ana{ENTER}'),
+            @('som', 'rincao', -130, 58, ''), @('ajuda', 'rincao', -82, 58, ''), @('jogo-novo', 'rincao', -34, 58, ''),
+            @('jogo-novo-buraco', 'buraco', -34, 58, ''), @('jogo-novo-truco', 'truco', -34, 58, ''), @('comecar', 'klondike', -34, 58, '{ENTER}')
+          )
+          function Experimentar($onde) {
             foreach ($e in $experiencias) {
               $nome, $env:SOSSEGO_JOGO, $x, $y, $teclas = $e
-              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\clique-$nome-erros.txt"
+              if ($env:SOSSEGO_JOGO -and $jogos -notcontains $env:SOSSEGO_JOGO) { continue }
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\${onde}clique-$nome-erros.txt"
               Start-Sleep 4
-              Clicar $x $y
+              Apertar $app $x $y
               if ($teclas) { [System.Windows.Forms.SendKeys]::SendWait($teclas); Start-Sleep 4 }
-              Fotografar "clique-$nome"
-              "clique em ${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
-              if ($app.HasExited) { $script:falhas++ } else { Stop-Process $app }
+              Fotografar "${onde}clique-$nome"
+              Terminar $app "${onde}clique em $nome"
             }
+          }
+          function Terminar($app, $nome) {
+            "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
+            if ($app.HasExited) { $script:falhas++ } else { Stop-Process $app }
+          }
+          Experimentar ''
+          # No tabuleiro: funda um rancho, abre um menu e traça uma rua. Só na escala de 100%, em que os lugares são conhecidos.
+          $noTabuleiro = @{ rincao = { Apertar $app 364 487; Apertar $app 498 567 }; xepa = { Apertar $app 126 506 }
+            alvara = { [System.Windows.Forms.SendKeys]::SendWait('1'); Start-Sleep 1; Apertar $app 260 330 480 330 } }
+          foreach ($jogo in $noTabuleiro.Keys) {
+            if ($jogos -notcontains $jogo) { continue }
+            $env:SOSSEGO_JOGO = $jogo
+            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\tabuleiro-$jogo-erros.txt"
+            Start-Sleep 9
+            & $noTabuleiro[$jogo]
+            Fotografar "tabuleiro-$jogo"
+            Terminar $app "mouse em $jogo"
           }
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
@@ -261,6 +303,7 @@ jobs:
             Fotografar "150\$nome"
             if ($app.HasExited) { "$nome em 150%: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\150\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
           }
+          Experimentar '150\'
           exit $script:falhas
       - uses: actions/upload-artifact@v7
         if: always()

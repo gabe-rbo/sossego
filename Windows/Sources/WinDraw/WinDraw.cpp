@@ -401,8 +401,11 @@ void wd_paint_radial(WDSurface *surface, const WDStop *stops, int32_t count, flo
 
 // MARK: Desenhar
 
-void wd_fill(WDSurface *surface, WDShape *shape) {
-    if (surface->brush) surface->context->FillGeometry(shape->geometry.Get(), surface->brush.Get());
+void wd_fill(WDSurface *surface, WDShape *shape, int32_t smooth) {
+    if (!surface->brush) return;
+    if (!smooth) surface->context->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
+    surface->context->FillGeometry(shape->geometry.Get(), surface->brush.Get());
+    if (!smooth) surface->context->SetAntialiasMode(D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
 }
 
 void wd_stroke(WDSurface *surface, WDShape *shape, const WDStroke *stroke) {

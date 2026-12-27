@@ -9,7 +9,6 @@ public struct GeometryProxy: Equatable, Sendable {
     public let size: CGSize
 }
 
-///
 /// O do SwiftCrossUI monta o conteúdo a cada medida que experimenta, e um `ForEach` lá dentro fica com a primeira. Este
 /// ocupa sempre o espaço oferecido, então só monta o conteúdo no fim, uma vez, com a medida que vale.
 public struct GeometryReader<Content: View>: View {
@@ -34,7 +33,10 @@ public struct GeometryReader<Content: View>: View {
         _ widget: B.Widget, children: any ViewGraphNodeChildren, proposedSize: ProposedViewSize,
         environment: EnvironmentValues, backend: B
     ) -> ViewLayoutResult {
-        ViewLayoutResult(size: ViewSize(proposedSize.width ?? 10, proposedSize.height ?? 10), childResults: [])
+        // Uma pilha pergunta quanto ele mede sem espaço nenhum. Zero não quer dizer que ele não está lá.
+        ViewLayoutResult(
+            size: ViewSize(proposedSize.width ?? 10, proposedSize.height ?? 10), childResults: [],
+            participateInStackLayoutsWhenEmpty: true)
     }
 
     public func commit<B: BaseAppBackend>(

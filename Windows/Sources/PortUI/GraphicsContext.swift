@@ -109,6 +109,8 @@ public struct GraphicsContext {
 
     public func fill(_ path: Path, with shading: Shading, style: FillStyle = FillStyle()) {
         guard !path.isEmpty else { return }
+        var state = state
+        state.isAntialiased = style.isAntialiased
         recorder.commands.append(DrawCommand(.fill(path, paint(shading), isEvenOdd: style.isEOFilled), state))
     }
 

@@ -80,5 +80,7 @@ public struct StrokeStyle: Equatable, Sendable {
 
 public struct FillStyle: Equatable, Sendable {
     public var isEOFilled: Bool
-    public init(eoFill: Bool = false) { isEOFilled = eoFill }
+    /// Sem suavizar a beirada, duas formas vizinhas não deixam emenda entre elas.
+    public var isAntialiased: Bool
+    public init(eoFill: Bool = false, antialiased: Bool = true) { (isEOFilled, isAntialiased) = (eoFill, antialiased) }
 }

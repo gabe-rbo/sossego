@@ -231,7 +231,16 @@ extension Menu where Label == SwiftUILabel {
 
 // MARK: Botões em destaque
 
-public enum GlassButtonStyle: Sendable { case glass, glassProminent, borderedProminent }
+public enum GlassButtonStyle: Sendable {
+    case glass, glassProminent, borderedProminent
+    /// Os que continuam legíveis quando indisponíveis. Aqui todo botão já é assim, e são os mesmos de cima.
+    case action, mainAction, borderedAction
+
+    var isProminent: Bool { self != .glass && self != .action }
+}
+
+/// O botão comum, que aqui já é legível.
+public enum LegibleButton: Sendable { case legible }
 
 extension EnvironmentValues {
     @Entry var isProminent = false
@@ -263,8 +272,9 @@ public enum DrawnButton: Sendable { case drawn }
 
 extension View {
     /// O que não se pode usar agora: mais claro, mas ainda legível. Aqui a cor não se apaga, como no Mac.
-    public func available(_ isAvailable: Bool) -> some View { opacity(isAvailable ? 1 : 0.7) }
+    public func available(_ isAvailable: Bool) -> some View { opacity(isAvailable ? 1 : 0.8) }
     public func buttonStyle(_ style: DrawnButton) -> some View { DimmedButton(button: self) }
+    public func buttonStyle(_ style: LegibleButton) -> some View { self }
 }
 
 private struct DimmedButton<Base: View>: View {
@@ -283,7 +293,7 @@ public struct GlassEffectContainer<Content: View>: View {
 extension View {
     /// O vidro do Mac vira o botão comum do Windows; o principal fica pintado.
     public func buttonStyle(_ style: GlassButtonStyle) -> some View {
-        environment(\.isProminent, style != .glass).buttonStyle(style == .glass ? .bordered : .plain)
+        environment(\.isProminent, style.isProminent).buttonStyle(style.isProminent ? .plain : .bordered)
     }
 }
 

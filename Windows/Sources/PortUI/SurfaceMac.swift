@@ -152,6 +152,7 @@ private struct QuartzRenderer {
             case .destinationIn: context.setBlendMode(.destinationIn)
             case .destinationOut: context.setBlendMode(.destinationOut)
             }
+            context.setShouldAntialias(command.state.isAntialiased)
             draw(command.kind, brightness: command.state.brightness)
             context.restoreGState()
         }
