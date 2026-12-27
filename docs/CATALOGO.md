@@ -47,6 +47,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
+| Paciência Mahjong | Paciências |
 | Buraco ★ | Cartas |
 | Truco ★ | Cartas |
 | Copas ★ | Cartas |
@@ -69,6 +70,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Trilha | Tabuleiro |
 | Mancala | Tabuleiro |
 | Gomoku | Tabuleiro |
+| Damas chinesas | Tabuleiro |
 | Veredas, inspirado em Carcassonne ★ | Tabuleiro |
 | Sumiço no Casarão, inspirado em Detetive | Tabuleiro |
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
@@ -168,7 +170,7 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 | Escorpião | M | Castelo Sitiado | F |
 | Dúzia do Padeiro | F | Montana | M |
 | Acordeão | F | Ases para Cima | F |
-| Mahjong solitário, sempre com solução | D | Klondike só com partidas que têm solução | XD |
+| Mahjong solitário, sempre com solução ✓ | D | Klondike só com partidas que têm solução | XD |
 
 ## Cartas com adversários
 
