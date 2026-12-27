@@ -153,7 +153,7 @@ struct ConchavoTableView: View {
     private func choice(_ title: String, _ key: String?) -> some View {
         HStack(spacing: 7) {
             Text(title).lineLimit(1)
-            if let key { Text(key).font(.caption).opacity(0.65).accessibilityHidden(true) }
+            if let key { Text(key).font(.caption).opacity(0.85).accessibilityHidden(true) }
         }
     }
 
@@ -364,9 +364,8 @@ private struct ActionButton: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.5)
         .help(action.claim.map { "É preciso dizer que tem \($0.withArticle)" } ?? "Qualquer um pode")
         .accessibilityLabel("\(action.name). \(action.effect)." + (hasRole == false ? " Blefe." : ""))
     }

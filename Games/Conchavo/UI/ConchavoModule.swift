@@ -9,7 +9,7 @@ public enum ConchavoModule: GameModule {
     public static let info = GameInfo(
         id: "conchavo",
         title: "Conchavo",
-        tagline: "Diga que tem os aliados certos, mesmo sem ter, e seja o último de pé.",
+        tagline: "Finja ter os aliados certos e seja o último de pé.",
         family: .cards,
         rules: [
             "Cada um começa com **dois aliados** escondidos. Quem perde os dois está fora. Vence quem sobrar.",

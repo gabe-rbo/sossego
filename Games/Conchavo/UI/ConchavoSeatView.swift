@@ -27,7 +27,7 @@ struct ConchavoSeatView: View {
         VStack(spacing: 5) {
             HStack(spacing: 4) {
                 if let choose { KeyMark("\(choose.number)") }
-                Text(name(seat)).font(.callout).fontWeight(isTurn ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.7)
+                Text(name(seat)).font(.callout).fontWeight(isTurn ? .bold : .medium).lineLimit(1).minimumScaleFactor(0.85)
             }
             HStack(spacing: 4) {
                 // No fim, quem venceu mostra o que tinha.
@@ -60,7 +60,7 @@ struct ConchavoSeatView: View {
                 .strokeBorder(choose != nil ? Theme.error : isTurn ? Theme.selection : isDeciding ? Theme.faintInk : .clear,
                               style: StrokeStyle(lineWidth: 2, dash: isDeciding && !isTurn && choose == nil ? [4, 3] : []))
         }
-        .opacity(isAlive ? 1 : 0.55)
+        .available(isAlive)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)

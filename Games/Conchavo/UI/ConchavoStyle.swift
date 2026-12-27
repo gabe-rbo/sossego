@@ -42,11 +42,11 @@ struct AllyCard: View {
                         .font(.system(size: width * (showsPower ? 0.3 : 0.44)))
                         .foregroundStyle(ConchavoStyle.color(role))
                         .frame(height: width * (showsPower ? 0.36 : 0.5))
-                    if width > 60, showsName {
+                    if width > 72, showsName {
                         Text(role.name)
-                            .font(.system(size: width * 0.13, weight: .bold, design: .rounded))
+                            .font(.system(size: max(10, width * 0.13), weight: .bold, design: .rounded))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.9)
                             .foregroundStyle(ConchavoStyle.color(role))
                         if showsPower {
                             Text(role.power)
