@@ -22,6 +22,7 @@ struct TopValues: Equatable {
 
 struct TopBar: View, Equatable {
     let values: TopValues
+    let boss: BossValues?
 
     var body: some View {
         VStack(spacing: 5) {
@@ -43,11 +44,12 @@ struct TopBar: View, Equatable {
             HStack(spacing: 8) {
                 Text("Nível \(values.level)").font(.caption.weight(.semibold).monospacedDigit())
                 Meter(fraction: Double(values.growth) / 100, color: Theme.done).frame(height: 7)
+                if let boss { BossBar(values: boss).padding(.leading, 8) }
             }
         }
         .frame(height: 46)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Vida \(values.health) de \(values.maxHealth), nível \(values.level), tempo \(values.clock), \(values.kills) derrubados, \(values.coins) trocados")
+        .accessibilityLabel("Vida \(values.health) de \(values.maxHealth), nível \(values.level), tempo \(values.clock), \(values.kills) derrubados, \(values.coins) trocados" + (boss.map { ". \($0.name): \($0.percent)% de vida" } ?? ""))
     }
 }
 
@@ -163,22 +165,16 @@ struct BossValues: Equatable {
     }
 }
 
+/// Na mesma linha do nível, para não cobrir os bichos.
 struct BossBar: View, Equatable {
-    let values: BossValues?
+    let values: BossValues
 
     var body: some View {
-        if let values {
-            VStack(spacing: 3) {
-                Text(values.name).font(.headline)
-                Meter(fraction: Double(values.percent) / 100, color: Theme.error).frame(width: 260, height: 9)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(Theme.cell.opacity(0.92), in: .rect(cornerRadius: 12))
-            .padding(.top, 10)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(values.name): \(values.percent)% de vida")
+        HStack(spacing: 8) {
+            Text(values.name).font(.caption.weight(.semibold))
+            Meter(fraction: Double(values.percent) / 100, color: Theme.error).frame(height: 9)
         }
+        .lineLimit(1)
     }
 }
 
@@ -266,7 +262,7 @@ struct ChoiceCards: View, Equatable {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isReady)
         .accessibilityLabel("\(card.offer.name), \(card.tag). \(card.offer.note)")
     }

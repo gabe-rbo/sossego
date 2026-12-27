@@ -9,7 +9,7 @@ public enum XepaModule: GameModule {
     public static let info = GameInfo(
         id: "xepa",
         title: "Xepa",
-        tagline: "Fim de feira: as verduras passadas atacam. Fuja, revide e cresça.",
+        tagline: "As verduras passadas atacam. Fuja, revide e cresça.",
         family: .action,
         rules: [
             "Você só anda. As armas disparam sozinhas, cada uma do seu jeito.",

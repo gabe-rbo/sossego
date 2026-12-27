@@ -92,7 +92,7 @@ struct StallView: View {
             .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(isChosen ? Theme.selection : Theme.line, lineWidth: isChosen ? 3 : 1) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isHired && progress.coins < hero.price)
         .accessibilityLabel("\(hero.name). \(hero.note)")
         .accessibilityValue(isHired ? "" : "Custa \(hero.price) trocados")

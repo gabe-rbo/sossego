@@ -35,10 +35,9 @@ struct XepaBoard: View {
             let unit = max(8, floor(min(proxy.size.width / XepaState.view.x, (proxy.size.height - Self.bars) / XepaState.view.y) * 4) / 4)
             let size = CGSize(width: unit * XepaState.view.x, height: unit * XepaState.view.y)
             VStack(spacing: 8) {
-                Live(session) { state, _ in TopBar(values: TopValues(state)).equatable() }
+                Live(session) { state, _ in TopBar(values: TopValues(state), boss: BossValues(state)).equatable() }
                 field(unit: unit, size: size)
                     .frame(width: size.width, height: size.height)
-                    .overlay(alignment: .top) { Live(session) { state, _ in BossBar(values: BossValues(state)).equatable() } }
                     .clipShape(.rect(cornerRadius: 14))
                 Live(session) { state, _ in KitBar(values: KitValues(state)).equatable() }
             }
