@@ -186,6 +186,19 @@ jobs:
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
             if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $falhas++ } else { Stop-Process $app }
           }
+          # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
+          Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
+          "Escala: $([Tela.Escala]::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1))" | Tee-Object -Append C:\fotos\estado.txt
+          Start-Sleep 3
+          New-Item -ItemType Directory -Force C:\fotos\150 | Out-Null
+          foreach ($jogo in @('') + $jogos) {
+            $nome = if ($jogo) { $jogo } else { 'lista' }
+            $env:SOSSEGO_JOGO = $jogo
+            $app = Start-Process "$bin\Sossego.exe" -PassThru
+            Start-Sleep 5
+            Fotografar "150\$nome"
+            if ($app.HasExited) { "$nome em 150%: terminou sozinho" | Tee-Object -Append C:\fotos\estado.txt; $falhas++ } else { Stop-Process $app }
+          }
           exit $falhas
       - uses: actions/upload-artifact@v7
         if: always()
