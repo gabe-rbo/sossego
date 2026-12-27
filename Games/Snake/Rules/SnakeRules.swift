@@ -91,8 +91,10 @@ public struct SnakeState: Codable, Equatable, Sendable {
     public var eaten = 0
     public var interval: Int
     public var sinceStep = 0
-    /// Passos de espera antes de a cobra começar a andar.
-    public var countdown = SnakeRules.countdownTicks
+    /// A cobra só anda depois do primeiro comando.
+    public var isWaiting = true
+    /// Há quantos passos ela espera, para a tela pausar quem saiu de perto.
+    public var waited = 0
     /// Onde estava a cauda antes do último movimento, para o desenho deslizar.
     public var previousTail: GridPoint?
     public var end: End?
@@ -122,10 +124,9 @@ public enum SnakeRules: RealtimeRules {
         case turn(GridDirection)
     }
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = SnakeOptions()
 
-    static let countdownTicks = 120
     static let bonusTicks = 480
     static let bonusValue = 5
     static let queueLimit = 3
@@ -147,14 +148,14 @@ public enum SnakeRules: RealtimeRules {
         let planned = state.plannedHeading
         guard direction != planned.opposite else { return false }
         if direction == planned {
-            // Durante a contagem, a própria direção dá a largada.
-            guard state.countdown > 0 else { return false }
+            // Enquanto espera, a própria direção dá a largada.
+            guard state.isWaiting else { return false }
         } else {
             guard state.queued.count < queueLimit else { return false }
             state.queued.append(direction)
         }
-        if state.countdown > 0 {
-            state.countdown = 0
+        if state.isWaiting {
+            state.isWaiting = false
             state.sinceStep = state.interval - 1
         }
         return true
@@ -162,8 +163,8 @@ public enum SnakeRules: RealtimeRules {
 
     public static func tick(_ state: inout SnakeState) {
         guard state.end == nil else { return }
-        if state.countdown > 0 {
-            state.countdown -= 1
+        if state.isWaiting {
+            state.waited += 1
             return
         }
         if state.bonus != nil {
@@ -208,6 +209,8 @@ public enum SnakeRules: RealtimeRules {
             state.previousTail = state.body.removeLast()
         }
         state.body.insert(next, at: 0)
+        // Se não havia casa livre para a fruta, tenta de novo agora.
+        if state.food == nil, state.eaten > 0 { state.food = freeCell(&state) }
 
         if next == state.food {
             eat(&state)

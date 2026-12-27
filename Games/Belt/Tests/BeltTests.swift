@@ -19,6 +19,12 @@ private func run(_ state: inout BeltState, _ ticks: Int) {
 }
 
 @Suite struct BeltTests {
+    @Test func seedIsStableForever() {
+        let rocks = Rules.newGame(options: BeltOptions(), seed: 7).rocks
+        #expect(rocks.map(\.shape) == [990, 151, 451, 133])
+        #expect(rocks.map(\.position) == [Vector(0, 6.1), Vector(0, 1.3), Vector(0, 16.1), Vector(0, 5.6)])
+    }
+
     @Test func wavesStartAwayFromTheShip() {
         for seed in UInt64(0)..<100 {
             let state = Rules.newGame(options: BeltOptions(), seed: seed)

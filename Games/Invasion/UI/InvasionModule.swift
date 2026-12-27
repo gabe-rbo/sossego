@@ -57,10 +57,13 @@ private struct InvasionScreen: View {
                         if !session.isPreparing { best = records.best(session.options.recordMode) }
                     }
                     .onChange(of: session.status) {
-                        if session.status.isFinished, let score = session.run?.state.score {
+                        if !session.status.isFinished {
+                            best = records.best(session.options.recordMode)
+                        } else if let score = session.run?.state.score {
                             records.submit(score, mode: session.options.recordMode)
                         }
                     }
+                    .onChange(of: session.options) { best = records.best(session.options.recordMode) }
             },
             optionsForm: { options in
                 Picker("Dificuldade", selection: options.difficulty) {

@@ -14,6 +14,13 @@ private func run(_ state: inout InvasionState, _ ticks: Int) {
 }
 
 @Suite struct InvasionTests {
+    @Test func seedIsStableForever() {
+        var state = Rules.newGame(options: InvasionOptions(), seed: 7)
+        run(&state, 90)
+        #expect(state.seeds.count == 1 && state.dropTimer == 72)
+        #expect(state.seeds.allSatisfy { ($0 - Vector(11.45, 10.7)).length < 1e-9 })
+    }
+
     @Test func startsWithAFullFormationAndFourBarriers() {
         let state = newGame()
         #expect(state.bugs.count == 45 && state.wave == 1 && state.lives == 3)

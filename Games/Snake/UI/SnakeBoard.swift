@@ -33,7 +33,10 @@ struct SnakeBoard: View {
                         isPressing = true
                         isFocused = true
                         let target = GridPoint(Int(value.location.y / cell), Int(value.location.x / cell))
-                        if let turn = state.turn(toward: target) { steer(turn) }
+                        // Antes da largada, qualquer clique começa.
+                        if let turn = state.turn(toward: target) ?? (state.isWaiting ? state.heading : nil) {
+                            steer(turn)
+                        }
                     }
                     .onEnded { _ in isPressing = false })
             .accessibilityElement()
@@ -45,6 +48,10 @@ struct SnakeBoard: View {
         .focusEffectDisabled()
         .onKeyPress(phases: [.down, .repeat], action: handle)
         .onAppear { isFocused = true }
+        // Dez segundos sem largar: pausa, para não gastar energia redesenhando um campo parado.
+        .onChange(of: state.isWaiting && state.waited >= 600) { _, isIdle in
+            if isIdle { session.pause() }
+        }
         // Voltar de uma pausa ou começar outra partida devolve o teclado ao campo.
         .onChange(of: session.isRunning) {
             if session.isRunning { Task { isFocused = true } }

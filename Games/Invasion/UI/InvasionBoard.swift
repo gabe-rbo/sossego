@@ -45,7 +45,7 @@ struct InvasionBoard: View {
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress(phases: [.down, .up], action: handle)
+        .onKeyPress(phases: [.down, .repeat, .up], action: handle)
         .onAppear { isFocused = true }
         // Uma pausa solta tudo; na volta o campo recebe o teclado de novo.
         .onChange(of: session.isPaused) {
@@ -91,6 +91,8 @@ struct InvasionBoard: View {
             }
         }
         guard let key else { return .ignored }
+        // A repetição de quem segura a tecla não muda nada, mas não pode tocar o alerta do sistema.
+        if press.phase == .repeat { return .handled }
         if press.phase == .down {
             if session.isPaused { session.resume() }
             held.insert(key)

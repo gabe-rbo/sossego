@@ -36,6 +36,13 @@ private func play(_ state: inout BricksState, until done: (BricksState) -> Bool,
 }
 
 @Suite struct BricksTests {
+    @Test func seedIsStableForever() {
+        var state = Rules.newGame(options: BricksOptions(), seed: 7)
+        _ = Rules.apply(.launch, to: &state)
+        #expect(abs(state.balls[0].direction.x - 0.526) < 1e-9)
+        #expect(abs(state.balls[0].direction.y + 0.8504845677612263) < 1e-9)
+    }
+
     @Test func patternsAreFourteenWideAndBreakable() {
         for level in BrickLevels.patterns.indices {
             #expect(BrickLevels.patterns[level].allSatisfy { $0.count == 14 }, "fase \(level + 1)")

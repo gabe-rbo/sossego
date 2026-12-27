@@ -8,7 +8,7 @@ private typealias Rules = SnakeRules
 /// Uma partida já andando, com a comida onde o teste quiser.
 private func running(_ options: SnakeOptions = SnakeOptions(), food: GridPoint? = nil, seed: UInt64 = 1) -> SnakeState {
     var state = Rules.newGame(options: options, seed: seed)
-    state.countdown = 0
+    state.isWaiting = false
     state.food = food
     return state
 }
@@ -22,15 +22,14 @@ private func step(_ state: inout SnakeState, _ times: Int = 1) {
     @Test func seedIsStableForever() {
         let state = Rules.newGame(options: SnakeOptions(), seed: 7)
         #expect(state.body == [GridPoint(7, 7), GridPoint(7, 6), GridPoint(7, 5)])
-        #expect(state.food == Rules.newGame(options: SnakeOptions(), seed: 7).food)
-        #expect(state.food != nil && !state.body.contains(state.food!))
+        #expect(state.food == GridPoint(10, 11))
     }
 
-    @Test func waitsForTheCountdownOrTheFirstArrow() {
+    @Test func waitsForTheFirstCommand() {
         var state = Rules.newGame(options: SnakeOptions(), seed: 1)
         let start = state.head
-        for _ in 0..<100 { Rules.tick(&state) }
-        #expect(state.head == start)
+        for _ in 0..<3_000 { Rules.tick(&state) }
+        #expect(state.head == start && state.isWaiting && state.waited == 3_000)
         let turned = Rules.apply(.turn(.up), to: &state)
         Rules.tick(&state)
         #expect(turned && state.head == start.moved(.up))
@@ -39,7 +38,7 @@ private func step(_ state: inout SnakeState, _ times: Int = 1) {
     @Test func pointingAheadAlsoStarts() {
         var state = Rules.newGame(options: SnakeOptions(), seed: 1)
         let accepted = Rules.apply(.turn(.right), to: &state)
-        #expect(accepted && state.countdown == 0 && state.queued.isEmpty)
+        #expect(accepted && !state.isWaiting && state.queued.isEmpty)
     }
 
     @Test func turnsAreQueuedAndNeverReverse() {

@@ -33,7 +33,7 @@ struct SnakeDrawing {
     }
 
     private var fraction: CGFloat {
-        guard state.end == nil, state.countdown == 0 else { return 1 }
+        guard state.end == nil, !state.isWaiting else { return 1 }
         return min(1, (CGFloat(state.sinceStep) + progress) / CGFloat(state.interval))
     }
 
@@ -41,7 +41,7 @@ struct SnakeDrawing {
     func draw(_ context: inout GraphicsContext) {
         drawFood(&context)
         drawSnake(&context)
-        if state.countdown > 0, state.end == nil { drawReady(&context) }
+        if state.isWaiting, state.end == nil { drawReady(&context) }
     }
 
     private func drawFood(_ context: inout GraphicsContext) {
