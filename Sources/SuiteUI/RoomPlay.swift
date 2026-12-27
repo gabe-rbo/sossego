@@ -319,12 +319,15 @@ extension GameSession {
     /// Volta à partida que estava neste Mac antes da sala.
     func endRoom() {
         guard room != nil else { return }
+        let wasGuest = isGuest
         stopWork()
         room = nil
         table = nil
         match = nil
         failure = nil
         isMyTurn = false
+        // Quem só entrou na sala volta à biblioteca depois do aviso: uma partida nova aqui apareceria em "Continuar".
+        if wasGuest, RoomCenter.shared.notice?.isEmpty == false, store.read(game) == nil { return }
         if isOpen { open() }
     }
 

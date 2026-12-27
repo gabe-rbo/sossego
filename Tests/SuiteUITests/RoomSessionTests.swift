@@ -168,4 +168,22 @@ private struct Drawer: ComputerPlayer {
         await wait { caio.table?.steps.count == 4 && caio.table?.names == ["Caio", nil, "Gabe"] }
         #expect(caio.table?.cursor == 3 && ana.isOver)
     }
+
+    @Test func whoOnlyJoinedKeepsNoGameWhenTheRoomEnds() async throws {
+        defer { RoomCenter.shared.leave() }
+        let mine = session(), ana = guest("Ana")
+        await wait { host.guestCount == 1 && ana.info != nil }
+        mine.startRoom(host, options: 3)
+        await wait { ana.table != nil }
+        RoomCenter.shared.join(ana)
+        let hersStore = SaveStore(directory: store.directory.appending(path: "ana"))
+        let hers = GameSession<Draw>(game: "monte", store: hersStore)
+        hers.open()
+        await wait { hers.match != nil }
+        host.close()
+        await wait { hers.room == nil }
+        #expect(RoomCenter.shared.notice?.isEmpty == false && hers.match == nil && !hers.isPreparing)
+        hers.close()
+        #expect(hersStore.read("monte") == nil)
+    }
 }
