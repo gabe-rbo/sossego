@@ -152,11 +152,9 @@ struct TrinketTile: View {
                 .font((isNarrow ? Font.caption2 : .caption).weight(.medium))
                 .multilineTextAlignment(.center)
                 .lineLimit(isNarrow ? 3 : 2, reservesSpace: true)
-                .minimumScaleFactor(0.75)
             Text(counter > 0 ? kind.grown(counter) ?? " " : " ")
                 .font(.caption2)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: isNarrow ? .infinity : 100)

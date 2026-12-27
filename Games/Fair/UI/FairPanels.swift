@@ -167,7 +167,7 @@ struct FairShop: View {
         .padding(isNarrow ? 6 : 10)
         .frame(maxWidth: isNarrow ? 190 : 160, minHeight: isNarrow ? nil : 190)
         .background(Theme.cell, in: .rect(cornerRadius: 14))
-        .opacity(offer.isSold ? 0.5 : 1)
+        .available(!offer.isSold)
     }
 
     @ViewBuilder private func face(_ item: Offer.Item) -> some View {

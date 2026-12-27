@@ -9,7 +9,7 @@ public enum FairModule: GameModule {
     public static let info = GameInfo(
         id: "fair",
         title: "Quermesse",
-        tagline: "Mãos de pôquer em fila: a ordem das cartas e das prendas faz a conta.",
+        tagline: "Mãos de pôquer em fila: a ordem das cartas faz a conta.",
         family: .cards,
         rules: [
             "Vença **7 noites** de três rodadas. Em cada rodada, junte a meta de pontos antes de acabarem as mãos.",
@@ -68,7 +68,7 @@ private struct FairScreen: View {
                 Picker("Baralho", selection: options.deck) {
                     ForEach(FairOptions.Deck.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                Text(options.wrappedValue.deck.text).font(.caption).foregroundStyle(.secondary)
+                Text(options.wrappedValue.deck.text).font(.subheadline).foregroundStyle(.secondary)
             })
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
