@@ -33,6 +33,7 @@ a aparência do jogo.
 | Mapa de quatro cores (Map) | Lógica |
 | Torres (Towers) | Lógica |
 | Contas cercadas (Keen) | Lógica |
+| Desigualdades (Unequal) | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
@@ -88,7 +89,7 @@ Compartilham o solucionador de quadrado latino.
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
 | Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) ✓ | D |
-| Desigualdades (Unequal) | D | Contas cercadas (Keen) ✓ | D |
+| Desigualdades (Unequal) ✓ | D | Contas cercadas (Keen) ✓ | D |
 | Regiões numeradas (Filling) | D | Binário (Unruly) | M |
 | Nonograma (Pattern) | D | Mosaico (Mosaic) | M |
 
