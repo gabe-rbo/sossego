@@ -21,11 +21,24 @@ public struct SurfacePointer: Equatable, Sendable {
 struct SurfaceContent {
     var draw: (@MainActor (CGSize, EnvironmentValues) -> [DrawCommand])?
     var pointer: (@MainActor (SurfacePointer) -> Void)?
-    /// Devolve se a tecla foi usada.
-    var key: (@MainActor (KeyPress) -> Bool)?
-    /// Muda quando a superfície deve pegar o teclado para si.
-    var focusRequest = 0
-    var focusChanged: (@MainActor (Bool) -> Void)?
+}
+
+/// A view nativa. O SwiftCrossUI nunca troca o valor que a criou, só o ambiente; por isso o conteúdo vai por ele.
+struct Surface: View {
+    let content: SurfaceContent
+
+    var body: some View { NativeSurface().environment(\.surfaceContent, UncheckedBox(content)) }
+}
+
+private struct SurfaceContentKey: EnvironmentKey {
+    static let defaultValue = UncheckedBox(SurfaceContent())
+}
+
+extension EnvironmentValues {
+    var surfaceContent: UncheckedBox<SurfaceContent> {
+        get { self[SurfaceContentKey.self] }
+        set { self[SurfaceContentKey.self] = newValue }
+    }
 }
 
 /// Área desenhada em uma passada só.

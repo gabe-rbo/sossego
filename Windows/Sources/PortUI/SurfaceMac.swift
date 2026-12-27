@@ -7,20 +7,17 @@ import SwiftCrossUI
 
 // Só para desenvolver: quem usa Mac tem a versão feita com SwiftUI. Assim as telas se conferem aqui antes do Windows.
 
-struct Surface: NSViewRepresentable {
-    let content: SurfaceContent
-
+struct NativeSurface: NSViewRepresentable {
     func makeNSView(context: Context) -> SurfaceNSView {
         DrawingSystem.measurer = CoreTextMeasurer()
         return SurfaceNSView()
     }
 
     func updateNSView(_ view: SurfaceNSView, context: Context) {
+        let content = context.environment.surfaceContent.value
         view.environment = context.environment
-        let wantsFocus = content.focusRequest != view.content.focusRequest
         view.content = content
         view.needsDisplay = true
-        if wantsFocus { DispatchQueue.main.async { view.window?.makeFirstResponder(view) } }
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: SurfaceNSView, context: Context) -> ViewSize {
@@ -28,13 +25,12 @@ struct Surface: NSViewRepresentable {
     }
 }
 
-final class SurfaceNSView: NSView {
+final class SurfaceNSView: AppKit.NSView {
     var content = SurfaceContent()
     var environment: EnvironmentValues?
     private var gesture: SurfacePointer.Button?
 
     override var isFlipped: Bool { true }
-    override var acceptsFirstResponder: Bool { content.key != nil }
 
     override func draw(_ dirty: NSRect) {
         guard let draw = content.draw, let environment, let context = NSGraphicsContext.current?.cgContext else { return }
@@ -42,18 +38,18 @@ final class SurfaceNSView: NSView {
     }
 
     /// Quem só desenha deixa o mouse passar para o que está atrás.
-    override func hitTest(_ point: NSPoint) -> NSView? { content.pointer == nil ? nil : super.hitTest(point) }
+    override func hitTest(_ point: NSPoint) -> AppKit.NSView? { content.pointer == nil ? nil : super.hitTest(point) }
 
     // MARK: Mouse
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
+        addTrackingArea(AppKit.NSTrackingArea(
             rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
     }
 
-    private func send(_ phase: SurfacePointer.Phase, _ event: NSEvent) {
+    private func send(_ phase: SurfacePointer.Phase, _ event: AppKit.NSEvent) {
         var pointer = SurfacePointer(
             phase: phase, button: gesture ?? .primary, location: convert(event.locationInWindow, from: nil),
             modifiers: EventModifiers(event.modifierFlags))
@@ -61,49 +57,29 @@ final class SurfaceNSView: NSView {
         if phase == .began { pointer.clicks = event.clickCount }
         content.pointer?(pointer)
     }
-    private func press(_ button: SurfacePointer.Button, _ event: NSEvent) {
+    private func press(_ button: SurfacePointer.Button, _ event: AppKit.NSEvent) {
         guard gesture == nil else { return }
         gesture = button
-        if content.key != nil { window?.makeFirstResponder(self) }
         send(.began, event)
     }
-    private func release(_ event: NSEvent) {
+    private func release(_ event: AppKit.NSEvent) {
         send(.ended, event)
         gesture = nil
     }
 
-    override func mouseDown(with event: NSEvent) { press(event.modifierFlags.contains(.control) ? .secondary : .primary, event) }
-    override func mouseDragged(with event: NSEvent) { send(.moved, event) }
-    override func mouseUp(with event: NSEvent) { release(event) }
-    override func rightMouseDown(with event: NSEvent) { press(.secondary, event) }
-    override func rightMouseDragged(with event: NSEvent) { send(.moved, event) }
-    override func rightMouseUp(with event: NSEvent) { release(event) }
-    override func mouseMoved(with event: NSEvent) { send(.hovered, event) }
-    override func mouseExited(with event: NSEvent) { send(.left, event) }
-    override func scrollWheel(with event: NSEvent) { send(.scrolled, event) }
-
-    // MARK: Teclado
-
-    private func key(_ event: NSEvent, _ phase: KeyPress.Phases) -> Bool {
-        guard let character = event.charactersIgnoringModifiers?.first else { return false }
-        return content.key?(KeyPress(
-            key: KeyEquivalent(character), characters: event.characters ?? "", modifiers: EventModifiers(event.modifierFlags),
-            phase: phase)) ?? false
-    }
-    override func keyDown(with event: NSEvent) { if !key(event, event.isARepeat ? .repeat : .down) { super.keyDown(with: event) } }
-    override func keyUp(with event: NSEvent) { if !key(event, .up) { super.keyUp(with: event) } }
-    override func becomeFirstResponder() -> Bool {
-        content.focusChanged?(true)
-        return true
-    }
-    override func resignFirstResponder() -> Bool {
-        content.focusChanged?(false)
-        return true
-    }
+    override func mouseDown(with event: AppKit.NSEvent) { press(event.modifierFlags.contains(.control) ? .secondary : .primary, event) }
+    override func mouseDragged(with event: AppKit.NSEvent) { send(.moved, event) }
+    override func mouseUp(with event: AppKit.NSEvent) { release(event) }
+    override func rightMouseDown(with event: AppKit.NSEvent) { press(.secondary, event) }
+    override func rightMouseDragged(with event: AppKit.NSEvent) { send(.moved, event) }
+    override func rightMouseUp(with event: AppKit.NSEvent) { release(event) }
+    override func mouseMoved(with event: AppKit.NSEvent) { send(.hovered, event) }
+    override func mouseExited(with event: AppKit.NSEvent) { send(.left, event) }
+    override func scrollWheel(with event: AppKit.NSEvent) { send(.scrolled, event) }
 }
 
 extension EventModifiers {
-    init(_ flags: NSEvent.ModifierFlags) {
+    init(_ flags: AppKit.NSEvent.ModifierFlags) {
         self = []
         if flags.contains(.shift) { insert(.shift) }
         if flags.contains(.control) { insert(.control) }

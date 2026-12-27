@@ -15,12 +15,14 @@ func names(in folder: String) -> [String] {
 
 func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path) }
 
-func kits(of game: String) -> [Target.Dependency] {
-    let list = try? String(contentsOf: root.appendingPathComponent("Games/\(game)/Kits.txt"), encoding: .utf8)
-    return (list ?? "").split(whereSeparator: \.isWhitespace).map { .init(stringLiteral: String($0)) }
+/// Os kits do jogo e, se a tela dele usa cartas, o CardUI.
+func modules(of game: String) -> [String] {
+    let list = try? String(contentsOf: root.appendingPathComponent("Games/\(game)/Modules.txt"), encoding: .utf8)
+    return (list ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
 }
 
-// O ChimeKit toca som com recursos da Apple e só entra quando houver o equivalente no Windows.
+func dependencies(_ names: [String]) -> [Target.Dependency] { names.map { .init(stringLiteral: $0) } }
+
 let shared: [Target] = [
     // Contornos com os nomes do SwiftUI, só geometria.
     .target(name: "PortDraw"),
@@ -33,17 +35,26 @@ let shared: [Target] = [
 }
 
 let games: [Target] = names(in: "Games").flatMap { name -> [Target] in
-    let base: [Target.Dependency] = ["SuiteCore", "CardCore"] + kits(of: name)
+    // Os sons e as músicas são da tela; as regras não dependem deles.
+    let base = dependencies(["SuiteCore", "CardCore"] + modules(of: name).filter { $0 != "ChimeKit" && $0 != "CardUI" })
     var targets: [Target] = [.target(name: "\(name)Rules", dependencies: base, path: "Games/\(name)/Rules")]
     if exists("Games/\(name)/Tests") {
         targets.append(.testTarget(
             name: "\(name)Tests", dependencies: base + ["SuiteTestSupport", .init(stringLiteral: "\(name)Rules")],
             path: "Games/\(name)/Tests"))
     }
+    if !rulesOnly, exists("Games/\(name)/UI") {
+        targets.append(.target(
+            name: "\(name)UI",
+            dependencies: dependencies(["SuiteCore", "CardCore", "\(name)Rules", "SuiteUI", "PortUI"] + modules(of: name)), path: "Games/\(name)/UI"))
+    }
     return targets
 }
 
 let interface: [Target] = [
+    .target(name: "RoomCore", path: "Shared/RoomCore"),
+    .target(name: "SuiteUI", dependencies: ["SuiteCore", "RoomCore", "PortUI"], path: "Shared/SuiteUI"),
+    .target(name: "CardUI", dependencies: ["SuiteCore", "CardCore", "SuiteUI", "PortUI"], path: "Shared/CardUI"),
     // O que as telas usam do SwiftUI e o SwiftCrossUI não tem.
     .target(name: "PortUI", dependencies: [
         "PortDraw",
@@ -59,6 +70,9 @@ let interface: [Target] = [
     .target(name: "WinDraw", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")], linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
         .linkedLibrary($0, .when(platforms: [.windows]))
     }),
+    .executableTarget(name: "Sossego", dependencies: dependencies(
+        ["SuiteCore", "SuiteUI", "PortUI"] + names(in: "Games").map { "\($0)UI" }
+    ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")]),
     .executableTarget(name: "PortProbe", dependencies: [
         "PortUI", .product(name: "DefaultBackend", package: "swift-cross-ui"),
     ]),

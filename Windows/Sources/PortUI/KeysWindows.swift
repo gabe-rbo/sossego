@@ -1,0 +1,75 @@
+#if os(Windows)
+import SwiftCrossUI
+import WinSDK
+import WinUI
+import WinUIBackend
+
+extension View {
+    /// Na view de fora da janela: leva as teclas aos jogos.
+    public func sendsKeys() -> some View { inspectWindow { WindowKeys.start($0) } }
+}
+
+/// O WinUI só entrega teclas a quem tem o foco, e um tabuleiro desenhado não o tem. Aqui elas são lidas antes dele.
+@MainActor private enum WindowKeys {
+    private static weak var window: WinUI.Window?
+    private static var hook: HHOOK?
+
+    static func start(_ window: WinUI.Window) {
+        guard hook == nil else { return }
+        self.window = window
+        window.activated.addHandler { _, event in
+            KeyCenter.shared.isWindowActive = event?.windowActivationState != .deactivated
+        }
+        hook = SetWindowsHookExW(WH_KEYBOARD, { code, key, flags in
+            // Outros códigos são só consultas à mesma tecla.
+            let isUsed = code == HC_ACTION && MainActor.assumeIsolated { WindowKeys.receive(UInt32(key), Int(flags)) }
+            return isUsed ? 1 : CallNextHookEx(nil, code, key, flags)
+        }, nil, GetCurrentThreadId())
+    }
+
+    /// Devolve se um jogo usou a tecla.
+    private static func receive(_ code: UInt32, _ flags: Int) -> Bool {
+        if let root = window?.content?.xamlRoot, let focused = FocusManager.getFocusedElement(root) {
+            if focused is TextBox || focused is PasswordBox { return false }
+            // Quem anda pela janela com Tab aperta os botões com espaço ou Enter.
+            if [0x20, 0x0D].contains(code), let control = focused as? Control, control.focusState == .keyboard { return false }
+        }
+        guard let (key, characters) = read(code) else { return false }
+        let (isUp, wasDown) = (flags & 1 << 31 != 0, flags & 1 << 30 != 0)
+        return KeyCenter.shared.send(KeyPress(
+            key: key, characters: characters, modifiers: .pressed, phase: isUp ? .up : wasDown ? .repeat : .down))
+    }
+
+    private static let special: [UInt32: KeyEquivalent] = [
+        0x26: .upArrow, 0x28: .downArrow, 0x25: .leftArrow, 0x27: .rightArrow, 0x2E: .deleteForward, 0x24: .home,
+        0x23: .end, 0x21: .pageUp, 0x22: .pageDown, 0x08: .delete, 0x1B: .escape, 0x0D: .return, 0x20: .space, 0x09: .tab,
+    ]
+
+    /// A tecla e o que ela escreve no teclado da pessoa, seja ABNT2 ou outro.
+    private static func read(_ code: UInt32) -> (KeyEquivalent, String)? {
+        if let key = special[code] { return (key, String(key.character)) }
+        func text(_ held: [Int32]) -> String {
+            var state = [UInt8](repeating: 0, count: 256)
+            for key in held { state[Int(key)] = 0x80 }
+            var buffer = [WCHAR](repeating: 0, count: 8)
+            // O 4 impede que a consulta estrague um acento que a pessoa está digitando.
+            let count = ToUnicode(UINT(code), MapVirtualKeyW(UINT(code), 0), state, &buffer, 8, 4)
+            return count > 0 ? String(decoding: buffer.prefix(Int(count)), as: UTF16.self) : ""
+        }
+        guard let plain = text([]).first else { return nil }
+        return (KeyEquivalent(plain), text(EventModifiers.pressed.contains(.shift) ? [0x10] : []))
+    }
+}
+
+extension EventModifiers {
+    /// O que está apertado agora.
+    static var pressed: EventModifiers {
+        func isDown(_ key: Int32) -> Bool { GetKeyState(key) < 0 }
+        var result: EventModifiers = []
+        if isDown(0x10) { result.insert(.shift) }
+        if isDown(0x11) { result.formUnion([.control, .command]) }
+        if isDown(0x12) { result.insert(.option) }
+        return result
+    }
+}
+#endif

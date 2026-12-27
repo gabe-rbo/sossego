@@ -10,16 +10,14 @@ import WinSDK
 import WinUIBackend
 import WindowsFoundation
 
-struct Surface: WinUIElementRepresentable {
-    let content: SurfaceContent
-
+struct NativeSurface: WinUIElementRepresentable {
     func makeWinUIElement(context: Context) -> SurfaceElement {
         DrawingSystem.measurer = DirectWriteMeasurer()
         return SurfaceElement()
     }
 
     func updateWinUIElement(_ element: SurfaceElement, context: Context) {
-        element.update(content, context.environment)
+        element.update(context.environment.surfaceContent.value, context.environment)
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, winUIElement: SurfaceElement, context: Context) -> ViewSize {
@@ -37,7 +35,6 @@ final class SurfaceElement: WinUI.Canvas {
     private var targetSize: (Int32, Int32) = (0, 0)
     private var gesture: SurfacePointer.Button?
     private var lastPress: (time: UInt64, place: CGPoint, count: Int)?
-    private var heldKeys: Set<Int32> = []
     private var isQueued = false
 
     override init() {
@@ -51,16 +48,12 @@ final class SurfaceElement: WinUI.Canvas {
     deinit { if let target { wd_surface_destroy(target) } }
 
     func update(_ content: SurfaceContent, _ environment: EnvironmentValues) {
-        let wantsFocus = content.focusRequest != self.content.focusRequest
         self.content = content
         self.environment = environment
-        isHitTestVisible = content.pointer != nil || content.key != nil
+        isHitTestVisible = content.pointer != nil
         // Sem fundo, o Windows não entrega o mouse; o transparente basta.
         background = isHitTestVisible ? SolidColorBrush(UWP.Color(a: 0, r: 0, g: 0, b: 0)) : nil
-        isTabStop = content.key != nil
-        useSystemFocusVisuals = false
         setNeedsDisplay()
-        if wantsFocus { later { [weak self] in _ = try? self?.focus(.programmatic) } }
     }
 
     private func later(_ action: @escaping () -> Void) { _ = try? dispatcherQueue.tryEnqueue(action) }
@@ -119,7 +112,6 @@ final class SurfaceElement: WinUI.Canvas {
     private func listen() {
         pointerPressed.addHandler { [weak self] _, event in
             guard let self, let event, self.gesture == nil, let point = try? event.getCurrentPoint(self) else { return }
-            if self.content.key != nil { _ = try? self.focus(.pointer) }
             self.gesture = point.properties.isRightButtonPressed ? .secondary : .primary
             _ = try? self.capturePointer(event.pointer)
             let place = CGPoint(x: CGFloat(point.position.x), y: CGFloat(point.position.y))
@@ -158,60 +150,6 @@ final class SurfaceElement: WinUI.Canvas {
             self.send(.scrolled, point, scroll: point.properties.isHorizontalMouseWheel
                 ? CGSize(width: -turn, height: 0) : CGSize(width: 0, height: turn))
         }
-        keyDown.addHandler { [weak self] _, event in
-            guard let self, let event else { return }
-            let isRepeat = !self.heldKeys.insert(event.key.rawValue).inserted
-            if self.key(event, isRepeat ? .repeat : .down) { event.handled = true }
-        }
-        keyUp.addHandler { [weak self] _, event in
-            guard let self, let event else { return }
-            self.heldKeys.remove(event.key.rawValue)
-            if self.key(event, .up) { event.handled = true }
-        }
-        gotFocus.addHandler { [weak self] _, _ in self?.content.focusChanged?(true) }
-        lostFocus.addHandler { [weak self] _, _ in
-            self?.heldKeys = []
-            self?.content.focusChanged?(false)
-        }
-    }
-
-    // MARK: Teclado
-
-    private func key(_ event: KeyRoutedEventArgs, _ phase: KeyPress.Phases) -> Bool {
-        guard let handler = content.key, let (key, characters) = Self.read(UInt32(event.key.rawValue)) else { return false }
-        return handler(KeyPress(key: key, characters: characters, modifiers: .pressed, phase: phase))
-    }
-
-    private static let special: [UInt32: KeyEquivalent] = [
-        0x26: .upArrow, 0x28: .downArrow, 0x25: .leftArrow, 0x27: .rightArrow, 0x2E: .deleteForward, 0x24: .home,
-        0x23: .end, 0x21: .pageUp, 0x22: .pageDown, 0x08: .delete, 0x1B: .escape, 0x0D: .return, 0x20: .space, 0x09: .tab,
-    ]
-
-    /// A tecla e o que ela escreve no teclado da pessoa, seja ABNT2 ou outro.
-    private static func read(_ code: UInt32) -> (KeyEquivalent, String)? {
-        if let key = special[code] { return (key, String(key.character)) }
-        func text(_ held: [Int32]) -> String {
-            var state = [UInt8](repeating: 0, count: 256)
-            for key in held { state[Int(key)] = 0x80 }
-            var buffer = [WCHAR](repeating: 0, count: 8)
-            // O 4 impede que a consulta estrague um acento que a pessoa está digitando.
-            let count = ToUnicode(UINT(code), MapVirtualKeyW(UINT(code), 0), state, &buffer, 8, 4)
-            return count > 0 ? String(decoding: buffer.prefix(Int(count)), as: UTF16.self) : ""
-        }
-        guard let plain = text([]).first else { return nil }
-        return (KeyEquivalent(plain), text(EventModifiers.pressed.contains(.shift) ? [0x10] : []))
-    }
-}
-
-extension EventModifiers {
-    /// O que está apertado agora.
-    static var pressed: EventModifiers {
-        func isDown(_ key: Int32) -> Bool { GetKeyState(key) < 0 }
-        var result: EventModifiers = []
-        if isDown(0x10) { result.insert(.shift) }
-        if isDown(0x11) { result.formUnion([.control, .command]) }
-        if isDown(0x12) { result.insert(.option) }
-        return result
     }
 }
 

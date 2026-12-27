@@ -14,7 +14,7 @@ on:
         default: Akari
       montagem:
         description: Opções do Swift para compilar e testar as regras
-        default: "-c release"
+        default: "-c release --build-system native"
 
 permissions:
   contents: read
@@ -87,7 +87,7 @@ jobs:
           git config --global core.longpaths true
           python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
           cd C:\s
-          swift build -c release --product PortProbe 2>&1 | Tee-Object C:\compilar.txt | Select-Object -Last 60
+          swift build -c release --product Sossego 2>&1 | Tee-Object C:\compilar.txt | Select-Object -Last 60
           exit $LASTEXITCODE
       - name: Instalar o Windows App Runtime
         shell: pwsh
@@ -97,20 +97,36 @@ jobs:
           C:\runtime.exe --quiet
       - name: Abrir e fotografar
         shell: pwsh
+        env:
+          JOGOS: ${{ inputs.jogos }}
         run: |
           New-Item -ItemType Directory -Force C:\fotos | Out-Null
           cd C:\s
           $bin = swift build -c release --show-bin-path
-          $app = Start-Process "$bin\PortProbe.exe" -PassThru -RedirectStandardError C:\fotos\erros.txt -RedirectStandardOutput C:\fotos\saida.txt
-          Start-Sleep 20
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-          $i.Save('C:\fotos\tela.png')
-          "Terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object C:\fotos\estado.txt
-          if ($app.HasExited) { Get-Content C:\fotos\erros.txt; exit 1 }
-          Stop-Process $app
+          function Fotografar($nome) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $i.Save("C:\fotos\$nome.png")
+          }
+          # A lista de jogos e depois cada jogo pedido, com algumas teclas.
+          $falhas = 0
+          foreach ($jogo in @('') + $env:JOGOS.ToLower().Split(' ')) {
+            $nome = if ($jogo) { $jogo } else { 'lista' }
+            $env:SOSSEGO_JOGO = $jogo
+            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\$nome-erros.txt" -RedirectStandardOutput "C:\fotos\$nome-saida.txt"
+            Start-Sleep 8
+            Fotografar $nome
+            if ($jogo -and -not $app.HasExited) {
+              [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
+              Start-Sleep 2
+              Fotografar "$nome-teclas"
+            }
+            "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
+            if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $falhas++ } else { Stop-Process $app }
+          }
+          exit $falhas
       - uses: actions/upload-artifact@v7
         if: always()
         with:

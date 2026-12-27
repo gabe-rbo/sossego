@@ -14,6 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PORT = ROOT / "Windows"
+GENERATED = "Catalog.swift"
 
 IMPORTS = {
     "SwiftUI": "PortUI",
@@ -22,12 +23,16 @@ IMPORTS = {
     "CoreGraphics": "Foundation",
 }
 
-# O que o Foundation do Windows não tem.
+# O que o Foundation do Windows não tem, e um nome que o AppKitBackend também usa.
 CALLS = {
+    "NSViewRepresentable": "PortViewRepresentable",
     "URL.applicationSupportDirectory":
         "FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]",
 }
 
+
+# Aqui um construtor de views embrulha até o vazio, e o tipo deixa de ser `EmptyView`.
+NOTHING = re.compile(r"\{ (?:_ in )?EmptyView\(\) \}\)")
 
 # No Windows, um módulo que vem com o Swift traz outro `String.init` e o compilador fica em dúvida entre os dois.
 LETTERS = re.compile(r'(String\(.*\? )("[^"]")( : "[^"]" \}\))')
@@ -38,17 +43,20 @@ def convert(text: str) -> str:
         return match[1] + IMPORTS.get(match[2], match[2])
     for old, new in CALLS.items():
         text = text.replace(old, new)
+    text = NOTHING.sub("nothing)", text)
     text = LETTERS.sub(r"\1\2 as Character\3", text)
     return re.sub(r"(?m)^(\s*(?:@\w+ )*(?:public )?import )(\w+)\s*$", swap, text)
 
 
-def copy(source: Path, target: Path, converting: bool = True) -> None:
-    for file in source.rglob("*"):
-        if not file.is_file() or file.name.startswith("."):
-            continue
-        destination = target / file.relative_to(source)
+def copy(source: Path, target: Path, converting: bool = True, ours: Path | None = None) -> None:
+    """Copia uma pasta. Um arquivo de mesmo nome em `ours` entra no lugar do original."""
+    files = {f.relative_to(source): f for f in source.rglob("*") if f.is_file() and not f.name.startswith(".")}
+    own = {f.relative_to(ours): f for f in ours.rglob("*.swift")} if ours and ours.is_dir() else {}
+    files.update(own)
+    for name, file in files.items():
+        destination = target / name
         data = file.read_bytes()
-        if converting and file.suffix == ".swift":
+        if converting and name not in own and file.suffix == ".swift":
             data = convert(data.decode("utf-8")).encode("utf-8")
         # Sem mudança, o arquivo fica como está, para a compilação seguinte ser curta.
         if destination.exists() and destination.read_bytes() == data:
@@ -56,8 +64,19 @@ def copy(source: Path, target: Path, converting: bool = True) -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(data)
     for file in list(target.rglob("*")):
-        if file.is_file() and not (source / file.relative_to(target)).exists():
+        if file.is_file() and file.relative_to(target) not in files and file.name != GENERATED:
             file.unlink()
+
+
+def write(path: Path, text: str) -> None:
+    if not path.exists() or path.read_text(encoding="utf-8") != text:
+        path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def catalog(games: list[str]) -> str:
+    imports = "".join(f"import {name}UI\n" for name in games)
+    modules = "".join(f"    AnyGameModule({name}Module.self),\n" for name in games)
+    return f"// Escrito por preparar.py.\n{imports}import SuiteUI\n\n@MainActor let catalog: [AnyGameModule] = [\n{modules}]\n"
 
 
 def main() -> None:
@@ -76,8 +95,8 @@ def main() -> None:
     stage.mkdir(parents=True, exist_ok=True)
     copy(PORT / "Sources", stage / "Sources", converting=False)
     copy(PORT / "Tests", stage / "Tests", converting=False)
-    for name in ("SuiteCore", "CardCore", "SuiteTestSupport"):
-        copy(ROOT / "Sources" / name, stage / "Shared" / name)
+    for name in ("SuiteCore", "CardCore", "SuiteTestSupport", "RoomCore", "SuiteUI", "CardUI"):
+        copy(ROOT / "Sources" / name, stage / "Shared" / name, ours=PORT / "Shared" / name)
     kits: set[str] = set()
     for name in wanted:
         game = ROOT / "Games" / name
@@ -88,17 +107,18 @@ def main() -> None:
                 copy(game / part, stage / "Games" / name / part)
         listed = game / "Kits.txt"
         names = listed.read_text(encoding="utf-8").split() if listed.exists() else []
-        # Toca som com recursos da Apple; as regras não dependem dele.
-        names = [kit for kit in names if kit != "ChimeKit"]
         kits.update(names)
-        (stage / "Games" / name / "Kits.txt").write_text("\n".join(names), encoding="utf-8")
+        if any("import CardUI" in f.read_text(encoding="utf-8") for f in (game / "UI").rglob("*.swift")):
+            names = names + ["CardUI"]
+        write(stage / "Games" / name / "Modules.txt", "\n".join(names))
     for name in sorted(kits):
-        copy(ROOT / "Kits" / name / "Sources", stage / "Kits" / name / "Sources")
+        copy(ROOT / "Kits" / name / "Sources", stage / "Kits" / name / "Sources", ours=PORT / "Kits" / name)
     for folder, keep in (("Games", set(wanted)), ("Kits", kits)):
         if (stage / folder).is_dir():
             for old in (stage / folder).iterdir():
                 if old.name not in keep:
                     shutil.rmtree(old)
+    write(stage / "Sources" / "Sossego" / GENERATED, catalog(wanted))
     shutil.copyfile(PORT / "Package.swift.txt", stage / "Package.swift")
     if (PORT / "Package.resolved").exists() and not (stage / "Package.resolved").exists():
         shutil.copyfile(PORT / "Package.resolved", stage / "Package.resolved")

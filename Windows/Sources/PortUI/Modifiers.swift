@@ -1,0 +1,220 @@
+import Foundation
+import PortDraw
+import SwiftCrossUI
+
+// O que as telas usam do SwiftUI com outro nome ou outra forma no SwiftCrossUI.
+
+extension State {
+    public init(initialValue: Value) { self.init(wrappedValue: initialValue) }
+}
+
+// MARK: ViewModifier
+
+@MainActor public protocol ViewModifier {
+    associatedtype Body: View
+    typealias Content = ModifierContent
+    @ViewBuilder func body(content: Content) -> Body
+}
+
+/// O que um `ViewModifier` recebe como conteúdo.
+public struct ModifierContent: View {
+    let view: AnyView
+    public var body: some View { view }
+}
+
+extension View {
+    public func modifier<M: ViewModifier>(_ modifier: M) -> some View {
+        ModifiedView(base: self, modifier: ModifierBox(modifier))
+    }
+}
+
+private struct ModifiedView<Base: View, M: ViewModifier>: View {
+    let base: Base
+    let modifier: ModifierBox<M>
+
+    var body: some View { modifier.value.body(content: ModifierContent(view: AnyView(base))) }
+}
+
+/// Faz o `@State` e o `@Environment` de um modificador valerem como os de uma view.
+private struct ModifierBox<M: ViewModifier>: ObservableProperty {
+    let value: M
+    private let links = Links()
+
+    private final class Links {
+        let changes = Publisher()
+        var kept: [Cancellable] = []
+        var isLinked = false
+    }
+
+    init(_ value: M) { self.value = value }
+
+    private var fields: [any DynamicProperty] { Mirror(reflecting: value).children.compactMap { $0.value as? any DynamicProperty } }
+
+    /// Só a primeira cópia é observada; as seguintes herdam dela o que está guardado.
+    var didChange: Publisher {
+        if !links.isLinked {
+            links.isLinked = true
+            links.kept = fields.compactMap { ($0 as? any ObservableProperty).map { links.changes.link(toUpstream: $0.didChange) } }
+        }
+        return links.changes
+    }
+
+    func update(with environment: EnvironmentValues, previousValue: Self?) {
+        let old = previousValue?.fields
+        for (index, field) in fields.enumerated() { update(field, environment, old?[index]) }
+    }
+
+    private func update<P: DynamicProperty>(_ property: P, _ environment: EnvironmentValues, _ old: (any DynamicProperty)?) {
+        property.update(with: environment, previousValue: old as? P)
+    }
+}
+
+// MARK: Medidas em CGFloat
+
+extension View {
+    @_disfavoredOverload
+    public func padding(_ amount: CGFloat) -> some View { padding(Int(amount.rounded())) }
+    @_disfavoredOverload
+    public func padding(_ edges: Edge.Set, _ amount: CGFloat) -> some View { padding(edges, Int(amount.rounded())) }
+}
+
+// MARK: Mudanças
+
+extension View {
+    public func onChange<Value: Equatable>(
+        of value: Value, initial: Bool = false, _ action: @escaping (Value, Value) -> Void
+    ) -> some View { ChangeView(base: self, value: value, isInitial: initial, action: action) }
+}
+
+private struct ChangeView<Base: View, Value: Equatable>: View {
+    let base: Base
+    let value: Value
+    let isInitial: Bool
+    let action: (Value, Value) -> Void
+    @State private var last = Last()
+
+    final class Last: SwiftCrossUI.ObservableObject { var value: Value? }
+
+    var body: some View {
+        base.onChange(of: value, initial: true, perform: {
+            let old = last.value
+            last.value = value
+            if let old { action(old, value) } else if isInitial { action(value, value) }
+        })
+    }
+}
+
+// MARK: Cores e fontes
+
+extension View {
+    public func foregroundStyle(_ color: Color) -> some View { foregroundColor(color) }
+    @_disfavoredOverload
+    public func font(_ font: Font?) -> some View { ifLet(font) { view, font in view.font(font) } }
+    /// Os algarismos já têm a mesma largura nas fontes usadas.
+    public func monospacedDigit() -> some View { self }
+    public func minimumScaleFactor(_ factor: CGFloat) -> some View { self }
+    public func controlSize(_ size: ControlSize) -> some View { self }
+    public func fontDesign(_ design: Font.ExtraDesign) -> some View { self }
+    public func labelStyle(_ style: LabelStyle) -> some View { environment(\.labelStyle, style) }
+}
+
+public enum ControlSize: Sendable { case mini, small, regular, large, extraLarge }
+public enum LabelStyle: Sendable { case automatic, titleOnly, iconOnly, titleAndIcon }
+
+extension EnvironmentValues {
+    @Entry public var labelStyle: LabelStyle = .automatic
+}
+
+extension Color {
+    /// Texto comum, que acompanha o modo claro ou escuro.
+    public static let primary = Color.portPrimary
+    public static let secondary = Color.portPrimary.opacity(0.6)
+    public static let tertiary = Color.portPrimary.opacity(0.35)
+    public static let accentColor = Color.blue
+    public static let tint = Color.blue
+}
+
+// MARK: Movimento
+
+/// O SwiftCrossUI não anima mudanças de layout: tudo aparece já no lugar. O movimento desenhado em `Canvas` continua.
+public struct Animation: Equatable, Sendable {
+    public static let `default` = Animation()
+    public static let linear = Animation()
+    public static let easeIn = Animation()
+    public static let easeOut = Animation()
+    public static let easeInOut = Animation()
+    public static let smooth = Animation()
+    public static let snappy = Animation()
+    public static let bouncy = Animation()
+    public static let spring = Animation()
+    public static func linear(duration: Double) -> Animation { Animation() }
+    public static func easeIn(duration: Double) -> Animation { Animation() }
+    public static func easeOut(duration: Double) -> Animation { Animation() }
+    public static func easeInOut(duration: Double) -> Animation { Animation() }
+    public static func smooth(duration: Double) -> Animation { Animation() }
+    public static func snappy(duration: Double, extraBounce: Double = 0) -> Animation { Animation() }
+    public static func bouncy(duration: Double, extraBounce: Double = 0) -> Animation { Animation() }
+    public static func spring(duration: Double = 0.5, bounce: Double = 0) -> Animation { Animation() }
+    public static func spring(response: Double, dampingFraction: Double) -> Animation { Animation() }
+    public func delay(_ delay: Double) -> Animation { self }
+    public func repeatForever(autoreverses: Bool = true) -> Animation { self }
+    public func speed(_ speed: Double) -> Animation { self }
+}
+
+@discardableResult
+public func withAnimation<Result>(_ animation: Animation? = .default, _ body: () throws -> Result) rethrows -> Result { try body() }
+
+extension View {
+    public func animation<V: Equatable>(_ animation: Animation?, value: V) -> some View { self }
+}
+
+extension EnvironmentValues {
+    @Entry public var accessibilityReduceMotion = false
+    @Entry public var accessibilityDifferentiateWithoutColor = false
+    /// Se a janela está na frente.
+    @Entry public var appearsActive = true
+    public var displayScale: CGFloat { windowScaleFactor }
+}
+
+// MARK: Leitor de telas
+
+// O Narrador lê botões, textos e campos. O conteúdo dos tabuleiros ainda não chega a ele.
+public struct AccessibilityTraits: OptionSet, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let isHeader = Self(rawValue: 1)
+    public static let isSelected = Self(rawValue: 2)
+    public static let isButton = Self(rawValue: 4)
+    public static let updatesFrequently = Self(rawValue: 8)
+    public static let isImage = Self(rawValue: 16)
+    public static let isStaticText = Self(rawValue: 32)
+    public static let isModal = Self(rawValue: 64)
+    public static let allowsDirectInteraction = Self(rawValue: 128)
+}
+
+public enum AccessibilityChildBehavior: Sendable { case combine, contain, ignore }
+
+public enum AccessibilityNotification {
+    public struct Announcement {
+        public init(_ text: String) {}
+        public func post() {}
+    }
+}
+
+extension View {
+    public func accessibilityLabel(_ text: String) -> some View { self }
+    public func accessibilityLabel(_ text: Text) -> some View { self }
+    public func accessibilityValue(_ text: String) -> some View { self }
+    public func accessibilityHint(_ text: String) -> some View { self }
+    public func accessibilityHidden(_ isHidden: Bool) -> some View { self }
+    public func accessibilityElement(children: AccessibilityChildBehavior = .ignore) -> some View { self }
+    public func accessibilityAddTraits(_ traits: AccessibilityTraits) -> some View { self }
+    public func accessibilityRemoveTraits(_ traits: AccessibilityTraits) -> some View { self }
+    public func accessibilityAction(_ action: @escaping () -> Void) -> some View { self }
+    public func accessibilityAction(named name: String, _ action: @escaping () -> Void) -> some View { self }
+    public func accessibilityChildren<V: View>(@ViewBuilder children: () -> V) -> some View { self }
+    public func accessibilityActions<V: View>(@ViewBuilder _ content: () -> V) -> some View { self }
+}
+
+/// Nenhuma view. Serve a parâmetros que recebem uma função.
+@MainActor public func nothing<T>(_: T) -> EmptyView { EmptyView() }
