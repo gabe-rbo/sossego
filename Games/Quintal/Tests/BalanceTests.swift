@@ -23,6 +23,20 @@ import Testing
         #expect(ends.allSatisfy { $0.wave >= 38 && $0.lives < 12 })
     }
 
+    /// O Difícil é duro, mas não impossível: quem planeja bem vence em todos os quintais.
+    @Test(arguments: Yard.allCases) func hardCanBeWon(yard: Yard) {
+        let options = QuintalOptions(difficulty: .hard, yard: yard)
+        #expect([1, 2].contains { Bot.play(options, .sensible, seed: $0, plan: .expert).lives > 0 })
+    }
+
+    /// Uma arruda paga o próprio preço quando encosta em duas torres boas.
+    @Test func herbsPayOffBesideStrongTowers() {
+        let boost = TowerKind.herb.stats(level: 1).boost
+        let strong = (1...3).reduce(0) { $0 + TowerKind.jackfruit.price(level: $1) }
+        #expect(boost * Double(2 * strong) > Double(TowerKind.herb.price))
+        #expect(boost * Double(2 * TowerKind.jackfruit.price) < Double(TowerKind.herb.price))
+    }
+
     @Test func withoutAMazeNormalIsLost() {
         #expect([1, 2].allSatisfy { play(.normal, .noMaze, seed: $0).lives == 0 })
     }

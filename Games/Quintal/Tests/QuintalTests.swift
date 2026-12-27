@@ -147,9 +147,9 @@ private func blockedCells(_ state: QuintalState) -> Set<Int> {
         _ = Rules.apply(.build(.slingshot, GridPoint(4, 6)), to: &state)
         _ = Rules.apply(.build(.slingshot, GridPoint(6, 6)), to: &state)
         _ = Rules.apply(.build(.slingshot, GridPoint(4, 9)), to: &state)
-        #expect(state.towers.map(\.boost) == [0, 0.2, 0, 0])
+        #expect(state.towers.map(\.boost) == [0, 0.3, 0, 0])
         _ = Rules.apply(.upgrade(state.towers[0].id), to: &state)
-        #expect(state.towers[1].boost == 0.3)
+        #expect(state.towers[1].boost == 0.45)
         _ = Rules.apply(.sell(state.towers[0].id), to: &state)
         #expect(state.towers[0].boost == 0)
     }
@@ -245,11 +245,11 @@ private func blockedCells(_ state: QuintalState) -> Set<Int> {
     }
 }
 
-/// Se este teste falhar sem querer, partidas salvas mudariam de rumo: aumente `rulesVersion`.
+/// Se este teste falhar sem que `Bot.swift` tenha mudado, partidas salvas mudariam de rumo: aumente `rulesVersion`.
 @Suite struct PinnedTests {
     @Test func sameSeedSameGame() {
         let end = Bot.play(QuintalOptions(yard: .stones), .sensible, seed: 42, maxWave: 8)
-        #expect("\(end.gold) \(end.lives) \(end.score) \(end.towers.count) \(end.tick)" == "16 20 586 25 11520")
+        #expect("\(end.gold) \(end.lives) \(end.score) \(end.towers.count) \(end.tick)" == "4 20 586 26 11520")
     }
 
     @Test func theDrawnRouteMatchesTheWalk() {

@@ -36,7 +36,7 @@ public enum TowerKind: String, CaseIterable, Codable, Sendable {
         case .jackfruit: 40
         case .popsicle: 40
         case .racket: 45
-        case .herb: 80
+        case .herb: 60
         }
     }
 
@@ -68,7 +68,7 @@ public enum TowerKind: String, CaseIterable, Codable, Sendable {
         case .racket:
             TowerStats(damage: 42 * power, interval: 1, range: 4.5 + reach, kind: .magic, hitsGround: false, volley: 4)
         case .herb:
-            TowerStats(damage: 0, interval: 1, range: 0, kind: .pure, boost: [0.2, 0.3, 0.4, 0.5, 0.75][level - 1])
+            TowerStats(damage: 0, interval: 1, range: 0, kind: .pure, boost: [0.3, 0.45, 0.65, 0.9, 1.3][level - 1])
         }
     }
 }
