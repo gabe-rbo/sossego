@@ -99,31 +99,32 @@ enum TropeadaGeometry {
         }
     }
 
-    /// Onde cada nome vai, calculado fora do app para não cobrir trilha, vila nem outro nome.
+    /// Onde cada nome vai, calculado fora do app para não cobrir trilha, vila (nem o número de uma
+    /// encomenda sobre ela) nem outro nome.
     static let labels: [Label] = [
-        Label(text: "Porto\nManso", x: 8.6, y: 295.9, width: 34, height: 21.8),
-        Label(text: "Barra do Sal", x: 86.8, y: 304.6, width: 59, height: 11.4),
+        Label(text: "Porto\nManso", x: 8.6, y: 297.0, width: 34, height: 21.8),
+        Label(text: "Barra do Sal", x: 90.4, y: 304.6, width: 59, height: 11.4),
         Label(text: "Três\nCruzes", x: 78.8, y: 250.5, width: 35, height: 21.8),
         Label(text: "Pedra Alta", x: 27.6, y: 130.8, width: 51, height: 11.4),
         Label(text: "Olho\nd'Água", x: 41.1, y: 153.9, width: 35, height: 21.8),
-        Label(text: "Serra Fria", x: 19.3, y: 9.8, width: 48, height: 11.4),
+        Label(text: "Serra Fria", x: 19.3, y: 6.0, width: 48, height: 11.4),
         Label(text: "Boqueirão", x: 73.5, y: 54.8, width: 50, height: 11.4),
         Label(text: "Capão\ndo\nMeio", x: 128.5, y: 212.4, width: 32, height: 32.2),
         Label(text: "Vila das Flores", x: 148.7, y: 288.4, width: 70, height: 11.4),
         Label(text: "Morro Azul", x: 130.3, y: 101.1, width: 53, height: 11.4),
-        Label(text: "Pouso Frio", x: 239.8, y: 4.0, width: 52, height: 11.4),
+        Label(text: "Pouso Frio", x: 243.4, y: 4.0, width: 52, height: 11.4),
         Label(text: "Lagoa Seca", x: 249.5, y: 217.6, width: 56, height: 11.4),
-        Label(text: "Estiva", x: 275.3, y: 304.6, width: 31, height: 11.4),
+        Label(text: "Estiva", x: 275.3, y: 307.8, width: 31, height: 11.4),
         Label(text: "Mato\nDentro", x: 224.4, y: 136.4, width: 35, height: 21.8),
         Label(text: "Sete\nVoltas", x: 262.1, y: 54.2, width: 32, height: 21.8),
         Label(text: "Ponte Velha", x: 344.9, y: 177.5, width: 58, height: 11.4),
         Label(text: "Vargem\nAlegre", x: 348.3, y: 277.6, width: 38, height: 21.8),
         Label(text: "Arraial\nNovo", x: 388.2, y: 80.1, width: 34, height: 21.8),
-        Label(text: "Invernada", x: 348.9, y: 4.0, width: 49, height: 11.4),
+        Label(text: "Invernada", x: 345.3, y: 4.0, width: 49, height: 11.4),
         Label(text: "Ribeirão\nFundo", x: 432.6, y: 170.3, width: 41, height: 21.8),
-        Label(text: "Passo da Anta", x: 394.5, y: 304.6, width: 68, height: 11.4),
-        Label(text: "Cachoei-\nrinha", x: 448.9, y: 99.4, width: 45, height: 21.8),
-        Label(text: "Rancho\nGrande", x: 460.5, y: 2.3, width: 38, height: 21.8),
+        Label(text: "Passo da Anta", x: 394.5, y: 307.8, width: 68, height: 11.4),
+        Label(text: "Cachoei-\nrinha", x: 452.5, y: 99.4, width: 45, height: 21.8),
+        Label(text: "Rancho\nGrande", x: 460.5, y: 1.2, width: 38, height: 21.8),
         Label(text: "Ponta\nda\nAreia", x: 464.5, y: 269.9, width: 30, height: 32.2),
     ]
 

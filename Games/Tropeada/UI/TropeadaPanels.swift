@@ -30,7 +30,7 @@ struct TropeadaPlayers: View {
             HStack(spacing: 4) {
                 TropeadaSign(seat: seat)
                 Text(tropeadaSeats[seat]).font(.system(size: 11, weight: .bold)).lineLimit(1)
-                if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 6)) }
+                if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 8)) }
                 Spacer(minLength: 2)
                 Text("\(tally(totals?[seat] ?? player.points)) pt").font(.system(size: 11, weight: .bold).monospacedDigit())
             }
@@ -42,7 +42,7 @@ struct TropeadaPlayers: View {
                 fact(player.handCount) { Image(systemName: "rectangle.portrait.fill").font(.system(size: 8)) }
                 fact(player.orderCount) { Image(systemName: "envelope.fill").font(.system(size: 8)) }
                 if roomy, let action = action(seat) {
-                    Text(action).font(.system(size: 9)).foregroundStyle(TropeadaArt.soft).lineLimit(1)
+                    Text(action).font(.system(size: 10)).foregroundStyle(TropeadaArt.soft).lineLimit(1)
                 }
                 Spacer(minLength: 0)
             }
@@ -103,13 +103,14 @@ struct TropeadaMarket: View {
                 }
             }
             .frame(width: 36, height: 50)
-            .opacity(canAct && !table.canDraw(open: slot) ? 0.4 : 1)
+            .available(!canAct || table.canDraw(open: slot))
             .overlay(ring(slot))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { hover($0 ? slot : nil) }
+        .help(card.map(TropeadaArt.name) ?? "")
         .accessibilityLabel(card.map { "Carta aberta \(slot + 1): \(TropeadaArt.name($0))" } ?? "Lugar vazio \(slot + 1)")
     }
 
@@ -118,22 +119,22 @@ struct TropeadaMarket: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 5).fill(TropeadaArt.leather)
                 RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.55), lineWidth: 1).padding(2.5)
-                VStack(spacing: 2) {
+                VStack(spacing: 4) {
                     TropeadaArt.mule(in: CGRect(x: 0, y: 0, width: 24, height: 18)).fill(.white)
                         .frame(width: 24, height: 18)
-                    Text("\(table.deckCount)").font(.system(size: 11, weight: .bold).monospacedDigit())
-                    Text("monte").font(.system(size: 7.5, weight: .semibold))
+                    Text("\(table.deckCount)").font(.system(size: 13, weight: .bold).monospacedDigit())
                 }
                 .foregroundStyle(.white)
             }
             .frame(width: 36, height: 50)
-            .opacity(canAct && !table.canDrawDeck ? 0.4 : 1)
+            .available(!canAct || table.canDrawDeck)
             .overlay(ring(5))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { hover($0 ? 5 : nil) }
+        .help("Monte")
         .accessibilityLabel("Monte de cargas: \(quantity(table.deckCount, "carta", "cartas"))")
     }
 
@@ -200,7 +201,7 @@ struct TropeadaOrderChip: View {
                 Text(TropeadaMap.towns[goal.from].name)
                 Text(TropeadaMap.towns[goal.to].name)
             }
-            .font(.system(size: 9.5, weight: .medium))
+            .font(.system(size: 10, weight: .medium))
             .lineLimit(1)
             if isWide { Spacer(minLength: 0) }
             Text("\(goal.points)").font(.system(size: 13, weight: .heavy, design: .serif))
@@ -270,11 +271,11 @@ struct TropeadaScoreView: View {
             }
             .font(.system(size: 10.5, weight: .semibold))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.96)
             // Espaços que não quebram: a marca fica sempre na mesma linha do nome.
             Text((score.done.map { "✓ " + TropeadaWords.order($0) } + score.missed.map { "✗ " + TropeadaWords.order($0) })
                 .map { $0.replacingOccurrences(of: " ", with: "\u{A0}") }.joined(separator: "   "))
-                .font(.system(size: 9.5))
+                .font(.system(size: 10))
                 .foregroundStyle(TropeadaArt.soft)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -277,10 +277,10 @@ struct TropeadaMarks: View {
                         TropeadaMap.orders[$0.order].from == town || TropeadaMap.orders[$0.order].to == town
                     }
                     let p = G.towns[town]
-                    let box = CGRect(x: p.x - 7 + CGFloat(before) * 11, y: p.y - 7, width: 14, height: 14)
+                    let box = CGRect(x: p.x - 7 + CGFloat(before) * 15, y: p.y - 7, width: 14, height: 14)
                     context.fill(Path(ellipseIn: box), with: .color(offer.picked ? TropeadaArt.owner[0] : TropeadaArt.panel))
                     context.stroke(Path(ellipseIn: box), with: .color(TropeadaArt.ink), lineWidth: 1.2)
-                    context.draw(Text("\(offer.number)").font(.system(size: 9.5, weight: .heavy))
+                    context.draw(Text("\(offer.number)").font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(offer.picked ? .white : TropeadaArt.ink), at: CGPoint(x: box.midX, y: box.midY))
                 }
             }

@@ -181,12 +181,10 @@ enum TropeadaArt {
         }
         context.stroke(Path(roundedRect: r.insetBy(dx: 0.6, dy: 0.6), cornerRadius: 4.4),
                        with: .color(.black.opacity(0.4)), lineWidth: 1.2)
-        let side = r.width * 0.52
-        glyph(&context, kind, in: CGRect(x: r.midX - side / 2, y: r.minY + r.height * 0.4 - side / 2,
+        // O nome não caberia em letra legível: quem o diz é o ponteiro parado sobre a carta.
+        let side = r.width * 0.68
+        glyph(&context, kind, in: CGRect(x: r.midX - side / 2, y: r.midY + (kind == Load.lead ? 3 : 0) - side / 2,
                                          width: side, height: side), color: onCargo(kind))
-        let title = Text(name(kind)).font(.system(size: kind == Load.lead ? 6.6 : 7.8, weight: .bold))
-            .foregroundStyle(onCargo(kind))
-        context.draw(title, at: CGPoint(x: r.midX, y: r.maxY - 7.5))
     }
 }
 

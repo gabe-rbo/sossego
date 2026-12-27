@@ -446,14 +446,14 @@ struct TropeadaBoard: View {
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(color)
             .lineLimit(layout.isWide ? 6 : 2)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.91)
     }
 
     @ViewBuilder private var lastRound: some View {
         if let text = TropeadaWords.lastRound(table) {
             VStack(spacing: 0) {
                 Text("ÚLTIMA VOLTA").font(.system(size: 10.5, weight: .heavy))
-                if layout.isWide { Text(text).font(.system(size: 9.5, weight: .semibold)) }
+                if layout.isWide { Text(text).font(.system(size: 10, weight: .semibold)) }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 7)
@@ -565,7 +565,7 @@ struct TropeadaBoard: View {
         return Button { toggle(order) } label: {
             HStack(spacing: 4) {
                 Text("\(number)")
-                    .font(.system(size: 9.5, weight: .heavy))
+                    .font(.system(size: 10, weight: .heavy))
                     .foregroundStyle(isPicked ? .white : TropeadaArt.ink)
                     .frame(width: 14, height: 14)
                     .background(isPicked ? TropeadaArt.owner[0] : TropeadaArt.paper, in: .circle)
@@ -573,9 +573,8 @@ struct TropeadaBoard: View {
                     Text(TropeadaMap.towns[goal.from].name)
                     Text(TropeadaMap.towns[goal.to].name)
                 }
-                .font(.system(size: 9.5, weight: .medium))
+                .font(.system(size: 10, weight: .medium))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
                 Text("\(goal.points)").font(.system(size: 13, weight: .heavy, design: .serif))
             }

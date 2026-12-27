@@ -8,7 +8,7 @@ public enum TropeadaModule: GameModule {
     public static let info = GameInfo(
         id: "tropeada",
         title: "Tropeada",
-        tagline: "Junte cargas, abra trilhas com a sua tropa de mulas e entregue as encomendas entre as vilas.",
+        tagline: "Abra trilhas com a sua tropa de mulas e entregue encomendas.",
         family: .board,
         rules: [
             "Na sua vez, faça **uma coisa**: pegar cartas, abrir uma trilha ou pedir encomendas.",
