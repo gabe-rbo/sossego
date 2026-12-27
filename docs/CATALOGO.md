@@ -35,6 +35,8 @@ a aparência do jogo.
 | Truco ★ | Cartas |
 | Copas ★ | Cartas |
 | Cacheta ★ | Cartas |
+| Conchavo, inspirado em Coup ★ | Cartas |
+| Correio Elegante, inspirado em Love Letter ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
 | Damas ★ | Tabuleiro |
@@ -45,6 +47,8 @@ a aparência do jogo.
 | Batalha naval ★ | Tabuleiro |
 | Veredas, inspirado em Carcassonne ★ | Tabuleiro |
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
+| Fuxico, inspirado em Azul ★ | Tabuleiro |
+| Empório, inspirado em Splendor ★ | Tabuleiro |
 | Favo, inspirado em Dorfromantik ★ | Tabuleiro |
 | Ilhéu, inspirado em Islanders ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
@@ -195,11 +199,11 @@ Todos contra o computador, com os cinco níveis. Os que têm informação escond
 | Inspirado em | O que é | |
 | --- | --- | --- |
 | Carcassonne ★ ✓ | Encaixar peças de paisagem e disputar regiões | D |
-| Azul ★ | Escolher azulejos e montar um painel | M |
-| Splendor ★ | Juntar fichas e comprar cartas que dão desconto | M |
+| Azul ★ ✓ | Escolher azulejos e montar um painel | M |
+| Splendor ★ ✓ | Juntar fichas e comprar cartas que dão desconto | M |
 | Blokus ★ ✓ | Encaixar peças que só se tocam pelas pontas | D |
-| Love Letter ★ | Dedução rápida com 16 cartas | M |
-| Coup ★ | Blefe com papéis escondidos | D |
+| Love Letter ★ ✓ | Dedução rápida com 16 cartas | M |
+| Coup ★ ✓ | Blefe com papéis escondidos | D |
 | Ticket to Ride ★ | Ligar cidades com cartas coloridas | D |
 | Catan ★ | Produzir, trocar e construir em uma ilha | XD |
 
