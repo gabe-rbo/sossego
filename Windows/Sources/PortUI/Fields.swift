@@ -12,7 +12,11 @@ public struct TextField: View {
     }
 
     public var body: some View {
-        FormRow(title: title) { SwiftCrossUI.TextField(prompt, text: text).frame(minWidth: 180) }
+        HStack(spacing: 12) {
+            // Uma largura só para todos os nomes, que alinha os campos.
+            Text(title).font(.body).fixedSize().frame(minWidth: 72, alignment: .leading)
+            SwiftCrossUI.TextField(prompt, text: text).frame(minWidth: 180)
+        }
     }
 }
 

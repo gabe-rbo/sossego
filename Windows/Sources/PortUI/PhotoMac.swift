@@ -49,7 +49,7 @@ import AppKit
         let delay = Double(ProcessInfo.processInfo.environment["SOSSEGO_ESPERA"] ?? "") ?? 1.5
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             MainActor.assumeIsolated {
-                guard let view = AppKit.NSApplication.shared.windows.first(where: \.isVisible)?.contentView,
+                guard let view = front?.contentView,
                     let image = view.bitmapImageRepForCachingDisplay(in: view.bounds)
                 else { exit(1) }
                 view.cacheDisplay(in: view.bounds, to: image)
