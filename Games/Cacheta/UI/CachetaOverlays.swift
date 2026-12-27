@@ -120,7 +120,7 @@ struct CachetaOverlays: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.selection, lineWidth: 2)
             }
         }
-        .opacity(isAlive ? 1 : 0.6)
+        .available(isAlive)
         .placed(in: layout.badges[seat], alignment: [.leading, .leading, .center, .trailing][side])
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.names.seat(seat)): \(isAlive ? points(state.lives[seat]) : "fora da partida"), "
