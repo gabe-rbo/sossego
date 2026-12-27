@@ -50,10 +50,17 @@ struct BuracoLayout {
     /// A parte à vista de cada carta da mão, na ordem em que aparecem.
     private(set) var handFrames: [(card: Card, frame: CGRect)] = []
 
-    static let headerHeight: CGFloat = 15
+    static let headerHeight: CGFloat = 19
+    /// A legenda embaixo do monte, dos mortos e do lixo.
+    static let captionHeight: CGFloat = 16
     private static let controlsHeight: CGFloat = 30
     private static let statusHeight: CGFloat = 18
     private static let badgeTextWidth: CGFloat = 100
+
+    /// Lugar do monte e dos mortos: com cartas pequenas, quem manda é a largura da etiqueta.
+    private static func stockWidth(_ metrics: CardMetrics) -> CGFloat { max(metrics.width + 10, 72) }
+    private static func mortoWidth(_ metrics: CardMetrics) -> CGFloat { max(metrics.width * 1.45 + 10, 62) }
+    private static func closedPileWidth(_ metrics: CardMetrics) -> CGFloat { max(metrics.width * 1.8, 56) }
 
     init(state: BuracoRules.State, hand: [Card], size: CGSize) {
         let fit = Self.fit(state: state, size: size)
@@ -79,7 +86,7 @@ struct BuracoLayout {
             y += height + 6
         }
         addCenter(state: state, x: centerX, y: y, width: width)
-        y += height + 6
+        y += height + Self.captionHeight + 4
 
         // Os dois painéis de jogos. A folga vai mais para o do jogador, onde se solta.
         let bottom = size.height - height - 8 - height * 0.1 - Self.statusHeight - Self.controlsHeight
@@ -138,14 +145,14 @@ struct BuracoLayout {
 
     private mutating func addCenter(state: BuracoRules.State, x: CGFloat, y: CGFloat, width: CGFloat) {
         let (cardWidth, height) = (metrics.width, metrics.height)
-        stockFrame = CGRect(x: x, y: y, width: cardWidth + 10, height: height)
+        stockFrame = CGRect(x: x, y: y, width: Self.stockWidth(metrics), height: height)
         zones.append(CardZone(.stock, frame: stockFrame, symbol: state.stock.isEmpty ? "xmark" : nil, label: "Monte"))
-        addStack(state.stock, x: x, y: y, step: 0.15, place: .stock)
+        addStack(state.stock, x: x + (stockFrame.width - cardWidth - 10) / 2, y: y, step: 0.15, place: .stock)
 
         let mortoX = stockFrame.maxX + 8
-        mortoFrame = CGRect(x: mortoX, y: y, width: cardWidth * 1.45 + 10, height: height)
+        mortoFrame = CGRect(x: mortoX, y: y, width: Self.mortoWidth(metrics), height: height)
         for (index, morto) in state.mortos.enumerated() {
-            addStack(morto, x: mortoX + CGFloat(index) * cardWidth * 0.45, y: y, step: 0.3, place: .morto)
+            addStack(morto, x: mortoX + (mortoFrame.width - cardWidth * 1.45 - 10) / 2 + CGFloat(index) * cardWidth * 0.45, y: y, step: 0.3, place: .morto)
         }
 
         let pileX = mortoFrame.maxX + 10
@@ -162,7 +169,7 @@ struct BuracoLayout {
                 add(card, at: CGPoint(x: pileX + CGFloat(index) * 0.1, y: y),
                     faceUp: index == state.pile.count - 1, place: .pile)
             }
-            pileFrame = CGRect(x: pileX, y: y, width: min(room, cardWidth * 1.8), height: height)
+            pileFrame = CGRect(x: pileX, y: y, width: min(room, Self.closedPileWidth(metrics)), height: height)
         }
         zones.append(CardZone(.pile, frame: pileFrame, symbol: state.pile.isEmpty ? "trash" : nil, label: "Lixo"))
     }
@@ -266,15 +273,15 @@ struct BuracoLayout {
             let badgeWidth = stackWidth + 5 + badgeTextWidth
             let others = CGFloat(state.options.seatCount - 1)
             // Os outros jogadores sobem para a linha do monte quando o lixo ainda tem lugar.
-            let center = stackWidth + 8 + metrics.width * 1.45 + 20
-            let pileRoom = metrics.width * (state.options.pile == .open ? 6 : 1.8)
+            let center = stockWidth(metrics) + 8 + mortoWidth(metrics) + 10
+            let pileRoom = state.options.pile == .open ? metrics.width * 6 : closedPileWidth(metrics)
             let mergesTop = others * (badgeWidth + 8) + center + pileRoom <= size.width
             for step in steps {
                 let rows = [0, 1].map {
                     Self.rows(of: state.melds[$0], withSlot: $0 == 0, metrics: metrics, step: step, width: size.width)
                 }
                 let count = CGFloat(rows[0].count + rows[1].count)
-                let top = (mergesTop ? 1 : 2) * (metrics.height + 6)
+                let top = (mergesTop ? 1 : 2) * (metrics.height + 6) + captionHeight - 2
                 let below = 6 + controlsHeight + statusHeight + metrics.height * 1.1 + 8
                 let fixed = top + 2 * headerHeight + below
                 var pitch = metrics.height + 4

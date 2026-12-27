@@ -65,7 +65,6 @@ private struct Pill: View {
         .font(.system(size: size, weight: .bold, design: .rounded))
         .foregroundStyle(Theme.onBlock)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .padding(.horizontal, 4)
         .padding(.vertical, 1.5)
         .background(Theme.block, in: .capsule)
@@ -86,7 +85,7 @@ struct BuracoOverlays: View {
     private static let cursorColor = Color(light: 0xC2620A, dark: 0xF08C1E)
 
     private var names: BuracoNames { BuracoNames(state.options) }
-    private var pill: CGFloat { max(9, min(13, layout.metrics.width * 0.2)) }
+    private var pill: CGFloat { max(10, min(13, layout.metrics.width * 0.2)) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -146,7 +145,7 @@ struct BuracoOverlays: View {
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.96)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 4)
@@ -167,22 +166,28 @@ struct BuracoOverlays: View {
 
     private var center: some View {
         ZStack(alignment: .topLeading) {
-            Pill(text: "Monte \(state.stock.count)", size: pill)
-                .placed(in: layout.stockFrame, alignment: .bottom)
+            caption("Monte \(state.stock.count)", under: layout.stockFrame)
                 .accessibilityLabel("Monte, \(BuracoNames.cards(state.stock.count)). Comprar")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { draw() }
             if !state.mortos.isEmpty {
-                Pill(text: state.mortos.count == 1 ? "1 morto" : "\(state.mortos.count) mortos", size: pill)
-                    .placed(in: layout.mortoFrame, alignment: .bottom)
+                caption(state.mortos.count == 1 ? "1 morto" : "\(state.mortos.count) mortos", under: layout.mortoFrame)
                     .accessibilityLabel("Mortos restantes: \(state.mortos.count)")
             }
-            Pill(text: "Lixo \(state.pile.count)", size: pill)
-                .placed(in: layout.pileFrame, alignment: .bottomLeading)
+            caption("Lixo \(state.pile.count)", under: layout.pileFrame, alignment: .leading)
                 .accessibilityLabel(pileLabel)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { tapPile() }
         }
+    }
+
+    /// Embaixo das cartas, para não cobrir nenhuma.
+    private func caption(_ text: String, under frame: CGRect, alignment: Alignment = .center) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .medium).monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .placed(in: CGRect(x: frame.minX, y: frame.maxY + 1, width: frame.width, height: BuracoLayout.captionHeight), alignment: alignment)
     }
 
     private var pileLabel: String {

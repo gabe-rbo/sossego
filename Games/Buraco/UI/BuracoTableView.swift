@@ -276,7 +276,7 @@ struct BuracoTableView: View {
         }
         .font(.system(size: 12))
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .minimumScaleFactor(0.85)
     }
 
     private var hint: String {
