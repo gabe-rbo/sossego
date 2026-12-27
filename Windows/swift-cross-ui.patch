@@ -1,3 +1,26 @@
+diff --git a/Sources/SwiftCrossUI/App.swift b/Sources/SwiftCrossUI/App.swift
+index 0eaa39d..1a00110 100644
+--- a/Sources/SwiftCrossUI/App.swift
++++ b/Sources/SwiftCrossUI/App.swift
+@@ -235,12 +235,16 @@ extension App {
+                 throw SwiftBundlerMetadataError.noExecutableURL
+             }
+ 
+-            guard let data = try? Data(contentsOf: executable) else {
++            guard let data = try? Data(contentsOf: executable, options: .mappedIfSafe) else {
+                 throw SwiftBundlerMetadataError.failedToReadExecutable
+             }
+ 
+             // Check if executable has Swift Bundler metadata magic bytes.
+-            guard data.suffix(8) == Array("SBUNMETA".utf8) else { return nil }
++            // Slicing is constant time; `suffix(_:)` would walk the whole executable.
++            guard
++                data.count > 16,
++                data[(data.endIndex - 8)...].elementsEqual("SBUNMETA".utf8)
++            else { return nil }
+ 
+             let lengthStart = data.count - 16
+             let jsonLength = parseBigEndianUInt64(startingAt: lengthStart, in: data)
 diff --git a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift b/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
 index 3bb50e7..dbdca9f 100644
 --- a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
@@ -64,14 +87,73 @@ index 4edf251..b2483d3 100644
              }
              .map { index, _ in
                  index
+diff --git a/Sources/SwiftCrossUI/Views/Button.swift b/Sources/SwiftCrossUI/Views/Button.swift
+index 7112387..e99a92b 100644
+--- a/Sources/SwiftCrossUI/Views/Button.swift
++++ b/Sources/SwiftCrossUI/Views/Button.swift
+@@ -109,12 +109,6 @@ extension Button: TypeSafeView {
+             environment: childEnvironment
+         )
+ 
+-        backend.updateButton(
+-            widget,
+-            environment: environment,
+-            action: action
+-        )
+-
+         // Buttons should always be set to label size + padding.
+         // The backend representation of a button is expected not to have a minSize.
+         let size = SIMD2(
+@@ -134,6 +128,11 @@ extension Button: TypeSafeView {
+         environment: EnvironmentValues,
+         backend: Backend
+     ) {
++        backend.updateButton(
++            widget,
++            environment: environment,
++            action: action
++        )
+         _ = children.child0.commit()
+         backend.setSize(of: widget, to: layout.size.vector)
+     }
+diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
+index 333cec8..afbdf3a 100644
+--- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
++++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
+@@ -293,12 +293,14 @@ struct FlexibleFrameView<Child: View>: TypeSafeView {
+         let childSize = childResult.size
+ 
+         var frameSize = clampSize(childSize)
+-        if maxWidth == .infinity, let proposedWidth = proposedSize.width {
+-            frameSize.width = max(frameSize.width, proposedWidth)
++        if let maxWidth, let proposedWidth = proposedSize.width {
++            // As in SwiftUI, a frame with a maximum takes the space it's offered up to it.
++            frameSize.width = max(frameSize.width, min(proposedWidth, maxWidth))
+         }
+ 
+-        if maxHeight == .infinity, let proposedHeight = proposedSize.height {
+-            frameSize.height = max(frameSize.height, proposedHeight)
++        if let maxHeight, let proposedHeight = proposedSize.height {
++            // As in SwiftUI, a frame with a maximum takes the space it's offered up to it.
++            frameSize.height = max(frameSize.height, min(proposedHeight, maxHeight))
+         }
+ 
+         return ViewLayoutResult(
 diff --git a/Sources/SwiftCrossUI/Views/Text.swift b/Sources/SwiftCrossUI/Views/Text.swift
-index 00b21d8..8ba7afd 100644
+index 00b21d8..f8b20a1 100644
 --- a/Sources/SwiftCrossUI/Views/Text.swift
 +++ b/Sources/SwiftCrossUI/Views/Text.swift
-@@ -76,6 +76,13 @@ extension Text: ElementaryView {
+@@ -76,13 +76,13 @@ extension Text: ElementaryView {
          backend: Backend
      ) -> ViewLayoutResult {
          let transformedString = environment.applyingTextTransforms(to: string)
+-
+-        // TODO: Avoid this. Move it to commit once we figure out a solution for Gtk.
+-        // Even in dry runs we must update the underlying text view widget
+-        // because GtkBackend currently relies on querying the widget for text
+-        // properties and such (via Pango).
+-        backend
+-            .updateTextView(widget, content: transformedString, environment: environment)
 +        let environment = shrunkEnvironment(
 +            for: transformedString,
 +            in: widget,
@@ -80,12 +162,84 @@ index 00b21d8..8ba7afd 100644
 +            backend: backend
 +        )
  
-         // TODO: Avoid this. Move it to commit once we figure out a solution for Gtk.
-         // Even in dry runs we must update the underlying text view widget
-@@ -130,4 +137,43 @@ extension Text: ElementaryView {
+         // UI frameworks often handle the zero proposal specially. We want to
+         // have standard text sizing behaviour so it's better for us to never
+@@ -98,9 +98,10 @@ extension Text: ElementaryView {
+         //
+         // A zero height proposal should result in the text using at least one
+         // line of height (if non-empty).
+-        var size = backend.size(
++        var size = Self.cachedSize(
+             of: transformedString,
+-            whenDisplayedIn: widget,
++            in: widget,
++            backend: backend,
+             proposedWidth: proposedSize.width.flatMap {
+                 // For text, an infinite proposal is the same as an unspecified
+                 // proposal, and this works nicer with most backends than converting
+@@ -128,6 +129,103 @@ extension Text: ElementaryView {
+         environment: EnvironmentValues,
+         backend: Backend
      ) {
++        // The widget only changes here. Layout passes visit each text many times, and most
++        // of those visits are repeated measurements that the cache answers.
++        let transformedString = environment.applyingTextTransforms(to: string)
++        let environment = shrunkEnvironment(
++            for: transformedString,
++            in: widget,
++            proposedWidth: layout.size.width,
++            environment: environment,
++            backend: backend
++        )
++        backend
++            .updateTextView(widget, content: transformedString, environment: environment)
          backend.setSize(of: widget, to: layout.size.vector)
      }
++
++    private struct SizeKey: Hashable {
++        var text: String
++        var font: Font.Resolved
++        var lineLimit: LineLimit?
++        var width: Int?
++        var height: Int?
++        var scaleFactor: Double
++    }
++
++    @MainActor private static var sizes: [SizeKey: SIMD2<Int>] = [:]
++
++    @MainActor
++    private static func cachedSize<Backend: BaseAppBackend>(
++        of text: String,
++        in widget: Backend.Widget,
++        backend: Backend,
++        proposedWidth: Int?,
++        proposedHeight: Int?,
++        environment: EnvironmentValues
++    ) -> SIMD2<Int> {
++        let key = SizeKey(
++            text: text,
++            font: environment.resolvedFont,
++            lineLimit: environment.lineLimitSettings,
++            width: proposedWidth,
++            height: proposedHeight,
++            scaleFactor: environment.windowScaleFactor
++        )
++        if let size = sizes[key] {
++            return size
++        }
++        let size = backend.size(
++            of: text,
++            whenDisplayedIn: widget,
++            proposedWidth: proposedWidth,
++            proposedHeight: proposedHeight,
++            environment: environment
++        )
++        if sizes.count >= 8192 {
++            sizes.removeAll(keepingCapacity: true)
++        }
++        sizes[key] = size
++        return size
++    }
 +
 +    /// Scales the font down, no further than ``EnvironmentValues/minimumTextScale``, until
 +    /// the text fits within its line limit.
@@ -111,9 +265,10 @@ index 00b21d8..8ba7afd 100644
 +                ? environment
 +                : environment.with(\.font, environment.font.scaled(by: scale))
 +            let unlimited = candidate.with(\.lineLimitSettings, nil)
-+            let height = backend.size(
++            let height = Self.cachedSize(
 +                of: text,
-+                whenDisplayedIn: widget,
++                in: widget,
++                backend: backend,
 +                proposedWidth: width,
 +                proposedHeight: nil,
 +                environment: unlimited

@@ -137,7 +137,7 @@ private struct LibraryView: View {
         return VStack(alignment: .leading, spacing: 28) {
             if !started.isEmpty { section("Continuar", Array(started)) }
             if games.isEmpty {
-                Text("Nenhum jogo com “\(search)”.").foregroundStyle(.secondary)
+                Text("Nenhum jogo com “\(search)”.").foregroundStyle(Theme.quietInk)
             } else {
                 section(family?.title ?? "Todos os jogos", games)
             }
@@ -163,7 +163,7 @@ private struct GameTile: View {
             game.makeArtwork().aspectRatio(1.5, contentMode: .fit)
             VStack(alignment: .leading, spacing: 3) {
                 Text(game.info.title).font(.headline)
-                Text(game.info.tagline).font(.callout).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
+                Text(game.info.tagline).font(.callout).foregroundStyle(Theme.quietInk).lineLimit(2, reservesSpace: true)
             }
             .padding(14)
         }

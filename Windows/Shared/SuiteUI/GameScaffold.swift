@@ -291,7 +291,7 @@ private struct GameBar<Own: View>: View {
             if let back { Button("Voltar", systemImage: "chevron.left", action: back).help("Voltar aos jogos") }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.headline)
-                Text(caption).font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                Text(caption).font(.callout).foregroundStyle(Theme.quietInk).lineLimit(1)
             }
             Spacer(minLength: 12)
             ForEach(Array(items.enumerated()), id: \.offset) { $0.element }
@@ -331,7 +331,7 @@ private struct BannerView<Actions: View>: View {
             Text(Image(systemName: result.symbol)).font(.title).foregroundStyle(Theme.selection)
             VStack(alignment: .leading, spacing: 2) {
                 Text(result.title).font(.headline)
-                Text(result.message).font(.callout).foregroundStyle(.secondary)
+                Text(result.message).font(.callout).foregroundStyle(Theme.quietInk)
             }
             Spacer(minLength: 12)
             HStack(spacing: 8) { actions }
@@ -371,7 +371,7 @@ private struct HelpView: View {
             Text(title).font(.headline)
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .top, spacing: 8) {
-                    Text("•").foregroundStyle(.secondary)
+                    Text("•").foregroundStyle(Theme.quietInk)
                     // O destaque do Markdown sai; as palavras ficam.
                     Text(item.replacingOccurrences(of: "**", with: ""))
                 }

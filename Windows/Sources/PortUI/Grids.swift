@@ -265,13 +265,15 @@ private struct CellGrid: View {
         let nodes = children as! Nodes
         let environment = environment.with(\.layoutAlignment, .center)
         var last: [AnyHashable: ViewLayoutResult] = [:]
-        func measure(_ cell: Cell, _ width: CGFloat?, _ height: CGFloat? = nil) -> ViewSize {
-            let environment = cell.changes.reduce(environment) { $1($0) }
-            let node = nodes.nodes[cell.key] ?? AnyViewGraphNode(for: cell.view, backend: backend, environment: environment)
+        func measure(_ cell: Cell, _ width: CGFloat?, _ height: CGFloat? = nil, isFinal: Bool = false) -> ViewSize {
+            // Só a última medida vale; as outras são sondagens, que cada célula guarda e não refaz.
+            let environment = isFinal ? environment : environment.with(\.allowLayoutCaching, true)
+            let own = cell.changes.reduce(environment) { $1($0) }
+            let node = nodes.nodes[cell.key] ?? AnyViewGraphNode(for: cell.view, backend: backend, environment: own)
             nodes.nodes[cell.key] = node
             let layout = node.computeLayout(
                 with: cell.view, proposedSize: ProposedViewSize(width.map { Double($0) }, height.map { Double($0) }),
-                environment: environment)
+                environment: own)
             last[cell.key] = layout
             return layout.size
         }
@@ -326,10 +328,17 @@ private struct CellGrid: View {
         for (index, line) in lines.enumerated() {
             if index > 0 { y += rowSpacing }
             let starts = line.starts
-            let sizes = zip(starts, line.cells).map { column, cell in
-                measure(cell, line.isWide ? total : room(column, cell.span), line.height)
+            var sizes = zip(starts, line.cells).map { column, cell in
+                measure(cell, line.isWide ? total : room(column, cell.span), line.height, isFinal: true)
             }
             let height = line.height ?? sizes.map(\.height).max() ?? 0
+            // Cartões da mesma linha ficam da mesma altura, se o conteúdo deles sabe crescer. No Mac as letras são mais baixas, e
+            // a altura mínima de cada um já basta.
+            if case .columns = plan, line.height == nil {
+                for (index, cell) in line.cells.enumerated() where sizes[index].height < Double(height) - 0.5 {
+                    sizes[index] = measure(cell, room(starts[index], cell.span), height, isFinal: true)
+                }
+            }
             var x = line.isWide ? 0 : alignment.offset(columns, in: total)
             for (index, cell) in line.cells.enumerated() {
                 let column = starts[index]
@@ -448,7 +457,7 @@ public struct ViewThatFits<Content: View>: View {
             let ideal = option.computeLayout(
                 proposedSize: ProposedViewSize(
                     axes.contains(.horizontal) ? nil : proposedSize.width, axes.contains(.vertical) ? nil : proposedSize.height),
-                environment: environment).size
+                environment: environment.with(\.allowLayoutCaching, true)).size
             if !axes.contains(.horizontal) || ideal.width <= (proposedSize.width ?? .infinity) + 0.5,
                 !axes.contains(.vertical) || ideal.height <= (proposedSize.height ?? .infinity) + 0.5 { break }
         }

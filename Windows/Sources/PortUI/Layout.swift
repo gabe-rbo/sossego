@@ -66,24 +66,28 @@ private struct Arranged<L: Layout>: View {
         let nodes = children as! Nodes
         var last: [AnyHashable: ViewLayoutResult] = [:]
         var origins: [AnyHashable: CGPoint] = [:]
+        // As medidas são sondagens, que cada parte guarda e não refaz; só a de quem é posto no lugar vale.
+        let probing = environment.with(\.allowLayoutCaching, true)
         let parts = pieces.map { piece in
             let view = Self.erase(piece.view)
             let node = nodes.nodes[piece.key] ?? AnyViewGraphNode(for: view, backend: backend, environment: environment)
             nodes.nodes[piece.key] = node
-            @MainActor func compute(_ proposal: ProposedViewSize) -> CGSize {
+            @MainActor func compute(_ proposal: ProposedViewSize, _ environment: EnvironmentValues) -> CGSize {
                 let result = node.computeLayout(with: view, proposedSize: proposal, environment: environment)
                 last[piece.key] = result
                 return CGSize(width: result.size.width, height: result.size.height)
             }
-            return LayoutSubview(measure: compute) { point, proposal in
-                _ = compute(proposal)
+            return LayoutSubview(measure: { compute($0, probing) }) { point, proposal in
+                _ = compute(proposal, environment)
                 origins[piece.key] = point
             }
         }
         var cache: () = ()
         let size = layout.sizeThatFits(proposal: proposedSize, subviews: parts, cache: &cache)
-        layout.placeSubviews(in: CGRect(origin: .zero, size: size), proposal: proposedSize, subviews: parts, cache: &cache)
-        nodes.origins = origins
+        if !environment.allowLayoutCaching {
+            layout.placeSubviews(in: CGRect(origin: .zero, size: size), proposal: proposedSize, subviews: parts, cache: &cache)
+            nodes.origins = origins
+        }
         return ViewLayoutResult(
             size: ViewSize(Double(size.width), Double(size.height)), childResults: pieces.compactMap { last[$0.key] })
     }

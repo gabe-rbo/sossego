@@ -12,6 +12,9 @@ on:
       jogos:
         description: Jogos, separados por espaço, ou "todos"
         default: Akari
+      vezes:
+        description: Quantas vezes abrir cada jogo pedido, do zero, à procura de uma janela que não aparece
+        default: "0"
       montagem:
         description: Opções do Swift para compilar e testar as regras
         default: "-c release --build-system native"
@@ -153,6 +156,7 @@ jobs:
         shell: pwsh
         env:
           JOGOS: ${{ inputs.jogos }}
+          VEZES: ${{ inputs.vezes }}
         run: |
           New-Item -ItemType Directory -Force C:\fotos | Out-Null
           cd C:\s
@@ -173,11 +177,32 @@ jobs:
             }
           }
           $env:SOSSEGO_MEDIR = '1'
+          # Onde um jogo parado está: quanto trabalhou e o que cada linha de execução fazia.
+          function Examinar($app, $nome) {
+            $app.Refresh(); $antes = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 2; $app.Refresh()
+            "${nome}: parado; processador $antes s, e 2 s depois $($app.TotalProcessorTime.TotalSeconds) s" | Tee-Object -Append C:\fotos\estado.txt
+            $cdb = "${env:ProgramFiles(x86)}\Windows Kits\10\Debuggers\x64\cdb.exe"
+            if (Test-Path $cdb) { & $cdb -pv -p $app.Id -c '~*k 60; qd' *> "C:\fotos\$nome-pilhas.txt" } else { 'sem cdb nesta máquina' | Tee-Object -Append C:\fotos\estado.txt }
+          }
           # A lista de jogos e depois cada jogo pedido, com algumas teclas.
           $script:falhas = 0
           $pastas = if ($env:JOGOS -eq 'todos') { (Get-ChildItem C:\s\Games -Directory).Name } else { $env:JOGOS.Split(' ') }
           # O nome da pasta nem sempre é o nome interno do jogo.
           $jogos = $pastas | ForEach-Object { (Select-String -Path "C:\s\Games\$_\UI\${_}Module.swift" -Pattern '^\s+id: "([^"]+)"').Matches[0].Groups[1].Value }
+          foreach ($vez in 1..[int]$env:VEZES) {
+            if ([int]$env:VEZES -lt 1) { break }
+            foreach ($jogo in $jogos) {
+              foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) { Remove-Item -Recurse -Force "$pasta\Sossego\Partidas" -ErrorAction SilentlyContinue }
+              $env:SOSSEGO_JOGO = $jogo
+              $registro = "C:\fotos\vez-$jogo-$vez.txt"
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError $registro
+              foreach ($meio in 1..24) { Start-Sleep -Milliseconds 500; if ($app.HasExited -or (Select-String -Quiet -Path $registro -Pattern 'abriu em')) { break } }
+              $abriu = (Select-String -Path $registro -Pattern 'abriu em.*').Matches.Value
+              "$jogo, vez ${vez}: $abriu" | Tee-Object -Append C:\fotos\estado.txt
+              if (-not $abriu) { $script:falhas++; if (-not $app.HasExited) { Examinar $app "$jogo-$vez" } }
+              if (-not $app.HasExited) { Stop-Process $app }
+            }
+          }
           foreach ($jogo in @('icones', '') + $jogos) {
             $nome = if ($jogo) { $jogo } else { 'lista' }
             $env:SOSSEGO_JOGO = $jogo
@@ -189,6 +214,7 @@ jobs:
               [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
               Start-Sleep 4
               Fotografar "$nome-teclas"
+              if (-not (Select-String -Quiet -Path "C:\fotos\$nome-erros.txt" -Pattern 'abriu em')) { Examinar $app $nome }
             }
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
             if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
