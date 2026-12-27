@@ -455,3 +455,45 @@ index 9156a7e..a8dd8e2 100644
          )
      }
  
+diff --git a/Sources/WinUIBackend/Features/Core/CoreWindowing.swift b/Sources/WinUIBackend/Features/Core/CoreWindowing.swift
+index 4a83c06c..74b105b7 100644
+--- a/Sources/WinUIBackend/Features/Core/CoreWindowing.swift
++++ b/Sources/WinUIBackend/Features/Core/CoreWindowing.swift
+@@ -62,6 +62,8 @@ extension WinUIBackend: BackendFeatures.CoreWindowing {
+             case .dark: .dark
+         }
+ 
++        window.hasDarkTitleBar = environment.colorScheme == .dark
++
+         let backgroundColor: SwiftCrossUI.Color = switch environment.colorScheme {
+             case .light: .white
+             case .dark: .black
+diff --git a/Sources/WinUIBackend/Helpers/CustomWindow.swift b/Sources/WinUIBackend/Helpers/CustomWindow.swift
+index db90b0d7..ede5f384 100644
+--- a/Sources/WinUIBackend/Helpers/CustomWindow.swift
++++ b/Sources/WinUIBackend/Helpers/CustomWindow.swift
+@@ -15,6 +15,24 @@ public class CustomWindow: WinUI.Window {
+     var isActive = false
+     var currentAlert: WinUIBackend.Alert?
+ 
++    /// Whether the title bar, which Windows draws, is dark. It starts out light whatever the system theme is.
++    var hasDarkTitleBar = false {
++        didSet {
++            guard hasDarkTitleBar != oldValue, let setAttribute = Self.setWindowAttribute else { return }
++            var value: Int32 = hasDarkTitleBar ? 1 : 0
++            // 20 is DWMWA_USE_IMMERSIVE_DARK_MODE.
++            _ = setAttribute(cachedAppWindow.getHWND(), 20, &value, 4)
++        }
++    }
++
++    private typealias SetWindowAttribute =
++        @convention(c) (HWND?, UInt32, UnsafeRawPointer?, UInt32) -> Int32
++    private static let setWindowAttribute: SetWindowAttribute? = {
++        let library = "dwmapi.dll".withCString(encodedAs: UTF16.self) { LoadLibraryW($0) }
++        guard let library, let function = GetProcAddress(library, "DwmSetWindowAttribute") else { return nil }
++        return unsafeBitCast(function, to: SetWindowAttribute.self)
++    }()
++
+     private(set) var menuBarIsVisible = false
+ 
+     /// The amount of height to subtract off the window height to obtain the
