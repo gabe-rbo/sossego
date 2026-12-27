@@ -597,7 +597,7 @@ private struct NewsList: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .followsNewest(state.news.count)
+        .followsNewest(state.news)
         .frame(width: 330, height: 300)
     }
 }
