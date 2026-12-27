@@ -16,7 +16,7 @@ public enum FairRules: GameRules {
 
     public static func target(night: Int, stage: Stage, difficulty: FairOptions.Difficulty, rule: Auctioneer?) -> Int {
         var value = nightTargets[night - 1] * [10, 14, 22][stage.rawValue] / 10
-        value = value * [7, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
+        value = value * [5, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
         return value
     }
 
