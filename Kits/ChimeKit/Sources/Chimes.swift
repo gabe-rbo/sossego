@@ -7,13 +7,14 @@ public final class Chimes {
         didSet { if !isEnabled { rest() } }
     }
 
-    private struct Key: Hashable {
+    struct Key: Hashable {
         let voice: Voice
         let note: Int
+        let volume: Float
     }
 
     private static let format = AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1)!
-    private let engine = AVAudioEngine()
+    let engine = AVAudioEngine()
     private var players: [AVAudioPlayerNode] = []
     private var turn = 0
     private var buffers: [Key: AVAudioPCMBuffer] = [:]
@@ -22,11 +23,10 @@ public final class Chimes {
     public init() {}
 
     public func play(_ voice: Voice, note: Int, volume: Float = 0.3) {
-        guard isEnabled, wake(), let buffer = buffer(Key(voice: voice, note: note)) else { return }
+        guard isEnabled, wake(), let buffer = buffer(Key(voice: voice, note: note, volume: volume)) else { return }
         turn = (turn + 1) % players.count
         let player = players[turn]
         player.stop()
-        player.volume = volume
         player.scheduleBuffer(buffer, completionHandler: nil)
         player.play()
         // Sem sons por um tempo, o áudio para de gastar energia.
@@ -54,12 +54,14 @@ public final class Chimes {
         return engine.isRunning
     }
 
-    private func buffer(_ key: Key) -> AVAudioPCMBuffer? {
+    /// O volume vai nas amostras. Em `player.volume` ele desliza do valor anterior até o novo, e o começo do som
+    /// saía até dez vezes mais alto que o pedido.
+    func buffer(_ key: Key) -> AVAudioPCMBuffer? {
         if let buffer = buffers[key] { return buffer }
         let samples = key.voice.samples(note: key.note)
         guard let buffer = AVAudioPCMBuffer(pcmFormat: Self.format, frameCapacity: AVAudioFrameCount(samples.count)),
               let channel = buffer.floatChannelData?[0] else { return nil }
-        for index in samples.indices { channel[index] = samples[index] }
+        for index in samples.indices { channel[index] = samples[index] * key.volume }
         buffer.frameLength = AVAudioFrameCount(samples.count)
         buffers[key] = buffer
         return buffer
