@@ -106,7 +106,10 @@ public final class RealtimeSession<R: RealtimeRules> {
     @discardableResult
     public func send(_ input: R.Input) -> Bool {
         guard !isPreparing, isRunning || (isPaused && R.acceptsInputWhilePaused) else { return false }
-        return run?.apply(input) ?? false
+        guard run?.apply(input) == true else { return false }
+        // A partida pode acabar aqui, com o relógio já parado: sem isto, o arquivo antigo dela voltaria.
+        if status.isFinished { save() }
+        return true
     }
 
     /// Chamado a cada quadro da tela.

@@ -171,9 +171,10 @@ private enum Bounce: RealtimeRules {
     static func newGame(options: Int, seed: UInt64) -> State { State(random: SeededGenerator(seed: seed)) }
     static func apply(_ input: Int, to state: inout State) -> Bool {
         guard input > 0 else { return false }
-        state.position += input
+        if input == endsNow { state.ticks = 600 } else { state.position += input }
         return true
     }
+    static let endsNow = 1_000
     static func tick(_ state: inout State) {
         state.ticks += 1
         state.position += state.random.int(below: 5) - 2
@@ -220,6 +221,16 @@ private enum Bounce: RealtimeRules {
         second.advance(by: .seconds(5))
         #expect(second.run!.state.ticks - state!.ticks <= 6)
         while !second.status.isFinished { second.advance(by: .milliseconds(100)) }
+        #expect(store.read("bola") == nil)
+    }
+
+    @Test func aGameEndedByThePlayerIsForgotten() async throws {
+        let session = RealtimeSession<Bounce>(game: "bola", store: store)
+        session.newGame(seed: 5)
+        while session.isPreparing { try await Task.sleep(for: .milliseconds(5)) }
+        session.save()
+        #expect(store.read("bola") != nil)
+        #expect(session.send(Bounce.endsNow) && session.status.isFinished)
         #expect(store.read("bola") == nil)
     }
 }
