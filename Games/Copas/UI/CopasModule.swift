@@ -35,7 +35,7 @@ private struct CopasScreen: View {
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
             game: CopasModule.info.id, store: store,
-            computer: .players(pause: .milliseconds(650)) { state, _ in
+            computer: .players(pause: .milliseconds(800)) { state, _ in
                 let player = CopasComputer(level: state.options.level)
                 return Dictionary(uniqueKeysWithValues: (1..<4).map { (Seat($0), player as any ComputerPlayer<CopasRules>) })
             }))

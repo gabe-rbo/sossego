@@ -40,7 +40,7 @@ struct CopasTableView: View {
                     .clipShape(Rectangle().inset(by: -20))
                 CopasOverlays(
                     state: state, layout: layout,
-                    blocked: isMyTurn ? Set(state.hands[0]).subtracting(legal) : [],
+                    lifted: chosen, blocked: isMyTurn ? Set(state.hands[0]).subtracting(legal) : [],
                     cursor: isCursorVisible && isFocused && (isMyTurn || isPassing) && !state.hands[0].isEmpty
                         ? min(cursor, state.hands[0].count - 1) : nil)
                 status.placed(in: layout.status)

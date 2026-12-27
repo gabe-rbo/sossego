@@ -8,6 +8,8 @@ import SwiftUI
 struct CopasOverlays: View {
     let state: CopasRules.State
     let layout: CopasLayout
+    /// Cartas escolhidas para passar, que a mesa mostra um pouco mais altas.
+    let lifted: Set<Card>
     /// Cartas da mão que não podem sair agora.
     let blocked: Set<Card>
     let cursor: Int?
@@ -48,7 +50,8 @@ struct CopasOverlays: View {
             if state.phase != .play { scoreSheet.placed(in: layout.scoreSheet, alignment: state.phase == .over ? .bottom : .center) }
             if let cursor {
                 shape.strokeBorder(Self.cursorColor, style: StrokeStyle(lineWidth: 3, dash: [5, 3]))
-                    .placed(in: layout.hand[cursor])
+                    .placed(in: layout.hand[cursor].offsetBy(
+                        dx: 0, dy: lifted.contains(state.hands[0][cursor]) ? -layout.metrics.height * 0.08 : 0))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
