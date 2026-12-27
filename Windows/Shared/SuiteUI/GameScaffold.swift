@@ -64,7 +64,9 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
         ) {
             // Em sala, quem manda dar outra partida é quem a abriu.
             VStack(spacing: 0) {
-                RoomStrip(isWaitingToGoOn: session.isWaitingToGoOn)
+                if RoomStrip.isShown(isWaitingToGoOn: session.isWaitingToGoOn) {
+                    RoomStrip(isWaitingToGoOn: session.isWaitingToGoOn).padding(.bottom, 12)
+                }
                 if let state = session.state { board(state) }
             }
         }
