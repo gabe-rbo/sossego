@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Pérolas (Pearl, Masyu): um único laço, de casa em casa, passa por todas as pérolas.
+/// Pérolas (Pearl): um único laço, de casa em casa, passa por todas as pérolas.
 /// Na branca ele segue reto e vira logo antes ou logo depois; na preta ele vira e segue reto nos dois lados.
 public enum PearlRules: GameRules {
     public typealias Options = PearlOptions

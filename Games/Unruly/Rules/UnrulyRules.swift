@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Binário (Unruly, Takuzu): preencha com 0 e 1, metade de cada em toda fileira, sem três iguais seguidos.
+/// Binário (Unruly): preencha com 0 e 1, metade de cada em toda fileira, sem três iguais seguidos.
 public enum UnrulyRules: GameRules {
     public typealias Options = UnrulyOptions
     public typealias State = UnrulyState

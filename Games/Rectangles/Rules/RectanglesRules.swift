@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Retângulos (Rectangles, Shikaku): divida o tabuleiro em retângulos, cada um com um só número, que é a área dele.
+/// Retângulos (Rectangles): divida o tabuleiro em retângulos, cada um com um só número, que é a área dele.
 public enum RectanglesRules: GameRules {
     public typealias Options = RectanglesOptions
     public typealias State = RectanglesState
