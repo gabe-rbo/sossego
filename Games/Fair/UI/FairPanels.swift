@@ -107,10 +107,18 @@ struct FairCounter: View {
 struct FairShop: View {
     let state: FairState
     let session: GameSession<FairRules>
+    var isNarrow = false
 
     var body: some View {
+        VStack(spacing: 8) {
+            list
+            buttons
+        }
+    }
+
+    private var list: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            VStack(spacing: isNarrow ? 8 : 14) {
                 if let reward = state.lastReward {
                     Text("Rodada vencida: +R$ \(reward.total)").font(.title3.weight(.semibold))
                     Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
@@ -119,24 +127,28 @@ struct FairShop: View {
                         .foregroundStyle(.secondary)
                 }
                 Text("Barraca").font(.headline)
-                HStack(alignment: .top, spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(maximum: 160), spacing: 10, alignment: .top),
+                                         count: isNarrow ? 2 : 4), spacing: 10) {
                     ForEach(state.offers.indices, id: \.self) { offer(state.offers[$0], at: $0) }
-                }
-                GlassEffectContainer {
-                    HStack(spacing: 12) {
-                        Button("Renovar por R$ \(state.rerollPrice)", systemImage: "arrow.clockwise") {
-                            session.play(.reroll)
-                        }
-                        .buttonStyle(.glass)
-                        .disabled(state.money < state.rerollPrice)
-                        Button("Próxima rodada", systemImage: "arrow.right") { session.play(.leaveShop) }
-                            .buttonStyle(.glassProminent)
-                    }
-                    .controlSize(.large)
                 }
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
+        }
+    }
+
+    private var buttons: some View {
+        GlassEffectContainer {
+            HStack(spacing: 12) {
+                Button("Renovar por R$ \(state.rerollPrice)", systemImage: "arrow.clockwise") {
+                    session.play(.reroll)
+                }
+                .buttonStyle(.glass)
+                .disabled(state.money < state.rerollPrice)
+                Button("Próxima rodada", systemImage: "arrow.right") { session.play(.leaveShop) }
+                    .buttonStyle(.glassProminent)
+            }
+            .controlSize(.large)
         }
     }
 
@@ -151,7 +163,7 @@ struct FairShop: View {
                 .help(isFull ? "Venda uma prenda para abrir vaga" : "Comprar")
         }
         .padding(10)
-        .frame(maxWidth: 160, minHeight: 190)
+        .frame(maxWidth: 160, minHeight: isNarrow ? 140 : 190)
         .background(Theme.cell, in: .rect(cornerRadius: 14))
         .opacity(offer.isSold ? 0.5 : 1)
     }

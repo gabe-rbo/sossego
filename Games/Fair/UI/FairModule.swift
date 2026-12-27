@@ -24,7 +24,8 @@ public enum FairModule: GameModule {
         ],
         controls: [
             "**Clique** nas cartas para montar a fila e use **Jogar mão** ou **Descartar**.",
-            "No teclado, **1** a **9** escolhem, **Return** joga, **D** descarta e **S** muda a ordem da mão.",
+            "No teclado, **1** a **9**, **0**, **-** e **=** escolhem as cartas, da primeira à décima segunda.",
+            "**Return** joga, **D** descarta e **S** muda a ordem da mão.",
             "Na barraca, **R** renova e **Return** segue. Clique numa prenda sua para mover ou vender.",
         ])
 

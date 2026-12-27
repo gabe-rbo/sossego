@@ -14,7 +14,7 @@ public enum Trinket: String, CaseIterable, Codable, Sendable {
     // O dinheiro.
     case countedCoins, kitty, bigSpender, tip, haggle, houseGift
     // As que crescem.
-    case bonfire, bingoCard, houseRecord, rocket, vow, album
+    case embers, bingoCard, houseRecord, maypole, vow, album
     // As que mudam as regras.
     case carousel, almostEqual, wildSeven, halfColour, accordion, cleanSwap, extraToken, sackRace
     // O lugar da própria prenda.
@@ -35,10 +35,10 @@ public enum Trinket: String, CaseIterable, Codable, Sendable {
             .common
         case .neighbours, .twins, .filling, .vanguard, .candyApple, .twentyOne, .roundSum, .primeNumber, .shortHop,
              .squareDance, .twoStep, .huddle, .savedPlate, .upTheSleeve, .backRow, .crescendo, .kitty, .houseGift,
-             .bonfire, .bingoCard, .houseRecord, .album, .carousel, .wildSeven, .halfColour, .cleanSwap, .extraToken,
+             .embers, .bingoCard, .houseRecord, .album, .carousel, .wildSeven, .halfColour, .cleanSwap, .extraToken,
              .sackRace, .gate:
             .uncommon
-        case .cornQueen, .comeback, .rocket, .vow, .almostEqual, .accordion, .middleStall:
+        case .cornQueen, .comeback, .maypole, .vow, .almostEqual, .accordion, .middleStall:
             .rare
         }
     }
@@ -96,10 +96,10 @@ public enum Trinket: String, CaseIterable, Codable, Sendable {
         case .tip: "Gorjeta"
         case .haggle: "Pechincha"
         case .houseGift: "Brinde da casa"
-        case .bonfire: "Fogueira"
+        case .embers: "Brasa"
         case .bingoCard: "Cartela de bingo"
         case .houseRecord: "Recorde da casa"
-        case .rocket: "Rojão"
+        case .maypole: "Mastro"
         case .vow: "Promessa"
         case .album: "Álbum de figurinhas"
         case .carousel: "Carrossel"
@@ -159,17 +159,17 @@ public enum Trinket: String, CaseIterable, Codable, Sendable {
         case .crescendo: "Tipo de mão melhor que o da mão anterior da rodada: ×2."
         case .repertoire: "+5 de mult por tipo de mão diferente na rodada, contando este."
         case .halfway: "Com metade da meta já feita: +15 de mult."
-        case .comeback: "Depois de pelo menos uma mão, com menos de um quarto da meta feito: ×3."
+        case .comeback: "Depois de pelo menos uma mão, com menos de um quarto da meta feito: ×2,5."
         case .countedCoins: "Com dinheiro em número par (zero vale): +9 de mult."
         case .kitty: "Com menos de R$ 5: ×2."
         case .bigSpender: "O bônus de sobra conta a cada 20% da meta, até R$ 8."
         case .tip: "Fila de três ou mais, sempre subindo: rende R$ 1."
         case .haggle: "Renovar a barraca começa na metade do preço."
         case .houseGift: "A cada noite nova, o tipo de mão que você mais jogou sobe um nível."
-        case .bonfire: "Ganha +2 de mult a cada fila de três ou mais sempre subindo, já contando esta."
+        case .embers: "Ganha +2 de mult a cada fila de três ou mais sempre subindo, já contando esta."
         case .bingoCard: "Marca cada número já jogado: +5 pontos por número marcado, dos treze."
         case .houseRecord: "Ganha +3 de mult cada vez que uma mão sua é a maior da partida, da próxima em diante."
-        case .rocket: "Ganha ×0,4 por leilão vencido com ela."
+        case .maypole: "Ganha ×0,3 a cada rodada vencida logo na primeira mão."
         case .vow: "+6 de mult por rodada vencida sem descartar. Um descarte zera."
         case .album: "+4 de mult por enfeite diferente no baralho."
         case .carousel: "Sequências dão a volta: rei, ás e 2 se seguem."

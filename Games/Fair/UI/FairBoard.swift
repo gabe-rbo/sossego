@@ -22,6 +22,8 @@ struct FairBoard: View {
     @State private var openTrinket: Int?
     @State private var isShowingHands = false
     @State private var isShowingDeck = false
+    /// A janela menor com a barra lateral aberta deixa uns 500 pontos para a mesa.
+    @State private var isNarrow = false
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -40,7 +42,7 @@ struct FairBoard: View {
     private var isRoundShown: Bool { !state.isShopping || counting != nil }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: isNarrow ? 10 : 16) {
             scorePanel
             VStack(spacing: 12) {
                 trinketRow
@@ -49,11 +51,12 @@ struct FairBoard: View {
                 } else if isRoundShown {
                     round
                 } else {
-                    FairShop(state: state, session: session)
+                    FairShop(state: state, session: session, isNarrow: isNarrow)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < 640 } action: { isNarrow = $0 }
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
@@ -75,13 +78,14 @@ struct FairBoard: View {
             Text("Noite \(state.night) de \(FairState.nights)").font(.headline)
             Text("\(state.stage.name) · meta \(state.target.formatted())").font(.subheadline)
             Text(shownScore.formatted())
-                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .font(.system(size: isNarrow ? 26 : 34, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .accessibilityLabel("Pontos da rodada: \(shownScore)")
             ProgressView(value: Double(min(shownScore, state.target)), total: Double(max(1, state.target)))
             if !isRoundShown {
-                Text("A seguir: \(nextRound.stage.name) · meta \(nextRound.target.formatted())")
+                let next = FairRules.nextRound(after: state)
+                Text("A seguir: \(next.stage.name) · meta \(next.target.formatted())")
                     .font(.subheadline.weight(.semibold))
             }
             LabeledContent("Mãos", value: "\(state.handsLeft)")
@@ -102,20 +106,12 @@ struct FairBoard: View {
                 .popover(isPresented: $isShowingDeck) { FairDeckList(state: state) }
         }
         .buttonStyle(.glass)
-        .frame(width: 180)
+        .frame(width: isNarrow ? 128 : 180)
     }
 
     private var shownScore: Int {
         guard counting != nil, let tally = state.lastTally else { return state.score }
         return state.score - tally.total
-    }
-
-    private var nextRound: (stage: Stage, target: Int) {
-        let next = Stage(rawValue: state.stage.rawValue + 1)
-        let stage = next ?? .popcorn
-        let night = min(FairState.nights, next == nil ? state.night + 1 : state.night)
-        let rule = stage == .auction ? state.auctioneer : nil
-        return (stage, FairRules.target(night: night, stage: stage, difficulty: state.difficulty, rule: rule))
     }
 
     // MARK: Prendas
@@ -124,12 +120,12 @@ struct FairBoard: View {
         let lit: Int? =
             if let counting, counting > 0, let tally = state.lastTally, counting <= tally.steps.count,
                case .trinket(let slot) = tally.steps[counting - 1].source { slot } else { nil }
-        return HStack(spacing: 8) {
+        return HStack(spacing: isNarrow ? 4 : 8) {
             ForEach(0..<FairState.trinketSlots, id: \.self) { slot in
                 if state.trinkets.indices.contains(slot) {
                     let owned = state.trinkets[slot]
                     Button { openTrinket = slot } label: {
-                        TrinketTile(kind: owned.kind, counter: owned.counter, isActive: lit == slot)
+                        TrinketTile(kind: owned.kind, counter: owned.counter, isActive: lit == slot, isNarrow: isNarrow)
                     }
                     .buttonStyle(.plain)
                     .help("\(owned.kind.name): \(owned.kind.text)")
@@ -183,11 +179,13 @@ struct FairBoard: View {
     private var round: some View {
         GeometryReader { proxy in
             let cards = hand
-            let width = max(38, min(96, (proxy.size.width - 40) / CGFloat(max(8, cards.count)) - 6))
+            let count = CGFloat(max(9, cards.count))
+            let width = max(38, min(96, (proxy.size.width - 40) / count - 6))
+            let spacing = min(6, (proxy.size.width - CGFloat(cards.count) * width) / CGFloat(max(1, cards.count - 1)))
             VStack(spacing: 10) {
                 FairCounter(state: state, selection: selected, counting: counting, width: width * 0.78)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                HStack(alignment: .bottom, spacing: 6) {
+                HStack(alignment: .bottom, spacing: spacing) {
                     ForEach(cards, id: \.card) { card in
                         let place = selected.firstIndex(of: card.card)
                         Button { toggle(card.card) } label: {
@@ -219,22 +217,32 @@ struct FairBoard: View {
     }
 
     private var actions: some View {
+        // Sem largura para os nomes, ficam só os símbolos.
+        ViewThatFits(in: .horizontal) {
+            actionRow.labelStyle(.titleAndIcon)
+            actionRow.labelStyle(.iconOnly)
+        }
+    }
+
+    private var actionRow: some View {
         GlassEffectContainer {
-            HStack(spacing: 12) {
+            HStack(spacing: isNarrow ? 8 : 12) {
                 Button("Jogar mão", systemImage: "play.fill") { play() }
                     .buttonStyle(.glassProminent)
                     .disabled(counting != nil || !FairRules.canPlay(selected, in: state))
+                    .help("Jogar mão (Return)")
                 Button("Descartar", systemImage: "trash") { discard() }
                     .buttonStyle(.glass)
                     .disabled(counting != nil || selected.isEmpty || state.discardsLeft == 0 || state.isShopping)
+                    .help("Descartar (D)")
                 Picker("Ordem", selection: $order) {
                     Text("Valor").tag(Order.rank)
                     Text("Naipe").tag(Order.suit)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .fixedSize()
             }
+            .fixedSize()
             .controlSize(.large)
         }
     }
@@ -303,8 +311,9 @@ struct FairBoard: View {
         }
         if press.key == .return {
             play()
-        } else if let number = Int(press.characters), hand.indices.contains(number == 0 ? 9 : number - 1) {
-            toggle(hand[number == 0 ? 9 : number - 1].card)
+        } else if let place = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="].firstIndex(of: press.characters),
+                  hand.indices.contains(place) {
+            toggle(hand[place].card)
         } else {
             switch press.characters.lowercased() {
             case "d": discard()

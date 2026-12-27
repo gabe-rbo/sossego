@@ -55,10 +55,10 @@ extension Trinket {
         case .tip: "hand.thumbsup.fill"
         case .haggle: "tag.fill"
         case .houseGift: "gift.fill"
-        case .bonfire: "flame.fill"
+        case .embers: "flame.fill"
         case .bingoCard: "circle.grid.3x3.fill"
         case .houseRecord: "trophy.fill"
-        case .rocket: "fireworks"
+        case .maypole: "arrow.up.to.line"
         case .vow: "hands.and.sparkles.fill"
         case .album: "book.fill"
         case .carousel: "arrow.triangle.2.circlepath"
@@ -86,10 +86,10 @@ extension Trinket {
     /// O que ela já juntou, para as que crescem.
     func grown(_ counter: Int) -> String? {
         switch self {
-        case .bonfire: "+\(2 * counter) de mult"
+        case .embers: "+\(2 * counter) de mult"
         case .bingoCard: "+\(5 * counter.nonzeroBitCount) pontos"
         case .houseRecord: "+\(3 * counter) de mult"
-        case .rocket: "×\((1 + 0.4 * Double(counter)).formatted())"
+        case .maypole: "×\((1 + 0.3 * Double(counter)).formatted())"
         case .vow: "+\(6 * counter) de mult"
         default: nil
         }
@@ -140,6 +140,7 @@ struct TrinketTile: View {
     let kind: Trinket
     var counter = 0
     var isActive = false
+    var isNarrow = false
 
     var body: some View {
         VStack(spacing: 4) {
@@ -148,16 +149,19 @@ struct TrinketTile: View {
                 .foregroundStyle(kind.tint)
                 .frame(height: 26)
             Text(kind.name)
-                .font(.caption.weight(.medium))
+                .font((isNarrow ? Font.caption2 : .caption).weight(.medium))
                 .multilineTextAlignment(.center)
-                .lineLimit(2, reservesSpace: true)
-                .minimumScaleFactor(0.8)
+                .lineLimit(isNarrow ? 3 : 2, reservesSpace: true)
+                .minimumScaleFactor(0.75)
             Text(counter > 0 ? kind.grown(counter) ?? " " : " ")
                 .font(.caption2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: 100)
-        .padding(6)
+        .frame(maxWidth: isNarrow ? .infinity : 100)
+        .padding(isNarrow ? 2 : 6)
+        .padding(.vertical, isNarrow ? 4 : 0)
         .background(isActive ? Theme.glow : Theme.cell, in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(kind.tint.opacity(0.5), lineWidth: 1.5) }
     }

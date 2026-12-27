@@ -265,14 +265,14 @@ public enum FairScoring {
             case .crescendo where state.lastKind.map({ kind > $0 }) == true: add(source, .times(2))
             case .repertoire: add(source, .mult(Double(5 * Set(state.kindsThisRound + [kind]).count)))
             case .halfway where state.score * 2 >= state.target: add(source, .mult(15))
-            case .comeback where !state.kindsThisRound.isEmpty && state.score * 4 < state.target: add(source, .times(3))
+            case .comeback where !state.kindsThisRound.isEmpty && state.score * 4 < state.target: add(source, .times(2.5))
             case .countedCoins where state.money % 2 == 0: add(source, .mult(9))
             case .kitty where state.money < 5: add(source, .times(2))
             case .tip where isRising(line): add(source, .money(1))
-            case .bonfire where owned.counter > 0: add(source, .mult(Double(2 * owned.counter)))
+            case .embers where owned.counter > 0: add(source, .mult(Double(2 * owned.counter)))
             case .bingoCard where owned.counter != 0: add(source, .points(5 * owned.counter.nonzeroBitCount))
             case .houseRecord where owned.counter > 0: add(source, .mult(Double(3 * owned.counter)))
-            case .rocket where owned.counter > 0: add(source, .times(1 + 0.4 * Double(owned.counter)))
+            case .maypole where owned.counter > 0: add(source, .times(1 + 0.3 * Double(owned.counter)))
             case .vow where owned.counter > 0: add(source, .mult(Double(6 * owned.counter)))
             case .album:
                 let kinds = Set(state.deck.compactMap(\.enhancement)).count

@@ -204,7 +204,7 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         #expect(try total("Kc Ke", [.crescendo], change: { $0.lastKind = .trips }) == 76)
         #expect(try total("7c 7e 7o", [.repertoire], change: { $0.kindsThisRound = [.pair, .pair] }) == 51 * 13)
         #expect(try total("Kc Ke", [.halfway], change: { $0.score = $0.target / 2 }) == 38 * 17)
-        #expect(try total("Kc Ke", [.comeback], change: { $0.kindsThisRound = [.pair] }) == 228)
+        #expect(try total("Kc Ke", [.comeback], change: { $0.kindsThisRound = [.pair] }) == 190)
         #expect(try total("Kc Ke", [.comeback]) == 76, "na primeira mão não há virada")
         #expect(try total("Kc Ke", [.countedCoins]) == 38 * 11)
         #expect(try total("Kc Ke", [.countedCoins], change: { $0.money = 7 }) == 76)
@@ -269,10 +269,10 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
     }
 
     @Test func growingTrinketsGrow() throws {
-        var state = try table("9c 10e Jo Kc Ke 2o", [.bonfire, .bingoCard, .houseRecord, .vow])
+        var state = try table("9c 10e Jo Kc Ke 2o", [.embers, .bingoCard, .houseRecord, .vow])
         state.target = 100_000
         state = try #require(Rules.applying(.play(cards("9c 10e Jo")), to: state))
-        #expect(state.trinkets[0].counter == 1, "a fogueira conta a fila que a acende")
+        #expect(state.trinkets[0].counter == 1, "a brasa conta a fila que a acende")
         #expect(state.lastTally?.steps.contains { $0.effect == .mult(2) } == true)
         #expect(state.trinkets[1].counter.nonzeroBitCount == 3)
         #expect(state.trinkets[2].counter == 1)
@@ -288,7 +288,7 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         state = try #require(Rules.applying(.discard([state.hand[0]]), to: state))
         #expect(state.trinkets[3].counter == 0)
 
-        #expect(try total("Kc Ke", change: { $0.trinkets = [OwnedTrinket(.rocket, counter: 2)] }) == 136)
+        #expect(try total("Kc Ke", change: { $0.trinkets = [OwnedTrinket(.maypole, counter: 2)] }) == 121, "76 × 1,6")
         #expect(try total("Kc Ke", [.album], enhance: ["2c": .coin, "3c": .stamp, "4c": .coin]) == 38 * 10)
     }
 
@@ -374,7 +374,7 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         #expect(state.rerollPrice == 3 && !state.offers[0].isSold)
         state = try #require(Rules.applying(.leaveShop, to: state))
         #expect(state.stage == .punch && state.hand.count == 9 && state.score == 0 && !state.isShopping)
-        #expect(state.target == Rules.target(night: 1, stage: .punch, difficulty: .normal, rule: nil))
+        #expect(state.target == Rules.target(night: 1, stage: .punch, difficulty: .normal))
     }
 
     @Test func editingTheDeck() throws {
@@ -390,6 +390,53 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         state = try #require(Rules.applying(.buy(1), to: state))
         state = try #require(Rules.applying(.pick(card("Ac")), to: state))
         #expect(state.card(card("Ac"))?.enhancement == .mirror && state.money == 13)
+    }
+
+    @Test func theMaypoleGrowsOnlyWhenTheFirstHandWins() throws {
+        var state = try table("Kc Ke 3p 4p", [.maypole])
+        state.target = 1
+        let won = try #require(Rules.applying(.play(cards("Kc Ke")), to: state))
+        #expect(won.trinkets[0].counter == 1)
+        state.kindsThisRound = [.highCard]
+        let late = try #require(Rules.applying(.play(cards("Kc Ke")), to: state))
+        #expect(late.trinkets[0].counter == 0)
+    }
+
+    @Test func aCleanSwapCostsNoDiscard() throws {
+        var state = try table("2c 3o 4c 5o 6c 7p", [.cleanSwap])
+        state = try #require(Rules.applying(.discard(cards("2c 3o 4c 5o 6c")), to: state))
+        #expect(state.discardsLeft == 3 && state.hasDiscarded)
+
+        for mixed in ["2c 3o 4c 5o 7p", "2c 3o 4c 5o"] {
+            let start = try table("2c 3o 4c 5o 6c 7p", [.cleanSwap])
+            #expect(Rules.applying(.discard(cards(mixed)), to: start)?.discardsLeft == 2)
+        }
+    }
+
+    @Test func theHouseGiftRaisesTheMostPlayedHandEachNight() throws {
+        var state = try table("2c 3e", [.houseGift])
+        state.isShopping = true
+        state.stage = .auction
+        state.plays[HandKind.pair.rawValue] = 3
+        state.plays[HandKind.trips.rawValue] = 1
+        let next = try #require(Rules.applying(.leaveShop, to: state))
+        #expect(next.night == 2 && next.levels[HandKind.pair.rawValue] == 2)
+        #expect(next.levels[HandKind.trips.rawValue] == 1)
+
+        state.stage = .popcorn
+        let sameNight = try #require(Rules.applying(.leaveShop, to: state))
+        #expect(sameNight.levels[HandKind.pair.rawValue] == 1)
+    }
+
+    @Test func theExtraTokenRaisesTheTargetShownAndDealt() throws {
+        var state = try table("2c 3e", [.extraToken])
+        state.isShopping = true
+        let plain = Rules.target(night: 1, stage: .punch, difficulty: .normal)
+        #expect(Rules.nextRound(after: state).target == plain * 11 / 10)
+        let next = try #require(Rules.applying(.leaveShop, to: state))
+        #expect(next.target == plain * 11 / 10 && next.handsLeft == 4)
+        state.trinkets = []
+        #expect(Rules.nextRound(after: state).target == plain)
     }
 
     @Test func theLastHandShortOfTheTargetLoses() throws {

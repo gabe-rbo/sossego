@@ -14,10 +14,24 @@ public enum FairRules: GameRules {
     static let nightTargets = [250, 700, 1_800, 4_500, 10_000, 22_000, 45_000]
     static let startingMoney = 6
 
-    public static func target(night: Int, stage: Stage, difficulty: FairOptions.Difficulty, rule: Auctioneer?) -> Int {
+    /// A meta de uma rodada, sem contar prendas.
+    public static func target(night: Int, stage: Stage, difficulty: FairOptions.Difficulty) -> Int {
         var value = nightTargets[night - 1] * [10, 14, 22][stage.rawValue] / 10
         value = value * [5, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
         return value
+    }
+
+    /// A rodada que começa quando a barraca fechar, com a meta já mudada pelas prendas que o jogador tem.
+    public static func nextRound(after state: FairState) -> (stage: Stage, target: Int) {
+        let next = Stage(rawValue: state.stage.rawValue + 1)
+        let stage = next ?? .popcorn
+        let night = min(FairState.nights, next == nil ? state.night + 1 : state.night)
+        return (stage, goal(night: night, stage: stage, state: state))
+    }
+
+    private static func goal(night: Int, stage: Stage, state: FairState) -> Int {
+        let value = target(night: night, stage: stage, difficulty: state.difficulty)
+        return state.has(.extraToken) ? value * 11 / 10 : value
     }
 
     public static func newGame(options: FairOptions, seed: UInt64) throws -> FairState {
@@ -124,7 +138,7 @@ public enum FairRules: GameRules {
         // O que cresce com a fila cresce antes de contar.
         for number in state.trinkets.indices {
             switch state.trinkets[number].kind {
-            case .bonfire where FairScoring.isRising(line): state.trinkets[number].counter += 1
+            case .embers where FairScoring.isRising(line): state.trinkets[number].counter += 1
             case .bingoCard:
                 for card in line { state.trinkets[number].counter |= 1 << (card.card.rank!.rawValue - 1) }
             default: break
@@ -174,8 +188,7 @@ public enum FairRules: GameRules {
         state.lastKind = nil
         state.hasDiscarded = false
         state.lastTally = nil
-        state.target = target(night: state.night, stage: state.stage, difficulty: state.difficulty, rule: state.rule)
-        if state.has(.extraToken) { state.target = state.target * 11 / 10 }
+        state.target = goal(night: state.night, stage: state.stage, state: state)
         state.handsLeft = state.handsPerRound
         state.discardsLeft = state.discardsPerRound
         state.pile = state.random.shuffled(state.deck.map(\.card))
@@ -192,7 +205,8 @@ public enum FairRules: GameRules {
         state.lastReward = reward
         for number in state.trinkets.indices {
             switch state.trinkets[number].kind {
-            case .rocket where state.stage == .auction: state.trinkets[number].counter += 1
+            // Vencida logo na primeira mão.
+            case .maypole where state.kindsThisRound.count == 1: state.trinkets[number].counter += 1
             case .vow where !state.hasDiscarded: state.trinkets[number].counter += 1
             default: break
             }
