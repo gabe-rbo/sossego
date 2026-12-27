@@ -45,6 +45,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Contas cercadas (Keen) | Lógica |
 | Desigualdades (Unequal) | Lógica |
 | Monstros e espelhos (Undead) | Lógica |
+| Desembaraçar (Untangle) | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
