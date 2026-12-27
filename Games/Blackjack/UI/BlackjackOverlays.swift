@@ -144,7 +144,7 @@ struct BlackjackOverlays: View {
         .overlay {
             if isTurn { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.selection, lineWidth: 2) }
         }
-        .placed(in: layout.badges[seat], alignment: seat == 0 ? .leading : .center)
+        .placed(in: layout.badges[seat], alignment: seat == 0 ? .trailing : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.name(seat)): \(isAlive ? chips(player.chips) : "sem fichas")"
             + (stake > 0 ? ", aposta \(tally(stake))" : "")
@@ -154,11 +154,6 @@ struct BlackjackOverlays: View {
 
 extension BlackjackLayout.Spot {
     var key: [Int] { [seat, index] }
-}
-
-extension Color {
-    /// Texto secundário direto no pano, que é mais escuro que uma casa: `faintInk` não teria contraste ali.
-    static let onFelt = Color(light: 0x465058, dark: 0xB4BCC4)
 }
 
 extension View {

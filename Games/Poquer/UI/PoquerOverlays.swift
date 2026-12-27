@@ -135,18 +135,13 @@ struct PoquerOverlays: View {
         .overlay {
             if isTurn { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.selection, lineWidth: 2) }
         }
-        .placed(in: layout.badges[seat], alignment: seat == 0 ? .leading : .center)
+        .placed(in: layout.badges[seat], alignment: seat == 0 ? .trailing : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.name(seat)): \(isIn || player.chips > 0 ? chips(player.chips) : "fora da partida")"
             + (state.button == seat && isIn ? ", com o botão" : "")
             + (player.bet > 0 && !state.isOver ? ", \(tally(player.bet)) à frente" : "")
             + (tag(seat).map { ", " + $0 } ?? ""))
     }
-}
-
-extension Color {
-    /// Texto secundário direto no pano, que é mais escuro que uma casa: `faintInk` não teria contraste ali.
-    static let onFelt = Color(light: 0x465058, dark: 0xB4BCC4)
 }
 
 extension View {

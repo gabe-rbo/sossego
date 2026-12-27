@@ -152,7 +152,7 @@ struct MauMauTableView: View {
     private var news: some View {
         Text(state.phase == .play ? state.news ?? "" : "")
             .font(.system(size: 12))
-            .foregroundStyle(Color.onFelt)
+            .foregroundStyle(Theme.quietInk)
             .lineLimit(1)
             .minimumScaleFactor(0.92)
     }
@@ -160,7 +160,7 @@ struct MauMauTableView: View {
     private var status: some View {
         Text(hint)
             .font(.system(size: 13, weight: isMine || state.phase == .over ? .semibold : .regular))
-            .foregroundStyle(isMine || state.phase == .over ? Theme.ink : Color.onFelt)
+            .foregroundStyle(isMine || state.phase == .over ? Theme.ink : Theme.quietInk)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
     }

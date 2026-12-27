@@ -35,7 +35,7 @@ struct PoquerLayout {
         let handY = status.minY - Self.tagSpace - 4 - height
 
         hands = [CGRect(x: size.width / 2 - width * 1.04, y: handY, width: width * 2.08, height: height)]
-        badges = [CGRect(x: 0, y: handY + (height - Self.badgeHeight) / 2, width: max(90, hands[0].minX - 8), height: Self.badgeHeight)]
+        badges = [CGRect(x: 0, y: handY + (height - Self.badgeHeight) / 2, width: max(90, hands[0].minX - 12), height: Self.badgeHeight)]
         for seat in 1..<state.seatCount {
             let middle = column * (CGFloat(seat) - 0.5)
             hands.append(CGRect(x: middle - width * 0.79, y: 0, width: width * 1.58, height: height))

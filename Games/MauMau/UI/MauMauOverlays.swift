@@ -52,7 +52,7 @@ struct MauMauOverlays: View {
         Text("\(state.stock.count) no monte")
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(Color.onFelt)
+            .foregroundStyle(Theme.quietInk)
             .fixedSize()
             .placed(in: CGRect(x: stock.minX, y: stock.maxY + 2, width: stock.width, height: 16))
         if state.pending > 0 {
@@ -79,7 +79,7 @@ struct MauMauOverlays: View {
         if state.aliveCount > 2 {
             Image(systemName: state.direction > 0 ? "arrow.clockwise" : "arrow.counterclockwise")
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Color.onFelt)
+                .foregroundStyle(Theme.quietInk)
                 .placed(in: CGRect(x: stock.minX - 44, y: stock.minY, width: 32, height: stock.height))
         }
     }
@@ -134,11 +134,6 @@ private struct CompactLabel: LabelStyle {
             configuration.title
         }
     }
-}
-
-extension Color {
-    /// Texto secundário direto no pano, que é mais escuro que uma casa: `faintInk` não teria contraste ali.
-    static let onFelt = Color(light: 0x465058, dark: 0xB4BCC4)
 }
 
 extension View {
