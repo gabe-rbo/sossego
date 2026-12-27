@@ -73,7 +73,7 @@ struct HexCanvas: View, Animatable {
 
     private func drawCoordinates(_ context: inout GraphicsContext) {
         let radius = geometry.radius
-        let font = Font.system(size: max(9, radius * 0.55), weight: .semibold, design: .rounded)
+        let font = Font.system(size: max(10, radius * 0.55), weight: .semibold, design: .rounded)
         func draw(_ value: Substring, at position: CGPoint) {
             context.draw(Text(value).font(font).foregroundStyle(Theme.faintInk), at: position)
         }
