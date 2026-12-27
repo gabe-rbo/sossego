@@ -38,7 +38,7 @@ public enum AzulejariaModule: GameModule {
 private struct AzulejariaScreen: View {
     @State private var session: RealtimeSession<AzulejariaRules>
     @State private var chimes = Chimes()
-    @AppStorage("azulejaria-som") private var hasSound = false
+    @State private var music = MusicPlayer(.line)
 
     init(store: SaveStore) {
         _session = State(initialValue: RealtimeSession(game: AzulejariaModule.info.id, store: store))
@@ -61,14 +61,7 @@ private struct AzulejariaScreen: View {
                     .help("Todas as ferramentas desde o começo, com encomendas sorteadas")
                 Text("Começar outra apaga a fábrica atual.").font(.callout).foregroundStyle(.secondary)
             })
-        .toolbar {
-            ToolbarItem {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
-            }
-        }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
+        .sounds(chimes, music: music, in: session)
     }
 }
 

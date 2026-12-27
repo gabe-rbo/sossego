@@ -1,4 +1,5 @@
 import AzulejariaRules
+import PlanKit
 import SuiteUI
 import SwiftUI
 
@@ -95,82 +96,7 @@ enum Words {
     }
 }
 
-/// A janela sobre a planta: qual casa está no canto e o tamanho de uma casa em pontos.
-struct Camera: Equatable {
-    var x = 0.0, y = 0.0
-    var cell: CGFloat = 34
-
-    static let largest: CGFloat = 72
-
-    func rect(_ cell: Int) -> CGRect {
-        let (column, row) = Plan.position(cell)
-        return CGRect(x: (Double(column) - x) * self.cell, y: (Double(row) - y) * self.cell, width: self.cell, height: self.cell)
-    }
-
-    func center(_ cell: Int) -> CGPoint {
-        let rect = rect(cell)
-        return CGPoint(x: rect.midX, y: rect.midY)
-    }
-
-    /// A casa sob um ponto, ou `nil` fora da planta.
-    func cell(at point: CGPoint) -> Int? {
-        Plan.cell(Int((point.x / cell + x).rounded(.down)), Int((point.y / cell + y).rounded(.down)))
-    }
-
-    /// Casas que aparecem, com uma de folga.
-    func columns(_ size: CGSize) -> Range<Int> { Self.span(x, size.width / cell, Plan.width) }
-    func rows(_ size: CGSize) -> Range<Int> { Self.span(y, size.height / cell, Plan.height) }
-
-    private static func span(_ start: Double, _ length: Double, _ limit: Int) -> Range<Int> {
-        let low = max(0, min(limit, Int(start.rounded(.down)))), high = max(low, min(limit, Int((start + length).rounded(.up))))
-        return low..<high
-    }
-
-    /// O menor tamanho mostra a planta inteira.
-    static func smallest(_ size: CGSize) -> CGFloat {
-        max(8, min(size.width / CGFloat(Plan.width), size.height / CGFloat(Plan.height)))
-    }
-
-    static func start(_ size: CGSize) -> Camera {
-        var camera = Camera(cell: max(smallest(size), min(34, size.width / 22)))
-        camera.look(at: CGPoint(x: Plan.width / 2, y: Plan.height / 2), size)
-        return camera
-    }
-
-    mutating func look(at place: CGPoint, _ size: CGSize) {
-        (x, y) = (place.x - size.width / cell / 2, place.y - size.height / cell / 2)
-        settle(size)
-    }
-
-    mutating func pan(_ by: CGSize, _ size: CGSize) {
-        (x, y) = (x - by.width / cell, y - by.height / cell)
-        settle(size)
-    }
-
-    /// Muda o tamanho sem tirar do lugar o que está sob `anchor`.
-    mutating func zoom(by factor: CGFloat, around anchor: CGPoint, _ size: CGSize) {
-        let place = CGPoint(x: anchor.x / cell + x, y: anchor.y / cell + y)
-        cell = min(Self.largest, max(Self.smallest(size), cell * factor))
-        (x, y) = (place.x - anchor.x / cell, place.y - anchor.y / cell)
-        settle(size)
-    }
-
-    /// Traz uma casa para dentro da janela, com folga.
-    mutating func reveal(_ cell: Int, _ size: CGSize) {
-        let (column, row) = Plan.position(cell), margin = 2.5
-        x = min(max(x, Double(column) + 1 + margin - size.width / self.cell), Double(column) - margin)
-        y = min(max(y, Double(row) + 1 + margin - size.height / self.cell), Double(row) - margin)
-        settle(size)
-    }
-
-    /// Não deixa a planta sair de vista: menor que a janela, fica no meio.
-    mutating func settle(_ size: CGSize) {
-        cell = min(Self.largest, max(Self.smallest(size), cell))
-        func held(_ start: Double, _ length: Double, _ limit: Int) -> Double {
-            let spare = Double(limit) - length
-            return spare <= 0 ? spare / 2 : min(max(0, start), spare)
-        }
-        x = held(x, size.width / cell, Plan.width)
-        y = held(y, size.height / cell, Plan.height)
-    }
+extension Camera {
+    /// Começa com a vista no depósito.
+    static func start(_ size: CGSize) -> Camera { Camera(columns: Plan.width, rows: Plan.height, cell: min(34, size.width / 22), size) }
 }

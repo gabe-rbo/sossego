@@ -1,6 +1,7 @@
 import AppKit
 import AzulejariaRules
 import ChimeKit
+import PlanKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -245,13 +246,8 @@ struct AzulejariaBoard: View {
     private func pushEdge(_ size: CGSize) {
         guard let pointer, let camera, stroke != nil else { return }
         if case .pan = stroke { return }
-        let band: CGFloat = 26, speed: CGFloat = 9
-        func push(_ at: CGFloat, _ limit: CGFloat) -> CGFloat { at < band ? speed : at > limit - band ? -speed : 0 }
-        let by = CGSize(width: push(pointer.x, size.width), height: push(pointer.y, size.height))
-        guard by != .zero else { return }
         var moved = camera
-        moved.pan(by, size)
-        guard moved != camera else { return }
+        guard moved.push(towards: pointer, size) else { return }
         self.camera = moved
         follow(pointer)
     }
@@ -324,7 +320,7 @@ struct AzulejariaBoard: View {
 
     private func erase(_ cells: [Int]) {
         let used = cells.filter { state.machines[$0] != .empty && state.machines[$0] != .depot }
-        if commit(used.map { Placement($0, .empty) }) { chimes.play(.wood, note: 55, volume: 0.16) }
+        if commit(used.map { Placement($0, .empty) }) { chimes.play(.wood, note: 57, volume: 0.16) }
     }
 
     /// Faz a obra e guarda como desfazê-la.
@@ -347,20 +343,20 @@ struct AzulejariaBoard: View {
         guard let last = done.popLast() else { return }
         undone.append(snapshot(last))
         session.send(.edit(last))
-        chimes.play(.wood, note: 60, volume: 0.14)
+        chimes.play(.wood, note: 62, volume: 0.14)
     }
 
     private func redo() {
         guard let last = undone.popLast() else { return }
         done.append(snapshot(last))
         session.send(.edit(last))
-        chimes.play(.wood, note: 64, volume: 0.14)
+        chimes.play(.wood, note: 66, volume: 0.14)
     }
 
     private func buy(_ upgrade: Upgrade) {
         isFocused = true
         guard session.send(.upgrade(upgrade)) else { return }
-        chimes.play(.bell, note: 69, volume: 0.22)
+        chimes.play(.bell, note: 71, volume: 0.22)
     }
 
     private func choose(_ new: Tool) {
@@ -447,15 +443,9 @@ struct AzulejariaBoard: View {
 
     /// A planta inteira, ou de volta ao depósito.
     private func overview() {
-        let current = camera ?? .start(viewSize), smallest = Camera.smallest(viewSize)
-        if current.cell > smallest * 1.05 {
-            var next = current
-            next.cell = smallest
-            next.settle(viewSize)
-            camera = next
-        } else {
-            camera = .start(viewSize)
-        }
+        var next = camera ?? .start(viewSize)
+        if next.showsAll(viewSize) { next = .start(viewSize) } else { next.showAll(viewSize) }
+        camera = next
     }
 
     private func step(_ side: Int, by count: Int) {
@@ -492,8 +482,8 @@ struct AzulejariaBoard: View {
         // Partida nova: os números só voltam atrás aí.
         guard new.completed >= old.completed else { return }
         if new.completed > old.completed {
-            chimes.play(.bell, note: 72, volume: 0.3)
-            chimes.play(.bell, note: 79, volume: 0.2)
+            chimes.play(.bell, note: 74, volume: 0.3)
+            chimes.play(.bell, note: 81, volume: 0.2)
             let fresh = new.tools.subtracting(old.tools)
             if fresh.contains(.tunnelIn) {
                 say("Encomenda entregue! Agora a esteira passa por baixo do que você cruzar", seconds: 7)
