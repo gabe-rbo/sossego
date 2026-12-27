@@ -8,6 +8,9 @@ on:
       versao:
         description: Versão, como 0.1.0
         required: true
+      commit:
+        description: Commit a montar; vazio, o último do ramo
+        default: ""
       rascunho:
         description: Deixar o rascunho em Releases
         type: boolean
@@ -29,6 +32,8 @@ jobs:
       SCRATCH: .build-pacote
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit || github.sha }}
       - name: Versão
         env:
           PEDIDA: ${{ inputs.versao }}
@@ -64,7 +69,10 @@ jobs:
         run: |
           rascunho="$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null || echo nenhum)"
           [ "$rascunho" != false ] || { echo "A versão $VERSION já foi publicada. Use outro número." >&2; exit 1; }
-          [ "$rascunho" = true ] ||
-            gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Sossego $VERSION" \
+          if [ "$rascunho" = true ]; then
+            gh release edit "v$VERSION" --draft --target "$(git rev-parse HEAD)"
+          else
+            gh release create "v$VERSION" --draft --target "$(git rev-parse HEAD)" --title "Sossego $VERSION" \
               --notes "Como instalar: https://github.com/$GITHUB_REPOSITORY/blob/main/INSTALAR.md"
+          fi
           gh release upload "v$VERSION" --clobber "$SCRATCH/Sossego-mac.zip" "$SCRATCH/Sossego-mac.zip.sha256"
