@@ -113,9 +113,11 @@ struct TowersPainter {
         context.stroke(Path(roundedRect: roof, cornerRadius: radius),
                        with: .color(isConflicting ? Theme.error : Color(light: 0x7F98B0, dark: 0x1B2836)),
                        lineWidth: isConflicting ? max(2, cell * 0.05) : 1)
+        // O sublinhado avisa do número repetido sem depender da cor.
         context.draw(
             Text(verbatim: "\(height)")
                 .font(.system(size: cell * 0.42, weight: isGiven ? .heavy : .medium, design: .rounded))
+                .underline(isConflicting)
                 .foregroundStyle(isConflicting ? Theme.error : isGiven ? Theme.ink : Self.written),
             at: CGPoint(x: roof.midX, y: roof.midY))
     }
