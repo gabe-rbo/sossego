@@ -31,6 +31,8 @@ struct AlvaraBoard: View {
     @State private var hover: Int?
     @State private var isKeyboard = false
     @State private var pointer: CGPoint?
+    /// Onde o botão esquerdo desceu. Um traço cancelado não recomeça enquanto ele não sobe.
+    @State private var press: CGPoint?
     @State private var notice: String?
     @State private var noticeTask: Task<Void, Never>?
     @FocusState private var isFocused: Bool
@@ -100,8 +102,12 @@ struct AlvaraBoard: View {
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { drag($0.location, from: $0.startLocation, size) }
-                .onEnded { _ in release() })
+                .onEnded { _ in
+                    release()
+                    press = nil
+                })
         .overlay { PointerCatcher { catchEvent($0, size) } }
+        .onChange(of: self.camera) { lookUnderPointer() }
         // Um traço que chega perto da beirada leva a vista junto.
         .task(id: stroke != nil) {
             while stroke != nil, !Task.isCancelled {
@@ -224,7 +230,8 @@ struct AlvaraBoard: View {
     // MARK: Mouse
 
     private func drag(_ point: CGPoint, from start: CGPoint, _ size: CGSize) {
-        guard session.hasRun, !session.isPreparing else { return }
+        guard session.hasRun, !session.isPreparing, stroke != nil || press != start else { return }
+        press = start
         let camera = camera ?? .start(size)
         self.camera = camera
         if stroke == nil {
@@ -237,10 +244,16 @@ struct AlvaraBoard: View {
         }
         if case .pan(let last) = stroke {
             self.camera!.pan(CGSize(width: point.x - last.x, height: point.y - last.y), size)
-            stroke = .pan(last: point)
+            (stroke, pointer) = (.pan(last: point), point)
         } else {
             follow(point)
         }
+    }
+
+    /// O mapa andou sob um ponteiro parado: a casa sob ele é outra.
+    private func lookUnderPointer() {
+        guard let pointer, !isKeyboard else { return }
+        if case .work = stroke { follow(pointer) } else { hover = camera?.cell(at: pointer) }
     }
 
     private func follow(_ point: CGPoint) {
@@ -287,8 +300,8 @@ struct AlvaraBoard: View {
         guard session.hasRun, !session.isPreparing else { return }
         if camera == nil { camera = .start(size) }
         switch event {
-        case .erase(let point):
-            if stroke == nil, let cell = camera!.cell(at: point) {
+        case .erase(let point, let starts):
+            if starts, stroke == nil, let cell = camera!.cell(at: point) {
                 (isFocused, isKeyboard) = (true, false)
                 stroke = .work(.empty, from: cell, to: cell, acrossFirst: nil)
             }
