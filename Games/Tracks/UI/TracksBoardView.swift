@@ -3,7 +3,9 @@ import SuiteUI
 import SwiftUI
 import TracksRules
 
-/// Ponteiro, teclado e VoiceOver. A grade tem uma margem em volta do tabuleiro, com a entrada, a saída e os números.
+/// Ponteiro, teclado e VoiceOver. O tabuleiro tem uma margem em volta: a entrada à esquerda, a saída em cima, os números à
+/// direita e embaixo. Só os números fazem parte da grade, para que o cursor comece na primeira casa e não saia por cima nem
+/// pela esquerda.
 struct TracksBoardView: View {
     let state: TracksState
     let analysis: TracksAnalysis
@@ -12,11 +14,6 @@ struct TracksBoardView: View {
     let requestHint: () -> Void
 
     @State private var stroke: Stroke?
-    /// O espaço do `GridBoard`, para saber o lado da casa ao interpretar o ponteiro.
-    @State private var boardSpace = CGSize.zero
-
-    /// O mesmo limite do `GridBoard`, para as contas baterem.
-    private static let maximumCell: CGFloat = 64
 
     private struct Stroke {
         let start: CGPoint
@@ -30,11 +27,24 @@ struct TracksBoardView: View {
         var painter = TracksPainter(state: state, analysis: analysis, hint: hint)
         if let stroke, stroke.isDrag { painter.preview = changes(of: stroke) }
 
-        return GridBoard(
-            size: TracksPainter.grid(of: state.board), maximumCell: Self.maximumCell,
-            label: label, onPointer: point, onKey: key, draw: painter.draw)
-            .onGeometryChange(for: CGSize.self, of: \.size) { boardSpace = $0 }
-            .onChange(of: state) { stroke = nil }
+        return GeometryReader { proxy in
+            let metrics = GridMetrics(size: TracksPainter.grid(of: state.board), fitting: proxy.size, maximumCell: 64)
+            let side = metrics.cell
+            GridBoard(
+                size: GridSize(rows: state.board.size.rows + 1, columns: state.board.size.columns + 1), maximumCell: side,
+                label: label, onPointer: { point($0, side) }, onKey: key, draw: { _, _ in },
+                overlay: { inner in
+                    // O desenho inclui a margem de cima e a da esquerda, que ficam fora da grade.
+                    Canvas { context, _ in painter.draw(&context, metrics) }
+                        .frame(width: metrics.boardSize.width, height: metrics.boardSize.height)
+                        .frame(width: inner.boardSize.width, height: inner.boardSize.height, alignment: .bottomTrailing)
+                        .accessibilityHidden(true)
+                })
+                .frame(width: side * CGFloat(state.board.size.columns + 1), height: side * CGFloat(state.board.size.rows + 1))
+                .frame(width: metrics.boardSize.width, height: metrics.boardSize.height, alignment: .bottomTrailing)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: state) { stroke = nil }
     }
 
     // MARK: Marcas
@@ -104,15 +114,11 @@ struct TracksBoardView: View {
 
     // MARK: Ponteiro
 
-    private func point(_ event: GridPointerEvent) {
-        let side = GridMetrics(
-            size: TracksPainter.grid(of: state.board), fitting: boardSpace, maximumCell: Self.maximumCell).cell
-        guard side > 0 else { return }
+    private func point(_ event: GridPointerEvent, _ side: CGFloat) {
         switch event.phase {
         case .began:
             stroke = nil
-            guard session.acceptsInput, let place = event.cell else { return }
-            let cell = GridPoint(place.row - 1, place.column - 1)
+            guard session.acceptsInput, let cell = event.cell else { return }
             stroke = Stroke(
                 start: event.location, isSecondary: event.button == .secondary, cells: state.board.size.contains(cell) ? [cell] : [])
         case .moved:
@@ -134,7 +140,7 @@ struct TracksBoardView: View {
         guard let cell = stroke.cells.first else {
             return finish(GridPoint(Int(stroke.start.y / side), Int(stroke.start.x / side)))
         }
-        let x = stroke.start.x / side - CGFloat(cell.column) - 1.5, y = stroke.start.y / side - CGFloat(cell.row) - 1.5
+        let x = stroke.start.x / side - CGFloat(cell.column) - 0.5, y = stroke.start.y / side - CGFloat(cell.row) - 0.5
         if max(abs(x), abs(y)) < 0.25 {
             toggleNote(stroke.isSecondary ? .blocked : .track, at: cell)
         } else {
@@ -145,7 +151,7 @@ struct TracksBoardView: View {
 
     private func extend(to location: CGPoint, _ side: CGFloat) {
         guard var next = stroke, let last = next.cells.last else { return }
-        let x = location.x / side - 1, y = location.y / side - 1
+        let x = location.x / side, y = location.y / side
         let cell = GridPoint(Int(y.rounded(.down)), Int(x.rounded(.down)))
         // A folga nas beiras evita que o arrasto oscile entre duas casas.
         guard state.board.size.contains(cell), cell != last,
@@ -162,10 +168,10 @@ struct TracksBoardView: View {
 
     // MARK: Teclado
 
-    private func key(_ point: GridPoint, _ press: KeyPress) -> Bool {
+    private func key(_ cell: GridPoint, _ press: KeyPress) -> Bool {
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return false }
         let isBlock = press.modifiers.contains(.shift)
-        let cell = GridPoint(point.row - 1, point.column - 1), isInside = state.board.size.contains(cell)
+        let isInside = state.board.size.contains(cell)
         func pass(_ direction: GridDirection) { toggle(state.board.edge(from: cell, direction), isBlock: isBlock) }
         let action: () -> Void
         switch press.characters.lowercased() {
@@ -173,7 +179,7 @@ struct TracksBoardView: View {
         case "a": action = { pass(.left) }
         case "s": action = { pass(.down) }
         case "d": action = { pass(.right) }
-        case " ": action = { isInside ? toggleNote(.track, at: cell) : finish(point) }
+        case " ": action = { isInside ? toggleNote(.track, at: cell) : finish(cell) }
         case "x": action = { if isInside { toggleNote(.blocked, at: cell) } }
         case "h": action = requestHint
         default: return false
@@ -185,9 +191,9 @@ struct TracksBoardView: View {
 
     // MARK: VoiceOver
 
-    private func label(_ point: GridPoint) -> String {
-        let board = state.board, cell = GridPoint(point.row - 1, point.column - 1)
-        if let line = TracksPainter.line(at: point, on: board) {
+    private func label(_ cell: GridPoint) -> String {
+        let board = state.board
+        if let line = TracksPainter.line(at: cell, on: board) {
             var parts = ["\(line < board.size.rows ? "Linha \(line + 1)" : "Coluna \(line - board.size.rows + 1)"): "
                 + "\(board.clue(ofLine: line)) casas com trilho"]
             switch analysis.lines[line] {
@@ -199,9 +205,7 @@ struct TracksBoardView: View {
             if hint?.line == line { parts.append("destacada pela dica") }
             return parts.joined(separator: ", ")
         }
-        guard board.size.contains(cell) else {
-            return cell == board.entry.moved(.left) ? "Entrada da linha" : cell == board.exit.moved(.up) ? "Saída da linha" : "Margem"
-        }
+        guard board.size.contains(cell) else { return "Canto vazio" }
 
         let sides: [(GridDirection, String)] = [(.up, "acima"), (.right, "à direita"), (.down, "abaixo"), (.left, "à esquerda")]
         let ways = state.directions(at: cell), note = state.marks[state.place(ofCell: cell)]
@@ -212,6 +216,8 @@ struct TracksBoardView: View {
             parts.append("trilho " + sides.filter { ways.contains($0.0) }.map(\.1).joined(separator: " e "))
         }
         if board.givens[board.size.index(cell)] != nil { parts.append("impresso") }
+        if cell == board.entry { parts.append("entrada da linha pela esquerda") }
+        if cell == board.exit { parts.append("saída da linha por cima") }
         let changes = Dictionary(uniqueKeysWithValues: (hint?.move.changes ?? []).map { ($0.place, $0.mark) })
         for (direction, name) in sides {
             guard let edge = board.edge(from: cell, direction) else { continue }

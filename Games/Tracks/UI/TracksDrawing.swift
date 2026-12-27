@@ -20,10 +20,10 @@ struct TracksPainter {
     /// O tabuleiro com uma margem de uma casa em volta.
     static func grid(of board: TracksBoard) -> GridSize { GridSize(rows: board.size.rows + 2, columns: board.size.columns + 2) }
 
-    /// A fileira cujo número fica neste lugar da grade: à direita ou embaixo.
+    /// A fileira cujo número fica neste lugar: logo à direita do tabuleiro ou logo abaixo.
     static func line(at point: GridPoint, on board: TracksBoard) -> Int? {
-        if point.column == board.size.columns + 1, (1...board.size.rows).contains(point.row) { return point.row - 1 }
-        if point.row == board.size.rows + 1, (1...board.size.columns).contains(point.column) { return board.size.rows + point.column - 1 }
+        if point.column == board.size.columns, (0..<board.size.rows).contains(point.row) { return point.row }
+        if point.row == board.size.rows, (0..<board.size.columns).contains(point.column) { return board.size.rows + point.column }
         return nil
     }
 
