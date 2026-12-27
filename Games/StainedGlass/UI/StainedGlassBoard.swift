@@ -58,7 +58,7 @@ struct StainedGlassBoard: View {
                         dragged = false
                     })
             .accessibilityElement()
-            .accessibilityLabel("Vitral, \(state.score) pontos")
+            .accessibilityLabel("Vitral, \(quantity(state.score, "ponto", "pontos"))")
             .accessibilityValue(spoken)
             .accessibilityAction(named: "Cursor para cima") { move(.up) }
             .accessibilityAction(named: "Cursor para baixo") { move(.down) }

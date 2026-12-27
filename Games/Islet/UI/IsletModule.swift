@@ -42,13 +42,13 @@ private struct IsletScreen: View {
     var body: some View {
         GameScaffold(
             IsletModule.info, session: session,
-            caption: { state in "Ilha \(state.island) · \(state.score) pontos · recorde \(max(best, state.score))" },
+            caption: { state in "Ilha \(state.island) · \(quantity(state.score, "ponto", "pontos")) · recorde \(max(best, state.score))" },
             result: { state, _ in
                 if state.score > best {
-                    GameResult("Novo recorde!", "\(state.score) pontos, até a ilha \(state.island).",
+                    GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")), até a ilha \(state.island).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Vila pronta", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Vila pronta", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
             board: { state in IsletBoard(state: state, session: session) },

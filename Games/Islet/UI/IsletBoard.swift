@@ -64,7 +64,7 @@ struct IsletBoard: View {
     }
 
     private var label: String {
-        var text = "Ilha \(state.island), \(state.score) pontos."
+        var text = "Ilha \(state.island), \(quantity(state.score, "ponto", "pontos"))."
         if let cursor, let selected, IsletRules.canBuild(selected, at: cursor, in: state) {
             let value = IsletRules.value(of: selected, at: cursor, in: state).total
             text += " \(selected.name) na linha \(cursor.row + 1), coluna \(cursor.column + 1): \(value)."

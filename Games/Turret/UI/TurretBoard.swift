@@ -53,7 +53,7 @@ struct TurretBoard: View {
             .accessibilityHidden(true)
             .overlay {
                 Live(session) { state, _ in
-                    FieldLabel(text: "Torreão: \(state.courses) fiadas, \(state.score) pontos").equatable()
+                    FieldLabel(text: "Torreão: \(quantity(state.courses, "fiada", "fiadas")), \(quantity(state.score, "ponto", "pontos"))").equatable()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -48,10 +48,10 @@ private struct InvasionScreen: View {
             caption: { state in "Onda \(state.wave) · Pontos \(state.score) · Recorde \(max(best, state.score))" },
             result: { state, _ in
                 if state.score > best {
-                    GameResult("Novo recorde!", "\(state.score) pontos, até a onda \(state.wave).",
+                    GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")), até a onda \(state.wave).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

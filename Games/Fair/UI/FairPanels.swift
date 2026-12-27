@@ -24,7 +24,7 @@ struct FairCounter: View {
                      lit: counting == nil ? nil : steps.last?.source)
                 sum(points: steps.last?.points ?? tally.basePoints, mult: steps.last?.mult ?? Double(tally.baseMult))
                 if counting == nil {
-                    Text("\(tally.total.formatted()) pontos" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
+                    Text("\(tally.total.formatted()) \(tally.total == 1 ? "ponto" : "pontos")" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
                         .font(.title3.weight(.semibold))
                 } else {
                     Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(.secondary)
@@ -65,7 +65,7 @@ struct FairCounter: View {
     private func sum(points: Int, mult: Double) -> some View {
         HStack(spacing: 10) {
             number(points.formatted(), Theme.selection)
-                .accessibilityLabel("\(points) pontos")
+                .accessibilityLabel("\(quantity(points, "ponto", "pontos"))")
             Text("×").font(.title)
             number(mult.formatted(.number.precision(.fractionLength(0...2))), Theme.error)
                 .accessibilityLabel("multiplicador \(mult.formatted())")
@@ -94,7 +94,7 @@ struct FairCounter: View {
             }
         let effect =
             switch step.effect {
-            case .points(let value): "+\(value) pontos"
+            case .points(let value): "+\(quantity(value, "ponto", "pontos"))"
             case .mult(let value): "+\(value.formatted()) de mult"
             case .times(let value): "×\(value.formatted())"
             case .money(let value): "+R$ \(value)"
@@ -282,7 +282,7 @@ struct FairDeckList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("\(state.deck.count) cartas, \(state.pile.count) no monte").font(.headline)
+            Text("\(quantity(state.deck.count, "carta", "cartas")), \(state.pile.count) no monte").font(.headline)
             ScrollView { FairCardGrid(cards: state.deck) }
         }
         .padding(12)

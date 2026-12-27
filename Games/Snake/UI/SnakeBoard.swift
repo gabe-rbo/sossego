@@ -48,7 +48,7 @@ struct SnakeBoard: View {
             .accessibilityHidden(true)
             .overlay {
                 Live(session) { state, _ in
-                    FieldLabel(text: "Campo da cobrinha, \(state.score) pontos").equatable()
+                    FieldLabel(text: "Campo da cobrinha, \(quantity(state.score, "ponto", "pontos"))").equatable()
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

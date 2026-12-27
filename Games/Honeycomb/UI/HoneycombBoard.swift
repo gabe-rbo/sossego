@@ -53,7 +53,7 @@ struct HoneycombBoard: View {
                 }
                 .overlay { RightClick { rotate(1) } }
                 .accessibilityElement()
-                .accessibilityLabel("Paisagem com \(state.tiles.count) peças, \(state.score) pontos")
+                .accessibilityLabel("Paisagem com \(quantity(state.tiles.count, "peça", "peças")), \(quantity(state.score, "ponto", "pontos"))")
                 .accessibilityAddTraits(.allowsDirectInteraction)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -87,7 +87,7 @@ struct HoneycombBoard: View {
 
     private var sidebar: some View {
         VStack(spacing: 14) {
-            Text(state.remaining == 1 ? "Última peça" : "\(state.remaining) peças")
+            Text(state.remaining == 1 ? "Última peça" : quantity(state.remaining, "peça", "peças"))
                 .font(.headline)
                 .monospacedDigit()
             if let current = state.current {
@@ -121,7 +121,7 @@ struct HoneycombBoard: View {
             let count = tile.sides.count { $0 == terrain }
             return count > 0 ? "\(terrain.name) em \(count)" : nil
         }
-        let quest = tile.quest.map { ". Pede \($0.target) peças de \($0.terrain.name)" } ?? ""
+        let quest = tile.quest.map { ". Pede \(quantity($0.target, "peça", "peças")) de \($0.terrain.name)" } ?? ""
         return "Peça: " + names.joined(separator: ", ") + quest
     }
 

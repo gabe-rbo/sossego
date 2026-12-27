@@ -49,7 +49,7 @@ struct BricksBoard: View {
             .overlay {
                 Live(session) { state, _ in
                     FieldLabel(
-                        text: "Quebra-muro: \(state.score) pontos, \(state.lives) vidas, \(state.breakableLeft) tijolos")
+                        text: "Quebra-muro: \(quantity(state.score, "ponto", "pontos")), \(quantity(state.lives, "vida", "vidas")), \(quantity(state.breakableLeft, "tijolo", "tijolos"))")
                         .equatable()
                 }
             }

@@ -53,10 +53,10 @@ private struct PantryScreen: View {
             },
             result: { state, _ in
                 if state.score > best {
-                    GameResult("Novo recorde!", "\(state.score) pontos, até a fase \(state.level).",
+                    GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")), até a fase \(state.level).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

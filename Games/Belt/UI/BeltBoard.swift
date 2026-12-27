@@ -32,7 +32,7 @@ struct BeltBoard: View {
                 .accessibilityHidden(true)
                 Live(session) { state, _ in
                     FieldLabel(
-                        text: "Cinturão: \(state.score) pontos, \(state.lives) vidas, \(state.rocks.count) pedras")
+                        text: "Cinturão: \(quantity(state.score, "ponto", "pontos")), \(quantity(state.lives, "vida", "vidas")), \(quantity(state.rocks.count, "pedra", "pedras"))")
                         .equatable()
                 }
                 ShipPointer(

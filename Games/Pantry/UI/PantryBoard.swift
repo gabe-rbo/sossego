@@ -44,8 +44,8 @@ struct PantryBoard: View {
             .accessibilityHidden(true)
             .overlay {
                 Live(session) { state, _ in
-                    FieldLabel(text: "Despensa: \(state.score) pontos, \(state.lives) vidas, "
-                        + "\(state.crumbsLeft) farelos")
+                    FieldLabel(text: "Despensa: \(quantity(state.score, "ponto", "pontos")), \(quantity(state.lives, "vida", "vidas")), "
+                        + "\(quantity(state.crumbsLeft, "farelo", "farelos"))")
                         .equatable()
                 }
             }

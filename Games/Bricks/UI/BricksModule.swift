@@ -51,9 +51,9 @@ private struct BricksScreen: View {
             result: { state, outcome in
                 let record = state.score > best ? " É o novo recorde!" : ""
                 return if outcome == .solved {
-                    GameResult("Muros derrubados!", "\(state.score) pontos.\(record)", symbol: "trophy.fill")
+                    GameResult("Muros derrubados!", "\(quantity(state.score, "ponto", "pontos")).\(record)", symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(state.score) pontos, na fase \(state.level + 1).\(record)",
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")), na fase \(state.level + 1).\(record)",
                                symbol: "flag.checkered")
                 }
             },

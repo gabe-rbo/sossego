@@ -46,11 +46,11 @@ private struct SnakeScreen: View {
             caption: { state in "Pontos \(state.score) · Recorde \(max(best, state.score))" },
             result: { state, outcome in
                 if outcome == .solved {
-                    GameResult("Campo cheio!", "Você ocupou o campo inteiro com \(state.score) pontos.")
+                    GameResult("Campo cheio!", "Você ocupou o campo inteiro com \(quantity(state.score, "ponto", "pontos")).")
                 } else if state.score > best {
-                    GameResult("Novo recorde!", "\(state.score) pontos.", symbol: "trophy.fill")
+                    GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")).", symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

@@ -46,7 +46,7 @@ struct InvasionBoard: View {
             .accessibilityHidden(true)
             .overlay {
                 Live(session) { state, _ in
-                    FieldLabel(text: "Cerco: \(state.score) pontos, \(state.lives) vidas, \(state.bugs.count) insetos")
+                    FieldLabel(text: "Cerco: \(quantity(state.score, "ponto", "pontos")), \(quantity(state.lives, "vida", "vidas")), \(quantity(state.bugs.count, "inseto", "insetos"))")
                         .equatable()
                 }
             }
