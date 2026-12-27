@@ -1,13 +1,13 @@
 # Sossego
 
-**75 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**76 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 28 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 29 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -67,6 +67,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 
 | Jogo | |
 | --- | --- |
+| [Blackjack](Games/Blackjack/README.md) 📶 | Chegue a 21 sem estourar e saia da mesa com mais fichas. |
 | [Buraco](Games/Buraco/README.md) 📶 | Monte canastras, pegue o morto e bata antes dos adversários. |
 | [Cacheta](Games/Cacheta/README.md) 📶 | Nove cartas, três jogos e um curinga que muda a cada rodada. |
 | [Conchavo](Games/Conchavo/README.md) 📶 | Diga que tem os aliados certos, mesmo sem ter, e seja o último de pé. |
