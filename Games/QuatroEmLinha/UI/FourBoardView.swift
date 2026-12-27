@@ -170,7 +170,7 @@ struct FourBoardView: View {
                         .controlSize(.small)
                         .focusable(false)
                         .disabled(!canPop)
-                        .opacity(canPop ? 1 : 0.35)
+                        .available(canPop)
                         .help("Tirar a sua peça de baixo da coluna \(column + 1)")
                         .accessibilityLabel("Tirar a peça de baixo da coluna \(column + 1)")
                         .frame(width: cell)

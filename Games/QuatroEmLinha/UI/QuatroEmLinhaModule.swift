@@ -8,7 +8,7 @@ public enum QuatroEmLinhaModule: GameModule {
     public static let info = GameInfo(
         id: "quatroemlinha",
         title: "Quatro em linha",
-        tagline: "Solte as peças nas colunas e feche uma linha de quatro antes do adversário.",
+        tagline: "Solte as peças nas colunas e feche uma linha de quatro.",
         family: .board,
         rules: [
             "As verdes começam. Na sua vez, solte uma peça em uma coluna. Ela cai até a casa livre mais baixa.",
