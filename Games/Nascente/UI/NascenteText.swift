@@ -130,7 +130,7 @@ enum NascenteText {
 
     static func line(_ event: Event, _ state: NascenteState) -> String {
         func who(_ seat: Int) -> String { name(seat, state) }
-        func verb(_ seat: Int, _ mine: String, _ theirs: String) -> String { "\(who(seat)) \(seat == 0 ? mine : theirs)" }
+        func verb(_ seat: Int, _ mine: String, _ theirs: String) -> String { seat == 0 ? "Você \(mine)" : "Os \(who(seat)) \(theirs)" }
         switch event {
         case .founded(let seat, _): return verb(seat, "fundou uma vila.", "fundaram uma vila.")
         case .took(let seat, let old, _):

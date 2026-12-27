@@ -218,6 +218,34 @@ struct RulesTests {
         #expect(Rules.applying(.endTurn, to: next)!.turn == 2)
         state.isPerson = [false, true, false]
         #expect(Rules.applying(.take(capital), to: state)!.isOver, "sem mais pessoas, a partida acaba")
+        state.isPerson = [false, true, true]
+        #expect(!Rules.applying(.take(capital), to: state)!.isOver, "quem ficou continua jogando")
+    }
+
+    /// Avisa só na vez seguinte à perda, seja qual for o lugar de quem perdeu e de quem começou.
+    @Test(arguments: 0..<3, 0..<3) func lossesAreToldOnce(first: Int, victim: Int) {
+        var options = NascenteOptions()
+        options.players = 3
+        var state = try! Rules.newGame(options: options, seed: 3)
+        let taker = (victim + 1) % 3, spring = state.goods.firstIndex(of: .spring)!
+        (state.turn, state.first) = (taker, first)
+        state.villages.append(Village(tile: spring, owner: victim))
+        state.villages.sort { $0.tile < $1.tile }
+        state.troops.append(troop(.spear, spring, taker))
+        state.troops.sort { $0.tile < $1.tile }
+        state.seen[victim].insert(spring)
+        state = Rules.applying(.take(spring), to: state)!
+        func told(_ state: NascenteState) -> Int {
+            #expect(state.losses(of: victim).count == Rules.view(of: state, for: Seat(victim)).losses(of: 0).count)
+            return state.losses(of: victim).count
+        }
+        while state.turn != victim { state = Rules.applying(.endTurn, to: state)! }
+        #expect(told(state) == 1)
+        var back = state
+        back.villages[back.index(ofVillage: spring)!].owner = victim
+        #expect(told(back) == 0, "a vila retomada não é mais uma perda")
+        repeat { state = Rules.applying(.endTurn, to: state)! } while state.turn != victim
+        #expect(told(state) == 0)
     }
 
     @Test func villagesGrowAndChoose() {

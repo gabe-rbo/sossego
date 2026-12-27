@@ -244,6 +244,7 @@ struct NascenteTableView: View {
         if case .over(let winners) = state.phase {
             return winners.contains(0) ? "Você venceu!" : winners.count > 1 ? "Empate entre os outros povos." : "Os \(NascenteText.name(winners[0], state)) venceram."
         }
+        if !state.isAlive[0] { return "Seu povo caiu. Os outros seguem jogando." }
         guard canPlay else { return state.news.last.map { NascenteText.line($0.event, state) } ?? "Os outros povos estão jogando." }
         if case .choose(let tile) = state.phase { return "Sua vila chegou ao nível \(state.village(at: tile)?.level ?? 2). O que ela ganha?" }
         switch pick {
@@ -272,14 +273,8 @@ struct NascenteTableView: View {
         let besieged = state.villages.filter { $0.owner == 0 && state.isBesieged($0) }
         if besieged.contains(where: \.isCapital) { return "Sua capital está cercada! Derrube o invasor agora, ou seu povo cai." }
         if !besieged.isEmpty { return besieged.count == 1 ? "Uma vila sua está cercada." : "\(besieged.count) vilas suas estão cercadas." }
-        // Só o que houve desde a minha última vez: a lista também guarda o resto da rodada passada.
-        let players = state.options.players, mine = (players - state.first) % players
-        let losses = state.news.filter { news in
-            guard case .took(let seat, from: 0, _) = news.event else { return false }
-            let place = (seat - state.first + players) % players
-            return news.round == state.round ? place < mine : place > mine
-        }
-        return losses.isEmpty ? nil : losses.count == 1 ? NascenteText.line(losses[0].event, state) : "Você perdeu \(losses.count) vilas."
+        let losses = state.losses(of: 0)
+        return losses.isEmpty ? nil : losses.count == 1 ? NascenteText.line(losses[0], state) : "Você perdeu \(losses.count) vilas."
     }
 
     private func ground(_ tile: Int) -> String {
@@ -522,8 +517,9 @@ private struct PeopleStrip: View {
     private func describe(_ seat: Int) -> String {
         let name = NascenteText.name(seat, state), people = seat == 0 ? "Você, dos \(NascenteText.people(state.origin[0]))" : name
         guard state.isAlive[seat] else { return "\(people): fora da partida" }
-        let count = state.villageCount(seat), villages = quantity(count, "vila", "vilas")
-        return "\(people): \(state.prestige[seat]) de prestígio, \(villages)\(seat == 0 || state.isOver ? "" : " que você conhece")"
+        let count = state.villageCount(seat), isKnown = seat == 0 || state.isOver
+        let villages = count == 0 && !isKnown ? "" : ", \(quantity(count, "vila", "vilas"))\(isKnown ? "" : " que você conhece")"
+        return "\(people): \(state.prestige[seat]) de prestígio\(villages)"
     }
 }
 
@@ -548,7 +544,7 @@ private struct SkillsPanel: View {
                     }
                 }
             }
-            Text("Cada saber fica mais caro a cada vila sua, e pede o de cima.").font(.caption).foregroundStyle(Theme.quietInk)
+            Text("Cada saber fica mais caro a cada vila sua, e pede o de cima.").font(.subheadline).foregroundStyle(Theme.quietInk)
         }
         .padding(14)
         .frame(width: 620)
@@ -563,7 +559,7 @@ private struct SkillsPanel: View {
                     Spacer(minLength: 0)
                     if isKnown { Image(systemName: "checkmark").font(.caption.weight(.bold)) } else { Text("\(cost)").font(.callout.weight(.bold).monospacedDigit()) }
                 }
-                Text(NascenteText.effect(skill)).font(.caption).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text(NascenteText.effect(skill)).font(.subheadline).lineLimit(2).multilineTextAlignment(.leading).frame(height: 30, alignment: .topLeading)
             }
             .foregroundStyle(isKnown ? NascenteStyle.onPeople : isOpen ? Theme.ink : Theme.faintInk)
             .padding(8)

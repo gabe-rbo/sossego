@@ -47,13 +47,17 @@ enum Pace {
 
 /// O que a pessoa já descobriu, para o computador saber quais jogadas ela verá. Só muda o ritmo, nunca a jogada.
 private final class Sight: Sendable {
-    private struct Memory { var seen = TileSet(), wasVisible = false }
+    private struct Memory { var seen = TileSet(), wasVisible = false, pauses = 0 }
     private let memory = Mutex(Memory())
 
     func look(_ seen: TileSet) { memory.withLock { $0.seen = seen } }
 
-    /// Se vale esperar antes desta jogada: porque ela será vista, ou para a anterior ficar à vista.
-    func deservesPause(_ move: NascenteMove) -> Bool {
+    /// A pessoa voltou a jogar: a próxima espera começa do ritmo normal.
+    func rest() { memory.withLock { $0.pauses = 0 } }
+
+    /// Quanto esperar antes desta jogada, em vigésimos de segundo: porque ela será vista, ou para a anterior ficar à vista.
+    /// Quando há muito a mostrar, o ritmo aperta aos poucos.
+    func beats(before move: NascenteMove, afterStrike: Bool) -> Int {
         memory.withLock { memory in
             let isVisible = switch move {
             case .step(let from, let to), .strike(let from, let to): memory.seen.contains(from) && memory.seen.contains(to)
@@ -61,7 +65,10 @@ private final class Sight: Sendable {
             case .study, .choose, .endTurn, .unseen: false
             }
             defer { memory.wasVisible = isVisible }
-            return isVisible || memory.wasVisible
+            guard isVisible || memory.wasVisible else { return 0 }
+            memory.pauses += 1
+            let hurry = max(0, memory.pauses - 5)
+            return afterStrike ? max(5, 10 - hurry) : max(2, 7 - hurry)
         }
     }
 }
@@ -75,8 +82,8 @@ private struct PacedComputer: ComputerPlayer {
 
     func chooseMove(from observation: NascenteState, seat: Seat, random: inout SeededGenerator) throws -> NascenteMove {
         let move = try player.chooseMove(from: observation, seat: seat, random: &random)
-        guard sight.deservesPause(move) else { return move }
-        let beats = if case .struck = observation.news.last?.event { 10 } else { 7 }
+        let afterStrike = if case .struck = observation.news.last?.event { true } else { false }
+        let beats = sight.beats(before: move, afterStrike: afterStrike)
         for beat in 0..<beats where !(Pace.isFast && beat > 0) {
             try Task.checkCancellation()
             Thread.sleep(forTimeInterval: 0.05)
@@ -111,6 +118,7 @@ private struct NascenteScreen: View {
                 NascenteTableView(state: view, canPlay: session.acceptsInput && state.turn == 0, play: { session.play($0) })
                     .id(session.match?.seed)
                     .onChange(of: view.seen[0], initial: true) { sight.look(view.seen[0]) }
+                    .onChange(of: view.turn) { if view.turn == 0 { sight.rest() } }
             },
             optionsForm: { NascenteOptionsForm(options: $0) })
             .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)

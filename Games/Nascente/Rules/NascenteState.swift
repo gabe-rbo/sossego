@@ -172,6 +172,16 @@ public struct NascenteState: Codable, Equatable, Sendable {
         return total
     }
 
+    /// As vilas que o lugar perdeu desde a última vez dele e que ainda não retomou.
+    public func losses(of seat: Int) -> [Event] {
+        let players = options.players, mine = (seat - first + players) % players
+        return news.compactMap { news in
+            guard case .took(let taker, let old, let tile) = news.event, old == seat, village(at: tile)?.owner != seat else { return nil }
+            let place = (taker - first + players) % players
+            return news.round == round && place < mine || news.round == round - 1 && place > mine ? news.event : nil
+        }
+    }
+
     public func income(_ seat: Int) -> Int {
         let links = linked(seat)
         return villages.reduce(0) { $1.owner == seat ? $0 + income(of: $1, isLinked: links.contains($1.tile)) : $0 }
