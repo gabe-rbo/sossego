@@ -85,10 +85,14 @@ jobs:
           JOGOS: ${{ inputs.jogos }}
         run: |
           git config --global core.longpaths true
+          # A cópia guardada perde os atalhos de arquivo desta biblioteca; sem a pasta, o Swift a busca de novo.
+          Remove-Item -Recurse -Force C:\s\.build\checkouts\swift-issue-reporting -ErrorAction SilentlyContinue
           python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
           cd C:\s
-          swift build -c release --product Sossego 2>&1 | Tee-Object C:\compilar.txt | Select-Object -Last 60
-          exit $LASTEXITCODE
+          foreach ($produto in 'PortProbe', 'Sossego') {
+            swift build -c release --product $produto 2>&1 | Tee-Object -Append C:\compilar.txt | Select-Object -Last 60
+            if ($LASTEXITCODE) { Select-String -Path C:\compilar.txt -Pattern 'error:' | Select-Object -Unique -First 60; exit 1 }
+          }
       # Mesmo quando um jogo não compila, as bibliotecas já compiladas servem à próxima vez.
       - uses: actions/cache/save@v6
         if: always()
@@ -118,13 +122,14 @@ jobs:
           }
           # A lista de jogos e depois cada jogo pedido, com algumas teclas.
           $falhas = 0
-          foreach ($jogo in @('') + $env:JOGOS.ToLower().Split(' ')) {
+          foreach ($jogo in @('icones', '') + $env:JOGOS.ToLower().Split(' ')) {
             $nome = if ($jogo) { $jogo } else { 'lista' }
             $env:SOSSEGO_JOGO = $jogo
-            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\$nome-erros.txt" -RedirectStandardOutput "C:\fotos\$nome-saida.txt"
+            $programa = if ($jogo -eq 'icones') { 'PortProbe' } else { 'Sossego' }
+            $app = Start-Process "$bin\$programa.exe" -PassThru -RedirectStandardError "C:\fotos\$nome-erros.txt" -RedirectStandardOutput "C:\fotos\$nome-saida.txt"
             Start-Sleep 8
             Fotografar $nome
-            if ($jogo -and -not $app.HasExited) {
+            if ($jogo -and $jogo -ne 'icones' -and -not $app.HasExited) {
               [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
               Start-Sleep 2
               Fotografar "$nome-teclas"

@@ -1,7 +1,8 @@
 import Foundation
 import PortDraw
 
-/// Os ícones da suíte, desenhados em uma grade de 24 por 24 pontos. Um nome ainda sem desenho vira um quadrado
+/// Os ícones da suíte, pelos nomes que os jogos usam no Mac, em uma grade de 24 por 24 pontos. As figuras vêm da
+/// fonte de emoji que todo Windows tem, em uma cor só; o resto é desenhado. Um nome desconhecido vira um quadrado
 /// vazado, que se nota nas telas de prova.
 enum Symbols {
     private static let grid: CGFloat = 24
@@ -13,59 +14,62 @@ enum Symbols {
         var state = DrawState()
         state.transform = CGAffineTransform(translationX: box.midX - side / 2, y: box.midY - side / 2)
             .scaledBy(x: side / grid, y: side / grid)
-        let style = StrokeStyle(lineWidth: run.weight >= 600 ? 2.6 : 2, lineCap: .round, lineJoin: .round)
-        let shape = shapes[run.string] ?? missing
-        return [
-            shape.filled.isEmpty ? nil : DrawCommand(.fill(shape.filled, paint, isEvenOdd: true), state),
-            shape.lines.isEmpty ? nil : DrawCommand(.stroke(shape.lines, paint, style), state),
-        ].compactMap { $0 }
+        var commands: [DrawCommand] = []
+        draw(run.string, paint, state, isBold: run.weight >= 600, into: &commands)
+        return commands
     }
 
-    private struct Shape {
-        var filled = Path()
-        var lines = Path()
+    /// Desenha um ícone na grade já posta em `state`.
+    private static func draw(
+        _ name: String, _ paint: Paint, _ state: DrawState, isBold: Bool, into commands: inout [DrawCommand]
+    ) {
+        func fill(_ path: Path, _ paint: Paint) { commands.append(DrawCommand(.fill(path, paint, isEvenOdd: true), state)) }
+        func stroke(_ path: Path, _ paint: Paint) {
+            let style = StrokeStyle(lineWidth: isBold ? 2.6 : 2, lineCap: .round, lineJoin: .round)
+            commands.append(DrawCommand(.stroke(path, paint, style), state))
+        }
+        func write(_ run: TextRun, _ paint: Paint) {
+            let size = DrawingSystem.measurer.size(of: run, width: .infinity)
+            let box = CGRect(x: 12 - size.width / 2, y: 12 - size.height / 2, width: size.width, height: size.height)
+            commands.append(DrawCommand(.text(run, paint, box: box), state))
+        }
+        let white = Paint.solid(RGBA(red: 1, green: 1, blue: 1, alpha: 1))
+        /// Outro ícone, menor, no meio deste.
+        func inner(_ name: String, _ paint: Paint, scale: CGFloat = 0.62, y: CGFloat = 12) {
+            var small = state
+            small.transform = state.transform.translatedBy(x: 12, y: y).scaledBy(x: scale, y: scale).translatedBy(x: -12, y: -12)
+            draw(name, paint, small, isBold: true, into: &commands)
+        }
+
+        if let shape = SymbolShapes.all[name] {
+            if let path = shape.filled { fill(path, paint) }
+            if let path = shape.lines { stroke(path, paint) }
+        } else if let glyph = SymbolShapes.pictures[name] {
+            write(TextRun(string: glyph, size: 17, design: .pictures), paint)
+        } else if let number = name.split(separator: ".").first, Int(number) != nil {
+            fill(SymbolShapes.path("O12 12 10.5"), paint)
+            write(TextRun(string: String(number), size: 11, weight: 700), white)
+        } else if name.hasSuffix(".circle.fill") {
+            fill(SymbolShapes.path("O12 12 10.5"), paint)
+            inner(String(name.dropLast(12)), white)
+        } else if name.hasSuffix(".square.fill") {
+            fill(SymbolShapes.path("R2 2 20 20 4"), paint)
+            inner(String(name.dropLast(12)), white)
+        } else if name.hasSuffix(".circle") {
+            stroke(SymbolShapes.path("O12 12 10"), paint)
+            inner(String(name.dropLast(7)), paint)
+        } else if name.hasSuffix(".slash.fill") {
+            draw(String(name.dropLast(11)) + ".slash", paint, state, isBold: isBold, into: &commands)
+        } else if name.hasSuffix(".slash") {
+            let base = String(name.dropLast(6))
+            draw(SymbolShapes.has(base) ? base : base + ".fill", paint, state, isBold: isBold, into: &commands)
+            stroke(SymbolShapes.path("M3 3L21 21"), paint)
+        } else if name.hasSuffix(".fill"), SymbolShapes.has(String(name.dropLast(5))) {
+            draw(String(name.dropLast(5)), paint, state, isBold: isBold, into: &commands)
+        } else if SymbolShapes.has(name + ".fill") {
+            draw(name + ".fill", paint, state, isBold: isBold, into: &commands)
+        } else {
+            stroke(SymbolShapes.path("R5 5 14 14 2"), paint)
+        }
     }
-
-    private static let missing = Shape(lines: Path(roundedRect: CGRect(x: 5, y: 5, width: 14, height: 14), cornerRadius: 2))
-
-    private static func lines(_ strokes: [(CGFloat, CGFloat)]...) -> Shape {
-        Shape(lines: Path { path in
-            for stroke in strokes { path.addLines(stroke.map { CGPoint(x: $0.0, y: $0.1) }) }
-        })
-    }
-
-    nonisolated(unsafe) private static let shapes: [String: Shape] = [
-        "plus": lines([(12, 5), (12, 19)], [(5, 12), (19, 12)]),
-        "xmark": lines([(6, 6), (18, 18)], [(18, 6), (6, 18)]),
-        "checkmark": lines([(5, 13), (10, 18), (19, 7)]),
-        "chevron.left": lines([(15, 5), (8, 12), (15, 19)]),
-        "chevron.right": lines([(9, 5), (16, 12), (9, 19)]),
-        "arrow.uturn.backward": Shape(lines: Path { path in
-            path.addLines([CGPoint(x: 8, y: 4), CGPoint(x: 4, y: 8), CGPoint(x: 8, y: 12)])
-            path.move(to: CGPoint(x: 4, y: 8))
-            path.addLine(to: CGPoint(x: 14, y: 8))
-            path.addCurve(to: CGPoint(x: 14, y: 19), control1: CGPoint(x: 21.3, y: 8), control2: CGPoint(x: 21.3, y: 19))
-            path.addLine(to: CGPoint(x: 9, y: 19))
-        }),
-        "arrow.uturn.forward": Shape(lines: Path { path in
-            path.addLines([CGPoint(x: 16, y: 4), CGPoint(x: 20, y: 8), CGPoint(x: 16, y: 12)])
-            path.move(to: CGPoint(x: 20, y: 8))
-            path.addLine(to: CGPoint(x: 10, y: 8))
-            path.addCurve(to: CGPoint(x: 10, y: 19), control1: CGPoint(x: 2.7, y: 8), control2: CGPoint(x: 2.7, y: 19))
-            path.addLine(to: CGPoint(x: 15, y: 19))
-        }),
-        "questionmark": Shape(lines: Path { path in
-            path.move(to: CGPoint(x: 8, y: 9))
-            path.addCurve(to: CGPoint(x: 12, y: 14.5), control1: CGPoint(x: 8, y: 2.5), control2: CGPoint(x: 20, y: 5))
-            path.move(to: CGPoint(x: 12, y: 19))
-            path.addLine(to: CGPoint(x: 12, y: 19.1))
-        }),
-        "lightbulb": Shape(lines: Path { path in
-            path.move(to: CGPoint(x: 9.5, y: 17))
-            path.addCurve(to: CGPoint(x: 12, y: 3), control1: CGPoint(x: 9.5, y: 13), control2: CGPoint(x: 1, y: 3))
-            path.addCurve(to: CGPoint(x: 14.5, y: 17), control1: CGPoint(x: 23, y: 3), control2: CGPoint(x: 14.5, y: 13))
-            path.closeSubpath()
-            path.addLines([CGPoint(x: 10, y: 20.5), CGPoint(x: 14, y: 20.5)])
-        }),
-    ]
 }

@@ -11,11 +11,19 @@ struct Probe: App {
         WindowGroup("Prova") {
             VStack {
                 Text("Ação, coração e pão de queijo").font(.system(size: 20, weight: .bold))
-                Canvas { context, size in Self.draw(&context, size) }
+                Canvas { context, size in
+                    if ProcessInfo.processInfo.environment["SOSSEGO_JOGO"] == "icones" {
+                        for (i, name) in Icons.names.enumerated() {
+                            context.draw(Text(Image(systemName: name)).font(.system(size: 26)), at: CGPoint(x: 20 + i % 20 * 44, y: 20 + i / 20 * 44))
+                        }
+                    } else {
+                        Self.draw(&context, size)
+                    }
+                }
             }
             .padding()
         }
-        .defaultSize(width: 640, height: 520)
+        .defaultSize(width: 920, height: 660)
     }
 
     /// Um pouco de tudo o que os jogos usam.

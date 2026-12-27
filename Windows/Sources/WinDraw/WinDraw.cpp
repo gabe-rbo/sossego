@@ -86,11 +86,11 @@ ComPtr<ID2D1StrokeStyle> strokeStyle(const WDStroke &stroke) {
 ComPtr<IDWriteTextLayout> textLayout(const WDText &text, float width) {
     if (!shared().factories()) return nullptr;
     // Fontes que vêm em todo Windows 10 e 11. Não há uma arredondada no Windows 10, então ela usa a comum.
-    static const wchar_t *families[] = {L"Segoe UI", L"Georgia", L"Segoe UI", L"Consolas"};
+    static const wchar_t *families[] = {L"Segoe UI", L"Georgia", L"Segoe UI", L"Consolas", L"Segoe UI Emoji"};
     ComPtr<IDWriteTextFormat> format;
     ComPtr<IDWriteTextLayout> layout;
     if (FAILED(shared().write->CreateTextFormat(
-            families[std::clamp(text.design, 0, 3)], nullptr, static_cast<DWRITE_FONT_WEIGHT>(text.weight),
+            families[std::clamp(text.design, 0, 4)], nullptr, static_cast<DWRITE_FONT_WEIGHT>(text.weight),
             text.isItalic ? DWRITE_FONT_STYLE_ITALIC : DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
             std::max(text.size, 0.1f), L"pt-BR", format.GetAddressOf()))) return nullptr;
     shared().write->CreateTextLayout(reinterpret_cast<const wchar_t *>(text.text), static_cast<UINT32>(text.length), format.Get(),
@@ -357,7 +357,9 @@ void wd_stroke(WDSurface *surface, WDShape *shape, const WDStroke *stroke) {
 void wd_text(WDSurface *surface, const WDText *text, float x, float y, float width) {
     auto layout = textLayout(*text, width);
     if (layout && surface->brush)
-        surface->context->DrawTextLayout(D2D1::Point2F(x, y), layout.Get(), surface->brush.Get(), D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
+        surface->context->DrawTextLayout(D2D1::Point2F(x, y), layout.Get(), surface->brush.Get(),
+            // Os ícones tirados da fonte de emoji saem em uma cor só.
+            text->design == 4 ? D2D1_DRAW_TEXT_OPTIONS_NONE : D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
 }
 
 void wd_measure(const WDText *text, float width, float *outWidth, float *outHeight) {

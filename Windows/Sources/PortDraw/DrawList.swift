@@ -23,7 +23,7 @@ public enum Paint: Equatable, Sendable {
 /// Um trecho de texto com uma aparência só.
 public struct TextRun: Hashable, Sendable {
     /// Os mesmos valores do CSS e do DirectWrite, de 100 a 900.
-    public enum Design: Int32, Sendable { case standard, serif, rounded, monospaced }
+    public enum Design: Int32, Sendable { case standard, serif, rounded, monospaced, pictures }
 
     public var string: String
     public var size: CGFloat
