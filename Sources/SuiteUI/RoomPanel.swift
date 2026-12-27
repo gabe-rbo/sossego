@@ -27,10 +27,10 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
 
     @State private var name = RoomCenter.shared.playerName
     @State private var draft: R.Options?
-    @State private var isOpening = false
     @State private var isConfirmingEnd = false
     @State private var failure: String?
     private var center: RoomCenter { .shared }
+    private var isOpening: Bool { center.opening != nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -105,17 +105,17 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
 
     private func open() {
         guard !isOpening, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return }
-        isOpening = true
         failure = nil
         center.playerName = name
         Task {
             do {
                 _ = try await center.host(name: name, game: session.game, rulesVersion: R.rulesVersion,
                                           seatCount: session.roomPlay?.seatCount(chosen) ?? 2)
+            } catch is CancellationError {
+                // A pessoa desistiu enquanto a sala abria.
             } catch {
                 failure = "Não foi possível abrir a sala. Confira se o Wi-Fi está ligado."
             }
-            isOpening = false
         }
     }
 

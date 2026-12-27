@@ -326,8 +326,8 @@ extension GameSession {
         match = nil
         failure = nil
         isMyTurn = false
-        // Quem só entrou na sala volta à biblioteca depois do aviso: uma partida nova aqui apareceria em "Continuar".
-        if wasGuest, RoomCenter.shared.notice?.isEmpty == false, store.read(game) == nil { return }
+        // Quem só entrou na sala volta à biblioteca: uma partida nova aqui apareceria em "Continuar".
+        if wasGuest, store.read(game) == nil { return }
         if isOpen { open() }
     }
 

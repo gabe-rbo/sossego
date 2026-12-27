@@ -186,4 +186,52 @@ private struct Drawer: ComputerPlayer {
         hers.close()
         #expect(hersStore.read("monte") == nil)
     }
+
+    @Test func whoLeavesTheRoomKeepsNoGameEither() async throws {
+        defer { RoomCenter.shared.leave() }
+        let mine = session(), ana = guest("Ana")
+        await wait { host.guestCount == 1 && ana.info != nil }
+        mine.startRoom(host, options: 3)
+        await wait { ana.table != nil }
+        RoomCenter.shared.join(ana)
+        let hersStore = SaveStore(directory: store.directory.appending(path: "saiu"))
+        let hers = GameSession<Draw>(game: "monte", store: hersStore)
+        hers.open()
+        await wait { hers.match != nil }
+        RoomCenter.shared.leave()
+        #expect(hers.room == nil && hers.match == nil && !hers.isPreparing)
+        hers.close()
+        #expect(hersStore.read("monte") == nil)
+    }
+
+    @Test func givingUpWhileARoomOpensClosesIt() async throws {
+        let center = RoomCenter.shared
+        defer { center.leave() }
+        func open() -> Task<HostRoom, any Error> {
+            Task { try await center.host(name: "Davi", game: "monte", rulesVersion: 1, seatCount: 2) }
+        }
+        // Fechar o jogo desiste da sala que estava abrindo.
+        let mine = session()
+        mine.open()
+        let first = open()
+        await wait { center.opening == "monte" }
+        mine.close()
+        #expect(center.opening == nil)
+        await #expect(throws: CancellationError.self) { try await first.value }
+        #expect(!center.isActive)
+        // Quem entrou em outra sala nesse meio-tempo continua nela.
+        let second = open()
+        await wait { center.opening == "monte" }
+        let ana = guest("Ana")
+        center.join(ana)
+        await #expect(throws: CancellationError.self) { try await second.value }
+        #expect(center.guest === ana && center.host == nil)
+        // Sair do jogo com a sala aberta, antes de começar, também a encerra.
+        _ = try await open().value
+        #expect(center.host != nil && center.opening == nil)
+        let again = session()
+        again.open()
+        again.close()
+        #expect(!center.isActive)
+    }
 }

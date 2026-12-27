@@ -16,6 +16,8 @@ import Testing
             server = link
             link.onMessage = { received.append($0); link.send(Data("oi, \($0.count)".utf8)) }
         }
+        // Com o Mac sobrecarregado, o anúncio demora.
+        _ = await listener.waitUntilAnnounced()
         let link = try await RoomFinder.connect(code: code)
         var replies: [Data] = []
         link.onMessage = { replies.append($0) }

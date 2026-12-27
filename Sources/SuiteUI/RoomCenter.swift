@@ -17,6 +17,10 @@ public final class RoomCenter {
     public internal(set) var waitingFor: [String] = []
     /// A partida da sala terminou aqui e a tela volta ao jogo local.
     @ObservationIgnored var onEnd: (() -> Void)?
+    /// O jogo da sala que ainda está abrindo. Abrir pode demorar, e nesse tempo a pessoa pode desistir.
+    private(set) var opening: String?
+    /// Muda a cada sala aberta, entrada ou saída: uma abertura que terminou tarde demais se reconhece por ele.
+    @ObservationIgnored private var attempt = 0
 
     init() {
         // Ao fechar o app, os outros Macs sabem na hora que a sala acabou, sem esperar a conexão cair.
@@ -35,10 +39,21 @@ public final class RoomCenter {
 
     public func host(name: String, game: String, rulesVersion: Int, seatCount: Int) async throws -> HostRoom {
         leave()
+        let mine = attempt
+        opening = game
+        defer { if attempt == mine { opening = nil } }
         let room = try await HostRoom.open(name: name, game: game, rulesVersion: rulesVersion, seatCount: seatCount)
-        leave()
+        guard attempt == mine else {
+            room.close()
+            throw CancellationError()
+        }
         host = room
         return room
+    }
+
+    /// A tela deste jogo fechou: a sala dele, aberta ou abrindo, acaba junto.
+    func leave(game: String) {
+        if opening == game || host?.info.game == game { leave() }
     }
 
     public func join(code: RoomCode, name: String) { join(GuestRoom(code: code, name: name)) }
@@ -53,6 +68,8 @@ public final class RoomCenter {
 
     /// Sai da sala; se foi este Mac que a abriu, ela acaba para todos.
     public func leave(notice: String? = nil) {
+        attempt += 1
+        opening = nil
         guard isActive else { return }
         let (host, guest) = (host, guest)
         finish(notice: notice)

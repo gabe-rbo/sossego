@@ -108,7 +108,7 @@ public final class GameSession<R: GameRules> {
     /// Para todo o trabalho em segundo plano e grava. A `GameScaffold` chama isto ao sair.
     public func close() {
         isOpen = false
-        if room != nil { RoomCenter.shared.leave() }
+        if room != nil { RoomCenter.shared.leave() } else { RoomCenter.shared.leave(game: game) }
         stopWork()
         isPreparing = false
         flush()

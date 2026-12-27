@@ -71,7 +71,11 @@ struct LibraryView: View {
                 .interactiveDismissDisabled()
         }
         .onChange(of: roomGame) {
-            guard let roomGame else { return }
+            guard let roomGame else {
+                // Quem saiu da sala por conta própria volta à biblioteca; quem recebeu um aviso, depois dele.
+                if room.guest == nil, !hasNotice { path = [] }
+                return
+            }
             isJoining = false
             path = [roomGame]
         }
