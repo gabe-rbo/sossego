@@ -81,7 +81,10 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
             canStartNew: !session.isGuest,
             optionsForm: optionsForm
         ) {
-            if let state = session.state { board(state) }
+            if let state = session.state {
+                // Cartas que saem pela borda de cima da mesa não aparecem atrás do aviso da sala.
+                board(state).clipShape(BelowNotice(isOn: session.supportsRooms && RoomStrip.isShown(isWaitingToGoOn: session.isWaitingToGoOn)))
+            }
         }
         .safeAreaInset(edge: .top, spacing: 0) { RoomStrip(isWaitingToGoOn: session.isWaitingToGoOn) }
         // A seta de voltar encerraria a sala sem aviso.
@@ -314,6 +317,16 @@ private struct BannerView<Actions: View>: View {
     }
 }
 
+/// Tudo ou, com o aviso à mostra, só o que está abaixo do alto da mesa.
+private struct BelowNotice: Shape {
+    let isOn: Bool
+
+    func path(in rect: CGRect) -> Path {
+        let far: CGFloat = 4000, top = isOn ? rect.minY : rect.minY - far
+        return Path(CGRect(x: rect.minX - far, y: top, width: rect.width + 2 * far, height: rect.maxY + far - top))
+    }
+}
+
 private struct HelpView: View {
     let info: GameInfo
 
@@ -327,6 +340,7 @@ private struct HelpView: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .fadesCutLines()
         .frame(width: 360)
         .frame(maxHeight: 460)
         .fixedSize(horizontal: false, vertical: true)

@@ -138,7 +138,7 @@ struct BuracoOverlays: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 3) {
                     if isTurn { Image(systemName: "play.fill").font(.system(size: 8)) }
-                    Text(names.seat(seat)).font(.system(size: 11.5, weight: .semibold))
+                    PersonName(names.seat(seat)).font(.system(size: 11.5, weight: .semibold))
                 }
                 .lineLimit(1)
                 Text(summary ?? (isTurn ? "Jogando" : BuracoNames.cards(count)))

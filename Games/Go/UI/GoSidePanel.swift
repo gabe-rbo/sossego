@@ -106,7 +106,7 @@ struct GoSidePanel: View {
             GoStoneView(color: color).frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(color.name).font(.headline)
-                if let role { Text(role).font(.callout).foregroundStyle(Theme.quietInk).lineLimit(1) }
+                if let role { PersonName(role).font(.callout).foregroundStyle(Theme.quietInk) }
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 0) {

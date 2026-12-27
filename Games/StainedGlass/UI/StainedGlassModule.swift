@@ -50,13 +50,13 @@ private struct StainedGlassScreen: View {
             StainedGlassModule.info, session: session,
             caption: { state in
                 let moves = state.movesLeft.map { $0 == 1 ? "1 jogada" : "\($0) jogadas" } ?? "Sem pressa"
-                return "\(moves) · \(quantity(state.score, "ponto", "pontos")) · recorde \(max(best, state.score))"
+                return "\(moves) · \(quantity(state.score, "ponto", "pontos")) · recorde \(tally(max(best, state.score)))"
             },
             result: { state, _ in
                 if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")) em 30 jogadas.", symbol: "trophy.fill")
                 } else {
-                    GameResult("Vitral pronto", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).",
+                    GameResult("Vitral pronto", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).",
                                symbol: "flag.checkered")
                 }
             },

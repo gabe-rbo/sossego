@@ -49,15 +49,15 @@ private struct PantryScreen: View {
         RealtimeScaffold(
             PantryModule.info, session: session,
             caption: { state in
-                "Fase \(state.level) · Vidas \(state.lives) · Pontos \(state.score) · "
-                    + "Recorde \(max(best, state.score))"
+                "Fase \(state.level) · Vidas \(state.lives) · Pontos \(tally(state.score)) · "
+                    + "Recorde \(tally(max(best, state.score)))"
             },
             result: { state, _ in
                 if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")), até a fase \(state.level).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

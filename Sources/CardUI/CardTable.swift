@@ -17,6 +17,13 @@ public struct CardPlacement: Equatable, Sendable {
 }
 
 extension [CardPlacement] {
+    /// Quanto aparece de uma carta aberta que a seguinte da coluna cobre; `nil` se nada a cobre por baixo.
+    func visibleHeight(at index: Int) -> CGFloat? {
+        guard indices.contains(index + 1), self[index].isFaceUp else { return nil }
+        let (card, next) = (self[index].origin, self[index + 1].origin)
+        return abs(next.x - card.x) < 0.5 && next.y - card.y > 0.5 ? next.y - card.y : nil
+    }
+
     /// A parte à vista de cada carta, sem as que estão totalmente cobertas. Serve para pilhas e leques
     /// alinhados na vertical ou na horizontal, que são os arranjos usados nas mesas.
     func visibleFrames(size: CGSize) -> [(placement: CardPlacement, frame: CGRect)] {
@@ -170,7 +177,7 @@ public struct CardTable<ZoneID: Hashable>: View {
         let isDragged = drag?.isMoving == true && drag?.cards.contains(card) == true
         let offset = isDragged ? drag!.translation : .zero
         let shape = RoundedRectangle(cornerRadius: metrics.cornerRadius, style: .continuous)
-        return CardView(card, isFaceUp: placement.isFaceUp, metrics: metrics)
+        return CardView(card, isFaceUp: placement.isFaceUp, metrics: metrics, visibleHeight: placements.visibleHeight(at: index))
             .equatable()
             .overlay {
                 if selection.contains(card) { shape.strokeBorder(Theme.selection, lineWidth: 3) }

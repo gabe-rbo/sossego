@@ -47,7 +47,7 @@ private struct BricksScreen: View {
         RealtimeScaffold(
             BricksModule.info, session: session,
             caption: { state in
-                "Fase \(state.level + 1) · Pontos \(state.score) · Recorde \(max(best, state.score))"
+                "Fase \(state.level + 1) · Pontos \(tally(state.score)) · Recorde \(tally(max(best, state.score)))"
             },
             result: { state, outcome in
                 let record = state.score > best ? " É o novo recorde!" : ""

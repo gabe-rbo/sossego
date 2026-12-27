@@ -30,6 +30,7 @@ struct SheetView: View {
                 rows
                 ScrollViewReader { reader in
                     ScrollView { rows }
+                        .fadesCutLines()
                         .onChange(of: marked, initial: true) {
                             if sheet.choices.indices.contains(marked) { reader.scrollTo(sheet.choices[marked].id) }
                         }

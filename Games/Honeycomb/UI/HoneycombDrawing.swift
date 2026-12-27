@@ -167,14 +167,15 @@ enum HoneycombDrawing {
     /// Uma etiqueta redonda com o quanto falta de um pedido.
     static func badge(_ text: String, terrain: Terrain, at point: CGPoint, size: CGFloat,
                       _ context: inout GraphicsContext) {
-        let box = CGRect(x: point.x - size * 0.46, y: point.y - size * 0.28, width: size * 0.92, height: size * 0.56)
+        let label = context.resolve(Text(text).font(.system(size: size * 0.34, weight: .semibold, design: .rounded))
+            .foregroundStyle(Theme.ink))
+        // "12/25" é mais largo que "5": a etiqueta acompanha o texto.
+        let width = max(size * 0.92, label.measure(in: CGSize(width: 999, height: 999)).width + size * 0.36)
+        let box = CGRect(x: point.x - width / 2, y: point.y - size * 0.28, width: width, height: size * 0.56)
         let shape = Path(roundedRect: box, cornerRadius: size * 0.28)
         context.fill(shape, with: .color(Theme.cell))
         context.stroke(shape, with: .color(detail(terrain)), lineWidth: max(1.5, size * 0.09))
-        context.draw(
-            Text(text).font(.system(size: size * 0.34, weight: .semibold, design: .rounded))
-                .foregroundStyle(Theme.ink),
-            at: point)
+        context.draw(label, at: point)
     }
 }
 

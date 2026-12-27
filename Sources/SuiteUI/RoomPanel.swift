@@ -99,6 +99,7 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
             Form { optionsForm(Binding { chosen } set: { draft = $0 }) }
                 .formStyle(.columns)
         }
+        .fadesCutLines()
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxHeight: 260)
         .fixedSize(horizontal: false, vertical: true)
@@ -182,15 +183,23 @@ struct RoomSeats: View {
                         .foregroundStyle(Theme.quietInk)
                         .frame(width: 18)
                         .accessibilityHidden(true)
-                    Text(info.seats[index]?.name ?? "Computador")
-                        .foregroundStyle(info.seats[index] == nil ? Theme.quietInk : Color.primary)
-                    if let note = note(index) { Text(note).font(.callout).foregroundStyle(Theme.quietInk) }
+                    // Um nome comprido manda a observação para a linha de baixo.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) { person(index) }
+                        VStack(alignment: .leading, spacing: 0) { person(index) }
+                    }
                     Spacer()
                     if let host, index > 0 { actions(host, index) }
                 }
                 .frame(minHeight: 22)
             }
         }
+    }
+
+    @ViewBuilder private func person(_ index: Int) -> some View {
+        Text(info.seats[index]?.name ?? "Computador")
+            .foregroundStyle(info.seats[index] == nil ? Theme.quietInk : Color.primary)
+        if let note = note(index) { Text(note).font(.callout).foregroundStyle(Theme.quietInk) }
     }
 
     private func symbol(_ person: RoomPerson?) -> String {
@@ -224,6 +233,8 @@ struct RoomSeats: View {
 struct RoomStrip: View {
     let isWaitingToGoOn: Bool
     private var center: RoomCenter { .shared }
+
+    static func isShown(isWaitingToGoOn: Bool) -> Bool { RoomStrip(isWaitingToGoOn: isWaitingToGoOn).text != nil }
 
     var body: some View {
         if let text {

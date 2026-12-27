@@ -44,14 +44,14 @@ private struct SnakeScreen: View {
     var body: some View {
         RealtimeScaffold(
             SnakeModule.info, session: session,
-            caption: { state in "Pontos \(state.score) · Recorde \(max(best, state.score))" },
+            caption: { state in "Pontos \(tally(state.score)) · Recorde \(tally(max(best, state.score)))" },
             result: { state, outcome in
                 if outcome == .solved {
                     GameResult("Campo cheio!", "Você ocupou o campo inteiro com \(quantity(state.score, "ponto", "pontos")).")
                 } else if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")).", symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

@@ -41,4 +41,24 @@ import Testing
         let far = [CardPlacement(deck[0], at: .zero), CardPlacement(deck[1], at: CGPoint(x: 0, y: 300))]
         #expect(far.visibleFrames(size: size).allSatisfy { $0.frame.size == size })
     }
+
+    @Test func squeezedColumnsFitAndKeepTheOpenCardsReadable() {
+        let metrics = CardMetrics(width: 76)
+        #expect(metrics.steps(faceDown: 2, faceUp: 3, room: 400) == (metrics.closedStep, metrics.openStep))
+        for (down, up, room) in [(6, 12, 200.0), (0, 19, 214), (5, 16, 250), (6, 1, 30)] {
+            let steps = metrics.steps(faceDown: down, faceUp: up, room: room)
+            #expect(CGFloat(down) * steps.closed + CGFloat(up - 1) * steps.open <= room + 0.01)
+            // As fechadas cedem primeiro.
+            #expect(steps.open == metrics.openStep || down == 0 || steps.closed < metrics.closedStep)
+        }
+    }
+
+    @Test func onlyTheCardBelowHidesTheIndex() {
+        let (a, b, c) = (Card(.ace, .clubs), Card(.two, .clubs), Card(.three, .clubs))
+        let column = [CardPlacement(a, at: .zero), CardPlacement(b, at: CGPoint(x: 0, y: 11)), CardPlacement(c, at: CGPoint(x: 20, y: 11))]
+        #expect(column.visibleHeight(at: 0) == 11)
+        #expect(column.visibleHeight(at: 1) == nil)
+        #expect(column.visibleHeight(at: 2) == nil)
+        #expect([CardPlacement(a, at: .zero, isFaceUp: false), column[1]].visibleHeight(at: 0) == nil)
+    }
 }

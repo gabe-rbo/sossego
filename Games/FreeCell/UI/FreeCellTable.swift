@@ -264,11 +264,9 @@ struct FreeCellLayout {
 
         let top = metrics.height + gap * 1.6
         for (index, column) in state.columns.enumerated() {
-            let steps = CGFloat(max(0, column.count - 1)) * metrics.openStep
-            let room = available.height - top - metrics.height
-            let squeeze = steps > room && steps > 0 ? max(0.2, room / steps) : 1
+            let step = metrics.steps(faceDown: 0, faceUp: column.count, room: available.height - top - metrics.height).open
             for (position, card) in column.enumerated() {
-                let y = top + CGFloat(position) * metrics.openStep * squeeze
+                let y = top + CGFloat(position) * step
                 placements.append(CardPlacement(card, at: CGPoint(x: x(index), y: y)))
             }
             zones.append(CardZone(

@@ -29,6 +29,17 @@ public struct CardMetrics: Equatable, Sendable {
     /// Quanto de uma carta aberta precisa aparecer para se ler o índice.
     public var openStep: CGFloat { (width * 0.32).rounded(.down) }
     public var closedStep: CGFloat { (width * 0.14).rounded(.down) }
+
+    /// Os passos de uma coluna que precisa caber em `room`, a distância da primeira à última carta. As fechadas cedem
+    /// antes, porque nada nelas se lê.
+    public func steps(faceDown: Int, faceUp: Int, room: CGFloat) -> (closed: CGFloat, open: CGFloat) {
+        let (down, up) = (CGFloat(faceDown), CGFloat(max(0, faceUp - 1)))
+        let excess = down * closedStep + up * openStep - max(0, room)
+        guard excess > 0 else { return (closedStep, openStep) }
+        let closed = down > 0 ? max(closedStep * 0.4, closedStep - excess / down) : closedStep
+        let open = up > 0 ? min(openStep, max(openStep * 0.2, (room - down * closed) / up)) : openStep
+        return (closed, open)
+    }
 }
 
 /// Uma carta, desenhada em código. Vira com uma animação quando `isFaceUp` muda.
@@ -36,21 +47,24 @@ public struct CardView: View, Equatable {
     private let card: Card
     private let isFaceUp: Bool
     private let metrics: CardMetrics
+    private let visibleHeight: CGFloat?
 
-    public init(_ card: Card, isFaceUp: Bool, metrics: CardMetrics) {
+    /// - Parameter visibleHeight: quanto do alto da carta aparece, se outra a cobre por baixo. O índice encolhe para caber.
+    public init(_ card: Card, isFaceUp: Bool, metrics: CardMetrics, visibleHeight: CGFloat? = nil) {
         self.card = card
         self.isFaceUp = isFaceUp
         self.metrics = metrics
+        self.visibleHeight = visibleHeight
     }
 
     public nonisolated static func == (a: CardView, b: CardView) -> Bool {
-        a.card == b.card && a.isFaceUp == b.isFaceUp && a.metrics == b.metrics
+        a.card == b.card && a.isFaceUp == b.isFaceUp && a.metrics == b.metrics && a.visibleHeight == b.visibleHeight
     }
 
     public var body: some View {
         Color.clear
             .frame(width: metrics.width, height: metrics.height)
-            .modifier(Flip(angle: isFaceUp ? 0 : 180, card: card, metrics: metrics))
+            .modifier(Flip(angle: isFaceUp ? 0 : 180, card: card, metrics: metrics, visibleHeight: visibleHeight))
             .accessibilityElement()
             .accessibilityLabel(isFaceUp ? card.name : "carta fechada")
     }
@@ -60,6 +74,7 @@ private struct Flip: ViewModifier, Animatable {
     var angle: Double
     let card: Card
     let metrics: CardMetrics
+    let visibleHeight: CGFloat?
 
     nonisolated var animatableData: Double {
         get { angle }
@@ -70,7 +85,7 @@ private struct Flip: ViewModifier, Animatable {
         content
             .overlay {
                 if angle < 90 {
-                    CardFace(card: card, metrics: metrics)
+                    CardFace(card: card, metrics: metrics, visibleHeight: visibleHeight)
                 } else {
                     CardBack(metrics: metrics).scaleEffect(x: -1)
                 }
@@ -82,6 +97,7 @@ private struct Flip: ViewModifier, Animatable {
 private struct CardFace: View {
     let card: Card
     let metrics: CardMetrics
+    let visibleHeight: CGFloat?
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: metrics.cornerRadius, style: .continuous) }
     private var paper: Color { Color(light: 0xFEFDFA, dark: 0xE9E7E1) }
@@ -89,24 +105,35 @@ private struct CardFace: View {
     var body: some View {
         shape.fill(paper)
             .overlay { shape.strokeBorder(.black.opacity(0.16), lineWidth: 0.75) }
-            .overlay(alignment: .topLeading) { index.padding(metrics.width * 0.07) }
+            .overlay(alignment: .topLeading) {
+                index
+                    .padding(.leading, metrics.width * 0.07)
+                    .padding(.top, squeezed == nil ? metrics.width * 0.07 : 1)
+            }
             .overlay(alignment: .bottomTrailing) { emblem.padding(metrics.width * 0.08) }
             .foregroundStyle(card.suit?.color ?? Color(light: 0x7A4FB0, dark: 0x7A4FB0))
     }
 
+    /// A altura do índice em uma carta quase toda coberta; `nil` se há espaço de sobra.
+    private var squeezed: CGFloat? {
+        visibleHeight.flatMap { $0 < metrics.width * 0.31 ? max(6, $0 - 1.5) : nil }
+    }
+
     private var index: some View {
-        HStack(spacing: metrics.width * 0.04) {
+        // Um algarismo tem 0,72 do tamanho da letra.
+        let size = min(metrics.width * 0.25, squeezed.map { ($0 - 1) / 0.72 } ?? .infinity)
+        return HStack(spacing: metrics.width * 0.04) {
             if let rank = card.rank, let suit = card.suit {
                 Text(rank.symbol)
-                    .font(.system(size: metrics.width * 0.25, weight: .semibold, design: .rounded))
+                    .font(.system(size: size, weight: .semibold, design: .rounded))
                 Image(systemName: suit.symbolName)
-                    .font(.system(size: metrics.width * 0.16))
+                    .font(.system(size: size * 0.64))
             } else {
                 Image(systemName: "star.fill")
-                    .font(.system(size: metrics.width * 0.2))
+                    .font(.system(size: size * 0.8))
             }
         }
-        .frame(height: metrics.width * 0.24)
+        .frame(height: squeezed ?? metrics.width * 0.24)
     }
 
     @ViewBuilder private var emblem: some View {

@@ -46,13 +46,13 @@ private struct BeltScreen: View {
     var body: some View {
         RealtimeScaffold(
             BeltModule.info, session: session,
-            caption: { state in "Onda \(state.wave) · Pontos \(state.score) · Recorde \(max(best, state.score))" },
+            caption: { state in "Onda \(state.wave) · Pontos \(tally(state.score)) · Recorde \(tally(max(best, state.score)))" },
             result: { state, _ in
                 if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")), até a onda \(state.wave).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim de jogo", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

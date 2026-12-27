@@ -50,7 +50,7 @@ struct VeredasPanel: View {
                 let isTurn = state.current != nil && state.turn == player
                 HStack(spacing: 7) {
                     BannerIcon(player: player).frame(width: 17, height: 21)
-                    Text(names.name(player)).fontWeight(isTurn ? .bold : .regular).lineLimit(1)
+                    PersonName(names.name(player)).fontWeight(isTurn ? .bold : .regular)
                     Spacer(minLength: 2)
                     Label("\(state.table.flags[player])", systemImage: "flag.fill")
                         .labelStyle(CompactLabel())

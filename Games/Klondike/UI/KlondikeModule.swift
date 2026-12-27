@@ -187,18 +187,16 @@ struct KlondikeLayout {
 
         let top = metrics.height + gap * 1.4
         for (index, column) in state.tableau.enumerated() {
-            let steps = CGFloat(column.faceDown.count) * metrics.closedStep
-                + CGFloat(max(0, column.faceUp.count - 1)) * metrics.openStep
-            let room = available.height - top - metrics.height
-            let squeeze = steps > room && steps > 0 ? max(0.2, room / steps) : 1
+            let steps = metrics.steps(
+                faceDown: column.faceDown.count, faceUp: column.faceUp.count, room: available.height - top - metrics.height)
             var y = top
             for card in column.faceDown {
                 placements.append(CardPlacement(card, at: CGPoint(x: x(index), y: y), isFaceUp: false))
-                y += metrics.closedStep * squeeze
+                y += steps.closed
             }
             for card in column.faceUp {
                 placements.append(CardPlacement(card, at: CGPoint(x: x(index), y: y)))
-                y += metrics.openStep * squeeze
+                y += steps.open
             }
             zones.append(CardZone(
                 .tableau(index),

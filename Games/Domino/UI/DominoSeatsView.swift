@@ -52,10 +52,8 @@ struct DominoSeatsView: View {
     /// passaria a conter a si mesma sem fim.
     private func seatBadge(_ seat: Int) -> some View {
         let isTurn = !isOver && state.turn == seat
-        return Text(names.seat(seat))
+        return PersonName(names.seat(seat))
             .font(.system(size: 11, weight: .semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.92)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(isTurn ? Theme.cell : .clear, in: .capsule)
@@ -137,8 +135,9 @@ struct DominoSeatsView: View {
         let short = screen.small
         let step = min(short + 3, (frame.height - header - short) / CGFloat(max(1, total - 1)))
         return ZStack(alignment: .topLeading) {
+            // A margem da mesa ainda dá um pouco de cada lado.
             seatBadge(seat)
-                .fixedSize()
+                .frame(width: frame.width + 20)
                 .position(x: frame.midX, y: frame.minY + 10)
             Text(count(seat))
                 .font(.system(size: 11))

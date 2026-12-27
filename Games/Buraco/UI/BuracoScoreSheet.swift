@@ -15,7 +15,7 @@ struct BuracoScoreSheet: View {
     var body: some View {
         ViewThatFits(in: .vertical) {
             content
-            ScrollView { content }
+            ScrollView { content }.fadesCutLines()
         }
         .frame(maxWidth: 380)
         .background(Theme.cell, in: .rect(cornerRadius: 16, style: .continuous))

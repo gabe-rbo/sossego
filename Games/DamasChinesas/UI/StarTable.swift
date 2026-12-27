@@ -77,7 +77,7 @@ private struct StarPlayerRow: View {
             StarBall(seat: seat).frame(width: 28, height: 28)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(StarText.name(seat, state)).font(.headline).lineLimit(1)
+                    PersonName(StarText.name(seat, state)).font(.headline)
                     Spacer(minLength: 4)
                     Text(StarText.arrived(seat, state)).font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk)
                 }
@@ -109,7 +109,7 @@ private struct StarPlayerChip: View {
         let isTurn = state.ending == nil && state.turn == seat
         HStack(spacing: 6) {
             StarBall(seat: seat).frame(width: 22, height: 22)
-            if !isShort { Text(StarText.name(seat, state)).fontWeight(.semibold).lineLimit(1) }
+            if !isShort { PersonName(StarText.name(seat, state)).fontWeight(.semibold) }
             Text(isShort ? "\(state.arrived(seat))" : StarText.arrived(seat, state)).monospacedDigit().foregroundStyle(Theme.quietInk).fixedSize()
         }
         .padding(.horizontal, 10)

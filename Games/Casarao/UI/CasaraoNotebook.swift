@@ -148,6 +148,7 @@ struct InquiryList: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .fadesCutLines()
         }
         .padding(14)
         .frame(width: 330, height: 380, alignment: .top)

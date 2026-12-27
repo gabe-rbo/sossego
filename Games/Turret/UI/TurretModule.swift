@@ -49,14 +49,14 @@ private struct TurretScreen: View {
         RealtimeScaffold(
             TurretModule.info, session: session,
             caption: { state in
-                "Fiadas \(state.courses) · Pontos \(state.score) · Recorde \(max(best, state.score))"
+                "Fiadas \(state.courses) · Pontos \(tally(state.score)) · Recorde \(tally(max(best, state.score)))"
             },
             result: { state, _ in
                 if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")) e \(quantity(state.courses, "fiada", "fiadas")).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Fim da obra", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).", symbol: "flag.checkered")
+                    GameResult("Fim da obra", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).", symbol: "flag.checkered")
                 }
             },
             board: { _, _ in

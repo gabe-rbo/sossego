@@ -87,7 +87,7 @@ struct CasaraoTableView: View {
                                     .offset(x: 3, y: 3)
                             }
                         }
-                    Text(state.name(seat)).font(.system(size: 12, weight: isTurn ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.85)
+                    PersonName(state.name(seat)).font(.system(size: 12, weight: isTurn ? .bold : .medium))
                         .strikethrough(isOut)
                     if !isTight {
                         Text("\(state.handCounts[seat])").font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -95,7 +95,7 @@ struct CasaraoTableView: View {
                     }
                 }
                 .padding(.horizontal, isTight ? 3 : 5)
-                .frame(maxWidth: 130, minHeight: 25)
+                .frame(maxWidth: 180, minHeight: 25)
                 .background(CasaraoStyle.panel, in: .rect(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)

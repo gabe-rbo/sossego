@@ -46,10 +46,10 @@ private struct DobraScreen: View {
             caption: caption,
             result: { state, outcome in
                 outcome == .solved
-                    ? GameResult("Meta cumprida", "Você chegou a \(state.largest) e fez \(state.score) pontos.",
+                    ? GameResult("Meta cumprida", "Você chegou a \(state.largest) e fez \(quantity(state.score, "ponto", "pontos")).",
                                  symbol: "trophy.fill")
                     : GameResult("Sem espaço para deslizar",
-                                 "Você chegou a \(state.largest) e fez \(state.score) pontos.",
+                                 "Você chegou a \(state.largest) e fez \(quantity(state.score, "ponto", "pontos")).",
                                  symbol: "square.grid.3x3.fill")
             },
             board: { state in DobraBoardView(state: state, session: session) },
@@ -77,6 +77,6 @@ private struct DobraScreen: View {
     private func caption(_ state: DobraState) -> String {
         let best = max(records.best(mode), state.score)
         let goal = state.hasReachedGoal ? "meta \(1 << state.goal) cumprida" : "meta \(1 << state.goal)"
-        return "\(state.side) × \(state.side), \(goal) · \(state.score) pontos · recorde \(best)"
+        return "\(state.side) × \(state.side), \(goal) · \(quantity(state.score, "ponto", "pontos")) · recorde \(tally(best))"
     }
 }

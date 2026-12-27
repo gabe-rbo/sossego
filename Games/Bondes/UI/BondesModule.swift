@@ -88,7 +88,7 @@ private struct BondesScreen: View {
         let isRecord = state.delivered > best
         return GameResult(
             isRecord ? "Novo recorde!" : medal.map { "\($0)!" } ?? "A cidade parou",
-            score + (isRecord ? medal.map { " Medalha de \($0.lowercased())." } ?? "" : best > 0 ? " O recorde é \(best)." : ""),
+            score + (isRecord ? medal.map { " Medalha de \($0.lowercased())." } ?? "" : best > 0 ? " O recorde é \(tally(best))." : ""),
             symbol: state.medals > 0 || isRecord ? "trophy.fill" : "tram.fill")
     }
 }

@@ -122,4 +122,13 @@ import Testing
         #expect(Self.problems(in: ".disabled(!ready)\n.opacity(ready ? 1 : 0.45)").count == 1)
         #expect(Self.problems(in: "Image(systemName: a).font(.system(size: 8))\nText(a).font(.system(size: 10))").isEmpty)
     }
+
+    @Test func longNamesShortenWithoutLosingWhatTellsThemApart() {
+        #expect(PersonName.forms(of: "Maria Fernanda Sá") == ["Maria Fernanda Sá", "Maria S.", "Maria"])
+        #expect(PersonName.forms(of: "Ana Beatriz 2") == ["Ana Beatriz 2", "Ana 2"])
+        #expect(PersonName.forms(of: "Ana 2") == ["Ana 2"])
+        #expect(PersonName.forms(of: "Lu Sá") == ["Lu Sá", "Lu"])
+        #expect(PersonName.forms(of: "Você") == ["Você"])
+        #expect(PersonName.forms(of: "") == [""])
+    }
 }

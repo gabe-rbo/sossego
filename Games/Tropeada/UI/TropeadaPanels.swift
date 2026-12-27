@@ -239,7 +239,7 @@ struct TropeadaScoreView: View {
             // Só rola se não couber.
             ViewThatFits(in: .vertical) {
                 rows
-                ScrollView { rows }
+                ScrollView { rows }.fadesCutLines()
             }
         }
         .foregroundStyle(TropeadaArt.ink)

@@ -46,13 +46,13 @@ private struct HoneycombScreen: View {
     var body: some View {
         GameScaffold(
             HoneycombModule.info, session: session,
-            caption: { state in "\(quantity(state.score, "ponto", "pontos")) · recorde \(max(best, state.score))" },
+            caption: { state in "\(quantity(state.score, "ponto", "pontos")) · recorde \(tally(max(best, state.score)))" },
             result: { state, _ in
                 if state.score > best {
                     GameResult("Novo recorde!", "\(quantity(state.score, "ponto", "pontos")) em \(quantity(state.tiles.count, "peça", "peças")).",
                                symbol: "trophy.fill")
                 } else {
-                    GameResult("Paisagem pronta", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(best).",
+                    GameResult("Paisagem pronta", "\(quantity(state.score, "ponto", "pontos")). O recorde é \(tally(best)).",
                                symbol: "flag.checkered")
                 }
             },

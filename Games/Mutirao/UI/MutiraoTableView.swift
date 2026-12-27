@@ -66,11 +66,11 @@ struct MutiraoTableView: View {
             if isNarrow {
                 VStack(spacing: 6) {
                     status
-                    if showsHands { ScrollView { hands }.frame(maxHeight: .infinity) } else {
+                    if showsHands { ScrollView { hands }.fadesCutLines().frame(maxHeight: .infinity) } else {
                         MutiraoMap(state: state, size: CGSize(width: size.width, height: max(150, size.height - 186)), open: open, selected: selected, choose: choose)
                         ViewThatFits(in: .vertical) {
                             stage(isTight: true)
-                            ScrollView { stage(isTight: true) }
+                            ScrollView { stage(isTight: true) }.fadesCutLines()
                         }
                         .frame(maxHeight: .infinity)
                     }
@@ -107,7 +107,7 @@ struct MutiraoTableView: View {
                             Spacer(minLength: 0)
                         }
                         VStack(spacing: 10) {
-                            ScrollView { hands }
+                            ScrollView { hands }.fadesCutLines()
                             stage(isTight: false)
                         }
                     }
@@ -440,6 +440,7 @@ struct MutiraoTableView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
+        .fadesCutLines()
         .frame(minHeight: 60, idealHeight: 60, maxHeight: .infinity)
         .background(MutiraoStyle.panel.opacity(0.6), in: .rect(cornerRadius: 9, style: .continuous))
     }
@@ -539,6 +540,7 @@ private struct ThreatList: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .fadesCutLines()
         }
         .padding(14)
         .frame(width: 340, height: 400, alignment: .top)

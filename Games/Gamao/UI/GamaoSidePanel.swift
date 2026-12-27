@@ -62,7 +62,7 @@ struct GamaoSidePanel: View {
             }
             .font(.callout.monospacedDigit())
         }
-        .followsNewest(history.last?.text)
+        .followsNewest("\(history.count) \(history.last?.text ?? "")")
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Jogadas recentes")
