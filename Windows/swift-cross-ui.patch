@@ -22,10 +22,20 @@ index 0eaa39d..1a00110 100644
              let lengthStart = data.count - 16
              let jsonLength = parseBigEndianUInt64(startingAt: lengthStart, in: data)
 diff --git a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift b/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
-index 3bb50e7..dbdca9f 100644
+index 3bb50e7..0779315 100644
 --- a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
 +++ b/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
-@@ -53,7 +53,7 @@ public struct EnvironmentValues {
+@@ -42,6 +42,9 @@ public struct EnvironmentValues {
+     /// events can propagate.
+     @_spi(Backends) public var onResize: @MainActor (_ newSize: ViewSize) -> Void
+ 
++    /// How many view graph nodes contain the current one. Used to update outer views first.
++    var viewGraphDepth = 0
++
+     /// Backing storage for extensible subscript
+     private var values: [ObjectIdentifier: Any]
+ 
+@@ -53,7 +56,7 @@ public struct EnvironmentValues {
      /// layout caching because those updates are guaranteed to be non-final. The
      /// reason that we can't cache on non-final updates is that the last layout
      /// proposal received by each view must be its intended final proposal.
@@ -34,7 +44,7 @@ index 3bb50e7..dbdca9f 100644
  
      /// Backing storage for observable subscript
      private var observableObjects: [ObjectIdentifier: any ObservableObject]
-@@ -462,6 +462,9 @@ extension EnvironmentValues {
+@@ -462,6 +465,9 @@ extension EnvironmentValues {
      /// The number of lines text can occupy and whether to reserve that space.
      @Entry public var lineLimitSettings: LineLimit?
  
@@ -87,6 +97,97 @@ index 4edf251..b2483d3 100644
              }
              .map { index, _ in
                  index
+diff --git a/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift b/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift
+index ec66e53..5ce6af8 100644
+--- a/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift
++++ b/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift
+@@ -63,6 +63,9 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
+     /// Used by the ``ModelObserver`` protocol to prevent duplicate view updates.
+     var currentViewModelObservationID: UInt64?
+ 
++    /// Whether something the view depends on has changed since its last computation.
++    private var isOutdated = false
++
+     /// Creates a node for a given view while also creating the nodes for its children, creating
+     /// the view's widget, and starting to observe its state for changes.
+     public init(
+@@ -131,14 +134,27 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
+             }
+ 
+             let cancellable = value.didChange.observeAsUIUpdater(backend: backend) { [weak self] in
+-                self?.bottomUpUpdate()
++                self?.setNeedsUpdate()
+             }
+             cancellables.append(cancellable)
+         }
+     }
+ 
+     func viewModelDidChange<B: BackendFeatures.Core>(backend: B) {
+-        bottomUpUpdate()
++        setNeedsUpdate()
++    }
++
++    /// Queues an update of the view. A single change usually affects many nodes: observations made
++    /// by a view are also made by all of its ancestors. Updating the outermost node first updates most
++    /// of the others along with it, and those are then skipped.
++    private func setNeedsUpdate() {
++        guard !isOutdated else { return }
++        isOutdated = true
++        ViewUpdateQueue.shared.add(depth: parentEnvironment.viewGraphDepth, backend: backend) { [weak self] in
++            guard let self, self.isOutdated else { return }
++            self.isOutdated = false
++            self.bottomUpUpdate()
++        }
+     }
+ 
+     /// Triggers the view to be updated as part of a bottom-up chain of updates (where either the
+@@ -163,10 +179,12 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
+     }
+ 
+     private func updateEnvironment(_ environment: EnvironmentValues) -> EnvironmentValues {
+-        environment.with(\.onResize) { [weak self] _ in
++        var environment = environment.with(\.onResize) { [weak self] _ in
+             guard let self else { return }
+             self.bottomUpUpdate()
+         }
++        environment.viewGraphDepth += 1
++        return environment
+     }
+ 
+     /// Recomputes the view's body and computes its layout and the layout of
+@@ -223,6 +241,7 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
+ 
+         parentEnvironment = environment
+         lastProposedSize = proposedSize
++        isOutdated = false
+ 
+         let previousView: NodeView?
+         if let newView {
+@@ -307,3 +326,24 @@ public class ViewGraphNode<NodeView: View, Backend: BaseAppBackend>: ModelObserv
+         return currentLayout
+     }
+ }
++
++/// Collects the updates caused by a change and runs them together, outermost views first.
++@MainActor
++private final class ViewUpdateQueue {
++    static let shared = ViewUpdateQueue()
++
++    private var updates: [(depth: Int, update: @MainActor () -> Void)] = []
++
++    func add<Backend: BaseAppBackend>(depth: Int, backend: Backend, _ update: @escaping @MainActor () -> Void) {
++        updates.append((depth, update))
++        guard updates.count == 1 else { return }
++        backend.runInMainThread {
++            // Changes made by these updates go into the next batch.
++            let updates = self.updates
++            self.updates = []
++            for (_, update) in updates.sorted(by: { $0.depth < $1.depth }) {
++                update()
++            }
++        }
++    }
++}
 diff --git a/Sources/SwiftCrossUI/Views/Button.swift b/Sources/SwiftCrossUI/Views/Button.swift
 index 7112387..e99a92b 100644
 --- a/Sources/SwiftCrossUI/Views/Button.swift
@@ -117,10 +218,20 @@ index 7112387..e99a92b 100644
          backend.setSize(of: widget, to: layout.size.vector)
      }
 diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
-index 333cec8..afbdf3a 100644
+index 333cec8..6a5162d 100644
 --- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
 +++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
-@@ -293,12 +293,14 @@ struct FlexibleFrameView<Child: View>: TypeSafeView {
+@@ -163,7 +163,8 @@ struct StrictFrameView<Child: View>: TypeSafeView {
+ 
+         return ViewLayoutResult(
+             size: frameSize,
+-            childResults: [childResult]
++            childResults: [childResult],
++            participateInStackLayoutsWhenEmpty: childResult.participatesInStackLayouts
+         )
+     }
+ 
+@@ -293,17 +294,20 @@ struct FlexibleFrameView<Child: View>: TypeSafeView {
          let childSize = childResult.size
  
          var frameSize = clampSize(childSize)
@@ -139,6 +250,13 @@ index 333cec8..afbdf3a 100644
          }
  
          return ViewLayoutResult(
+             size: frameSize,
+-            childResults: [childResult]
++            childResults: [childResult],
++            participateInStackLayoutsWhenEmpty: childResult.participatesInStackLayouts
+         )
+     }
+ 
 diff --git a/Sources/SwiftCrossUI/Views/Text.swift b/Sources/SwiftCrossUI/Views/Text.swift
 index 00b21d8..f8b20a1 100644
 --- a/Sources/SwiftCrossUI/Views/Text.swift

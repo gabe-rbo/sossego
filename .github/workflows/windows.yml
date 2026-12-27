@@ -127,6 +127,7 @@ jobs:
         shell: pwsh
         env:
           JOGOS: ${{ inputs.jogos }}
+          SOSSEGO_SONDA: ${{ inputs.vezes != '0' && '1' || '' }}
         run: |
           git config --global core.longpaths true
           # A cópia guardada perde os atalhos de arquivo desta biblioteca; sem a pasta, o Swift a busca de novo.

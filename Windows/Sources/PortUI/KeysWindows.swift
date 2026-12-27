@@ -29,7 +29,7 @@ extension View {
                 GetProcessTimes(GetCurrentProcess(), &made, &exited, &kernel, &user)
                 GetSystemTimePreciseAsFileTime(&now)
                 func ticks(_ time: FILETIME) -> UInt64 { UInt64(time.dwHighDateTime) << 32 | UInt64(time.dwLowDateTime) }
-                FileHandle.standardError.write(Data("medida: abriu em \((ticks(now) - ticks(made)) / 10_000) ms\n".utf8))
+                FileHandle.standardError.write(Data("medida: abriu em \((ticks(now) - ticks(made)) / 10_000) ms, em \(Int(ProcessInfo.processInfo.systemUptime * 1000))\n".utf8))
             }
         }
         let icon = Bundle.main.bundleURL.appendingPathComponent("Sossego.ico").path(percentEncoded: false)
