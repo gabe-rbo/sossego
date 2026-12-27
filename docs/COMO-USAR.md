@@ -3,6 +3,8 @@
 O que é igual em todos os jogos da versão para Mac. As regras de cada um estão no README dele, em `Games/<Nome>/`, e
 dentro do app, em **Como jogar** (⌘?).
 
+No Windows quase tudo é igual: use **Ctrl** no lugar de ⌘. As partidas ficam em `%LOCALAPPDATA%\Sossego`.
+
 ## Começar e continuar
 
 - Escolha um jogo na biblioteca, ou busque pelo nome. Os que você começou aparecem em **Continuar**.

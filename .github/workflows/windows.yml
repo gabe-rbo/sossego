@@ -280,10 +280,26 @@ jobs:
             if ($app.HasExited) { $script:falhas++ } else { Stop-Process $app }
           }
           Experimentar ''
+          # As estações mudam a cada partida: são os discos claros do mapa, com o desenho no meio.
+          function Estacoes {
+            $i = New-Object System.Drawing.Bitmap 1920, 1080
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+            $discos = @()
+            for ($y = 275; $y -lt 785; $y += 3) { for ($x = 540; $x -lt 1378; $x += 3) {
+              $c = $i.GetPixel($x, $y)
+              if ($c.R -ne 255 -or $c.G -ne 251 -or $c.B -ne 239) { continue }
+              $d = $discos | Where-Object { [Math]::Abs($_.x0 - $x) -lt 80 -and [Math]::Abs($_.x1 - $x) -lt 80 -and $y - $_.y0 -lt 80 } | Select-Object -First 1
+              if ($d) { $d.x0 = [Math]::Min($d.x0, $x); $d.x1 = [Math]::Max($d.x1, $x); $d.y1 = $y; $d.n++ }
+              else { $discos += [pscustomobject]@{ x0 = $x; x1 = $x; y0 = $y; y1 = $y; n = 1 } }
+            } }
+            $achados = @($discos | Where-Object n -gt 100 | ForEach-Object { , @((($_.x0 + $_.x1) / 2 - 420), (($_.y0 + $_.y1) / 2 - 127)) })
+            "estações: $($achados | ForEach-Object { "($($_ -join ', '))" })" | Tee-Object -Append C:\fotos\estado.txt | Out-Host
+            return $achados
+          }
           # No tabuleiro: funda um rancho, abre um menu, traça uma rua e uma linha de bonde e leva uma carta a outra coluna. Só na escala de 100%, em que os lugares são conhecidos.
           $noTabuleiro = @{ rincao = { Apertar $app 364 487; Apertar $app 498 567 }; xepa = { Apertar $app 126 506 }
             alvara = { [System.Windows.Forms.SendKeys]::SendWait('1'); Start-Sleep 1; Apertar $app 260 330 480 330 'tabuleiro-alvara' }
-            bondes = { Apertar $app 710 234 787 460 'tabuleiro-bondes' }; klondike = { Apertar $app 815 450 678 450 'tabuleiro-klondike' } }
+            bondes = { $e = Estacoes; Apertar $app $e[0][0] $e[0][1] $e[1][0] $e[1][1] 'tabuleiro-bondes' }; klondike = { Apertar $app 815 450 678 450 'tabuleiro-klondike' } }
           foreach ($jogo in $noTabuleiro.Keys) {
             if ($jogos -notcontains $jogo) { continue }
             $env:SOSSEGO_JOGO = $jogo

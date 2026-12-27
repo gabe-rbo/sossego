@@ -53,7 +53,38 @@ Arraste o app para o Lixo. Para apagar também as partidas salvas, no Finder use
 
 ## No Windows
 
-Uma versão para Windows 11 está em construção e ainda não pode ser baixada.
+Precisa do **Windows 11** em um PC com processador Intel ou AMD de 64 bits. O download tem cerca de 90 MB e não pede senha de
+administrador.
+
+1. Baixe **Sossego-windows-instalador.exe** na [última versão](https://github.com/gabe-rbo/sossego/releases/latest) e abra.
+2. O programa não tem assinatura digital, que é paga. Por isso o Windows pode avisar que protegeu o computador. Se você confia
+   neste repositório, clique em **Mais informações** e em **Executar assim mesmo**.
+3. Avance até o fim. O Sossego fica no menu Iniciar e, se você quiser, na área de trabalho.
+
+Para atualizar, baixe e abra o instalador novo: as partidas ficam.
+
+### Se algo der errado
+
+- **O Windows bloqueia e não oferece "Executar assim mesmo":** deve ser o
+  [Controle Inteligente de Aplicativos](https://support.microsoft.com/pt-BR/Windows/Security/threat-malware-protection/smart-app-control-frequently-asked-questions),
+  que vem ligado em alguns PCs e não abre exceção para um programa só. Com ele ligado, o Sossego não abre. Desligá-lo tira essa
+  proteção de todos os programas, não só deste: leia a página da Microsoft antes de decidir.
+- **O PC é da escola ou da empresa:** quem administra pode ter bloqueado programas de fora.
+- **As salas não encontram ninguém:** ao abrir uma sala, o Windows pode perguntar se o Sossego pode usar a rede. Permita só em
+  **redes privadas**, em casa. Se você recusou, procure **Permitir um aplicativo pelo Firewall do Windows** no menu Iniciar,
+  clique em **Alterar configurações** e marque o Sossego em **Privada**. O Wi-Fi de casa também precisa estar como **Rede
+  privada**, em Configurações > Rede e Internet > Propriedades. Não mude isso em redes públicas.
+
+### O que ainda não foi testado
+
+Os 85 jogos foram abertos, e o instalador foi provado, em uma máquina de testes com Windows Server 2025, não em um PC com
+Windows 11. Ninguém ouviu ainda os sons e as músicas no Windows, nem jogou em sala entre um Mac e um PC. O leitor de tela ainda
+não descreve os tabuleiros nesta versão.
+
+### Desinstalar
+
+Em Configurações > Aplicativos > Aplicativos instalados, procure o Sossego e escolha **Desinstalar**. Para
+apagar também as partidas salvas, apague a pasta `%LOCALAPPDATA%\Sossego`.
 
 ## Compilar
 

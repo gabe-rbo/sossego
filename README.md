@@ -1,6 +1,6 @@
 # Sossego
 
-**85 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**85 jogos leves para Mac e Windows, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
@@ -18,7 +18,10 @@ curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh |
 ```
 
 Se preferir baixar pelo navegador, siga o passo a passo em **[Instalar](INSTALAR.md)**, que também explica o aviso do macOS
-na primeira abertura. A versão para Windows está em construção.
+na primeira abertura.
+
+**No Windows 11**, baixe **Sossego-windows-instalador.exe** na [última versão](https://github.com/gabe-rbo/sossego/releases/latest)
+e abra. O passo a passo, os avisos do Windows e o que ainda não foi testado estão em [Instalar](INSTALAR.md#no-windows).
 
 Depois de instalar, veja [Como usar](docs/COMO-USAR.md): atalhos, som, níveis e salas.
 
