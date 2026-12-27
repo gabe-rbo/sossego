@@ -52,6 +52,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
             isPreparing: session.isPreparing, failure: session.failure,
             result: finalResult,
             options: session.options, undo: nil, redo: nil,
+            stake: { session.stake },
             canRestart: session.hasRun,
             restart: { session.restart() },
             newGame: { session.newGame(options: $0) },

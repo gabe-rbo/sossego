@@ -120,6 +120,21 @@ private struct SlowPlayer: ComputerPlayer {
         #expect(third.state == 0 && third.options == 7)
     }
 
+    @Test func onlyMovesByThePlayerMakeAMatchWorthAsking() async {
+        let session = session()
+        #expect(session.stake == .none)
+        session.newGame(options: 21)
+        await wait { session.match != nil && !session.isPreparing }
+        for _ in 0..<14 { session.play(1) }
+        #expect(session.stake == .none)
+        session.play(1)
+        #expect(session.stake == .some)
+        session.undo()
+        #expect(session.stake == .none)
+        for _ in 0..<7 { session.play(1) }
+        #expect(session.status.isFinished && session.stake == .none)
+    }
+
     @Test func damagedSaveStartsANewGame() async throws {
         try store.write(Data("lixo".utf8), for: "conta")
         let session = session()
@@ -163,12 +178,15 @@ private enum Bounce: RealtimeRules {
     struct State: Codable, Equatable, Sendable {
         var ticks = 0
         var position = 0
+        var length = 600
         var random: SeededGenerator
     }
     static let rulesVersion = 1
     static let defaultOptions = 600
     static let ticksPerSecond = 60
-    static func newGame(options: Int, seed: UInt64) -> State { State(random: SeededGenerator(seed: seed)) }
+    static func newGame(options: Int, seed: UInt64) -> State {
+        State(length: max(600, options), random: SeededGenerator(seed: seed))
+    }
     static func apply(_ input: Int, to state: inout State) -> Bool {
         guard input > 0 else { return false }
         if input == endsNow { state.ticks = 600 } else { state.position += input }
@@ -179,7 +197,7 @@ private enum Bounce: RealtimeRules {
         state.ticks += 1
         state.position += state.random.int(below: 5) - 2
     }
-    static func status(of state: State) -> GameStatus { state.ticks >= 600 ? .finished(.lost) : .playing }
+    static func status(of state: State) -> GameStatus { state.ticks >= state.length ? .finished(.lost) : .playing }
 }
 
 @MainActor @Suite struct RealtimeTests {
@@ -222,6 +240,39 @@ private enum Bounce: RealtimeRules {
         #expect(second.run!.state.ticks - state!.ticks <= 6)
         while !second.status.isFinished { second.advance(by: .milliseconds(100)) }
         #expect(store.read("bola") == nil)
+    }
+
+    /// O que decide se Recomeçar e Novo jogo perguntam antes de apagar.
+    @Test func longMatchesAreWorthAsking() async throws {
+        let session = RealtimeSession<Bounce>(game: "bola", store: store)
+        #expect(session.stake == .none)
+        session.newGame(options: .max, seed: 5)
+        while session.isPreparing { try await Task.sleep(for: .milliseconds(5)) }
+        session.speed = 100
+        for _ in 0..<11 { session.advance(by: .milliseconds(100)) }
+        #expect(session.stake == .none)
+        for _ in 0..<2 { session.advance(by: .milliseconds(100)) }
+        #expect(session.stake == .some)
+        for _ in 0..<50 { session.advance(by: .milliseconds(100)) }
+        #expect(session.stake == .high)
+
+        // O tempo jogado vai no arquivo; em um arquivo antigo, sem ele, a partida conta como longa.
+        session.restart()
+        while session.isPreparing { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(session.stake == .none)
+        session.save()
+        let reopened = RealtimeSession<Bounce>(game: "bola", store: store)
+        reopened.open()
+        #expect(reopened.stake == .none)
+        var file = try JSONSerialization.jsonObject(with: #require(store.read("bola"))) as! [String: Any]
+        let key = try #require(file.first { ($0.value as? [String: Any])?["played"] != nil }?.key)
+        var record = file[key] as! [String: Any]
+        record["played"] = nil
+        file[key] = record
+        try store.write(JSONSerialization.data(withJSONObject: file), for: "bola")
+        let old = RealtimeSession<Bounce>(game: "bola", store: store)
+        old.open()
+        #expect(old.stake == .high)
     }
 
     @Test func aGameEndedByThePlayerIsForgotten() async throws {

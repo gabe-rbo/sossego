@@ -73,6 +73,7 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
             options: session.options,
             undo: session.canUndo ? { session.undo() } : nil,
             redo: session.canRedo ? { session.redo() } : nil,
+            stake: { session.stake },
             canRestart: session.canRestart,
             restart: { session.restart() },
             newGame: { session.newGame(options: $0) },
@@ -132,6 +133,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     let options: Options
     let undo: (() -> Void)?
     let redo: (() -> Void)?
+    let stake: () -> Stake
     let canRestart: Bool
     let restart: () -> Void
     let newGame: (Options) -> Void
@@ -144,6 +146,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     @State private var draft: Options?
     @State private var isShowingHelp = false
     @State private var isResultHidden = false
+    @State private var discard: Discard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -163,8 +166,20 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         .navigationSubtitle(caption)
         .toolbar { toolbar }
         .focusedSceneValue(\.gameCommands, GameCommands(
-            newGame: chooseNewGame, restart: canRestart ? restart : nil, undo: undo, redo: redo, help: showHelp))
+            newGame: chooseNewGame, restart: canRestart ? { askToRestart() } : nil, undo: undo, redo: redo, help: showHelp))
         .onChange(of: result) { isResultHidden = false }
+        .confirming($discard)
+    }
+
+    private func askToRestart() {
+        guard stake() >= .some else { return restart() }
+        willInterrupt()
+        discard = Discard(title: "Recomeçar esta partida?", action: "Recomeçar", run: restart)
+    }
+
+    private func askToStart(_ chosen: Options) {
+        guard stake() >= .high else { return newGame(chosen) }
+        discard = Discard(title: "Começar outra partida?", action: "Começar outra") { newGame(chosen) }
     }
 
     private func chooseNewGame() {
@@ -209,14 +224,14 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
             HStack {
                 Button("Recomeçar este") {
                     draft = nil
-                    restart()
+                    askToRestart()
                 }
                 .disabled(!canRestart)
                 Spacer(minLength: 24)
                 Button("Começar") {
                     let chosen = draft ?? options
                     draft = nil
-                    newGame(chosen)
+                    askToStart(chosen)
                 }
                 .keyboardShortcut(.defaultAction)
             }

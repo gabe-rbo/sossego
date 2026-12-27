@@ -39,6 +39,8 @@ public struct RealtimeRun<R: RealtimeRules>: Sendable {
     public private(set) var state: R.State
     /// Tempo que já passou mas ainda não completou um passo.
     private var pending: Duration = .zero
+    /// Quanto já se jogou, para perguntar antes de apagar uma partida longa.
+    public private(set) var played: Duration = .zero
 
     public static var step: Duration { .seconds(1) / R.ticksPerSecond }
 
@@ -58,6 +60,7 @@ public struct RealtimeRun<R: RealtimeRules>: Sendable {
         pending += time
         while pending >= Self.step {
             pending -= Self.step
+            played += Self.step
             R.tick(&state)
             if status.isFinished {
                 pending = .zero
@@ -68,7 +71,10 @@ public struct RealtimeRun<R: RealtimeRules>: Sendable {
 
     @discardableResult
     public mutating func apply(_ input: R.Input) -> Bool {
-        !status.isFinished && R.apply(input, to: &state)
+        guard !status.isFinished, R.apply(input, to: &state) else { return false }
+        // Em um jogo que se monta em pausa, o relógio parado não mostra o trabalho feito.
+        if R.acceptsInputWhilePaused { played += .seconds(4) }
+        return true
     }
 }
 
@@ -79,11 +85,13 @@ extension RealtimeRun {
         var options: R.Options
         var seed: UInt64
         var state: R.State
+        /// Falta nas partidas salvas antes de isto existir.
+        var played: Duration?
     }
 
     public func encoded(game: String) throws -> Data {
         try SaveEnvelope.encode(
-            Record(options: options, seed: seed, state: state), game: game, rulesVersion: R.rulesVersion)
+            Record(options: options, seed: seed, state: state, played: played), game: game, rulesVersion: R.rulesVersion)
     }
 
     public init(decoding data: Data, game: String) throws {
@@ -91,5 +99,7 @@ extension RealtimeRun {
         options = record.options
         seed = record.seed
         state = record.state
+        // Sem saber, é melhor perguntar à toa do que apagar horas de jogo.
+        played = record.played ?? .seconds(3600)
     }
 }
