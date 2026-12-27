@@ -79,7 +79,7 @@ private struct OrderView: View, Equatable {
                 }
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
             Label("\(values.coins)", systemImage: "centsign.circle.fill")
                 .font(.headline.monospacedDigit())
@@ -146,14 +146,12 @@ private struct UpgradeBar: View, Equatable {
             }
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .frame(width: 60, height: 50)
             .contentShape(.rect(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .disabled(!isReady)
-        .opacity(isReady ? 1 : 0.5)
         .help("\(Self.names[index]), nível \(levels[index] + 1): \(Self.notes[index])")
         .accessibilityLabel("Melhorar \(Self.names[index].lowercased()), nível \(levels[index] + 1), " + (price.map { "\($0) moedas" } ?? "completo"))
         .accessibilityHint(Self.notes[index])
@@ -187,7 +185,7 @@ struct ToolBar: View, Equatable {
             button("Borracha", "B", "eraser.fill", note: "Apaga. O botão direito também apaga, com qualquer ferramenta.", isActive: tool == .eraser) { choose(.eraser) }
             button("Desfazer", "Z", "arrow.uturn.backward", note: "Volta a última obra. Shift e Z refaz.", isActive: false, action: undo)
                 .disabled(!canUndo)
-                .opacity(canUndo ? 1 : 0.45)
+                .available(canUndo)
         }
         .frame(height: 50)
     }
@@ -201,7 +199,6 @@ struct ToolBar: View, Equatable {
             }
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .frame(width: side, height: 44)
             .contentShape(.rect(cornerRadius: 12))
         }
@@ -217,19 +214,18 @@ struct ToolBar: View, Equatable {
 
 /// Aviso curto sobre a planta.
 struct HintView: View, Equatable {
+    static let height: CGFloat = 18
+
     let text: String?
 
     var body: some View {
-        if let text {
-            Text(text)
-                .font(.callout.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .glassEffect(.regular, in: .capsule)
-                .padding(10)
-                .allowsHitTesting(false)
-        }
+        // A linha existe mesmo sem aviso, para o mapa não mudar de tamanho.
+        Text(text ?? " ")
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
+            .accessibilityHidden(text == nil)
     }
 }

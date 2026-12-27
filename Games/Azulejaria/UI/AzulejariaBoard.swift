@@ -46,10 +46,11 @@ struct AzulejariaBoard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = CGSize(width: floor(proxy.size.width), height: max(120, floor(proxy.size.height - 60 - 50 - 20)))
+            let size = CGSize(width: floor(proxy.size.width), height: max(120, floor(proxy.size.height - 60 - 50 - 30 - HintView.height)))
             VStack(spacing: 10) {
                 Live(session) { state, _ in OrderBar(values: OrderValues(state), upgrade: buy) }
                 map(size)
+                Live(session) { state, _ in HintView(text: hint(state)).equatable() }
                 Live(session) { state, _ in
                     ToolBar(tools: state.tools, tool: tool, canUndo: !done.isEmpty, width: size.width, choose: choose, undo: undo).equatable()
                 }
@@ -119,7 +120,6 @@ struct AzulejariaBoard: View {
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
-        .overlay(alignment: .bottom) { Live(session) { state, _ in HintView(text: hint(state)).equatable() } }
         .accessibilityHidden(true)
         .overlay { Live(session) { state, _ in FieldLabel(label: label(state), value: hover.map { describe($0, state) } ?? "").equatable() } }
     }
