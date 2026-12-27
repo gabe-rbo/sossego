@@ -126,8 +126,14 @@ public struct GraphicsContext {
     public struct ResolvedText {
         let run: TextRun
         public var shading: Shading
+        /// Os pedaços de um texto de várias aparências, em uma linha só. Um sem cor própria usa a do texto.
+        var pieces: [(run: TextRun, shading: Shading?)] = []
 
-        public func measure(in size: CGSize) -> CGSize { DrawingSystem.measurer.size(of: run, width: size.width) }
+        public func measure(in size: CGSize) -> CGSize {
+            guard !pieces.isEmpty else { return DrawingSystem.measurer.size(of: run, width: size.width) }
+            let sizes = pieces.map { DrawingSystem.measurer.size(of: $0.run, width: .infinity) }
+            return CGSize(width: sizes.reduce(0) { $0 + $1.width }, height: sizes.map(\.height).max() ?? 0)
+        }
     }
 
     public struct ResolvedImage {
@@ -140,7 +146,13 @@ public struct GraphicsContext {
     public func resolve(_ text: Text) -> ResolvedText {
         let environment = UncheckedBox(recorder.environment)
         let run = MainActor.assumeIsolated { text.run(in: environment.value) }
-        return ResolvedText(run: run, shading: .color(text.ownColor ?? recorder.environment.foregroundColor ?? .portPrimary))
+        var resolved = ResolvedText(run: run, shading: .color(text.ownColor ?? recorder.environment.foregroundColor ?? .portPrimary))
+        if !text.parts.isEmpty {
+            resolved.pieces = text.pieces.map { piece in
+                (MainActor.assumeIsolated { piece.run(in: environment.value) }, piece.ownColor.map { .color($0) })
+            }
+        }
+        return resolved
     }
 
     public func resolve(_ image: Image) -> ResolvedImage {
@@ -153,12 +165,12 @@ public struct GraphicsContext {
 
     public func draw(_ text: ResolvedText, at point: CGPoint, anchor: UnitPoint = .center) {
         let size = text.measure(in: CGSize(width: CGFloat.infinity, height: .infinity))
-        place(text.run, text.shading, CGRect(
+        place(text, CGRect(
             x: point.x - size.width * anchor.x, y: point.y - size.height * anchor.y, width: size.width, height: size.height))
     }
 
     public func draw(_ text: Text, in rect: CGRect) { draw(resolve(text), in: rect) }
-    public func draw(_ text: ResolvedText, in rect: CGRect) { place(text.run, text.shading, rect) }
+    public func draw(_ text: ResolvedText, in rect: CGRect) { place(text, rect) }
 
     public func draw(_ image: Image, at point: CGPoint, anchor: UnitPoint = .center) {
         draw(resolve(image), at: point, anchor: anchor)
@@ -183,6 +195,17 @@ public struct GraphicsContext {
         var run = image.run
         run.size *= min(rect.width / size.width, rect.height / size.height)
         place(run, image.shading ?? .color(.portPrimary), rect)
+    }
+
+    private func place(_ text: ResolvedText, _ box: CGRect) {
+        guard !text.pieces.isEmpty else { return place(text.run, text.shading, box) }
+        var x = box.minX
+        for piece in text.pieces {
+            let size = DrawingSystem.measurer.size(of: piece.run, width: .infinity)
+            place(piece.run, piece.shading ?? text.shading, CGRect(
+                x: x, y: box.minY + (box.height - size.height) / 2, width: size.width, height: size.height))
+            x += size.width
+        }
     }
 
     private func place(_ run: TextRun, _ shading: Shading, _ box: CGRect) {

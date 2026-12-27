@@ -28,6 +28,10 @@ typedef struct {
     int32_t weight, design, isItalic, isUnderlined, isStruck; // design: 0 comum, 1 serifa, 2 arredondada, 3 largura fixa
 } WDText;
 
+/// Põe a janela da thread no meio da tela, com `width` por `height` pontos ou menos, se não couber, e não a deixa
+/// ficar menor que o mínimo. Devolve zero se não achou a janela.
+int32_t wd_window_fit(int32_t width, int32_t height, int32_t minimumWidth, int32_t minimumHeight);
+
 /// `source` é o IUnknown de um SurfaceImageSource de `width` por `height` pixels. Devolve nulo se o vídeo não abriu.
 WDSurface *_Nullable wd_surface_create(void *_Nonnull source, int32_t width, int32_t height);
 void wd_surface_destroy(WDSurface *_Nonnull surface);

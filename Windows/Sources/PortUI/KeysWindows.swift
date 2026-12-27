@@ -1,6 +1,7 @@
 #if os(Windows)
 import Foundation
 import SwiftCrossUI
+import WinDraw
 import WinSDK
 import WinUI
 import WinUIBackend
@@ -19,6 +20,8 @@ extension View {
         guard hook == nil else { return }
         self.window = window
         MainQueueWaker.start(on: window.dispatcherQueue)
+        // Na volta seguinte da fila, para valer sobre o tamanho que o SwiftCrossUI dá à janela.
+        _ = try? window.dispatcherQueue.tryEnqueue { _ = wd_window_fit(1096, 780, 736, 600) }
         let icon = Bundle.main.bundleURL.appendingPathComponent("Sossego.ico").path(percentEncoded: false)
         if FileManager.default.fileExists(atPath: icon) {
             // O caminho vem com barras do Swift; o Windows só aceita as dele aqui.

@@ -12,16 +12,36 @@ public struct Text: Equatable, Sendable {
     var isItalic = false
     var isUnderlined = false
     var isStruck = false
+    /// Os pedaços, quando cada um tem a própria aparência, como um ícone no meio das palavras.
+    var parts: [Text] = []
 
-    public init(_ string: String) { self.string = string }
-    public init<S: StringProtocol>(_ string: S) { self.string = String(string) }
+    @_disfavoredOverload public init<S: StringProtocol>(_ string: S) { self.string = String(string) }
+    /// Um texto escrito no código, que pode levar outros textos e ícones dentro.
+    public init(_ content: TextContent) {
+        string = content.parts.map(\.string).joined()
+        parts = content.parts.contains { $0 != Text(verbatim: $0.string) } ? content.parts : []
+    }
     public init(verbatim string: String) { self.string = string }
     public init(_ image: Image) {
         string = ""
         symbol = image.symbol
     }
     /// O destaque do Markdown ainda não é desenhado; as palavras ficam.
-    public init(_ string: AttributedString) { self.string = String(string.characters) }
+    @_disfavoredOverload public init(_ string: AttributedString) { self.string = String(string.characters) }
+
+    /// Os pedaços com o que este texto manda e eles não dizem; um só, se não há pedaços.
+    var pieces: [Text] {
+        parts.isEmpty ? [self] : parts.flatMap(\.pieces).map { part in
+            part.with {
+                $0.ownFont = $0.ownFont ?? ownFont
+                $0.ownWeight = $0.ownWeight ?? ownWeight
+                $0.ownColor = $0.ownColor ?? ownColor
+                $0.isItalic = $0.isItalic || isItalic
+                $0.isUnderlined = $0.isUnderlined || isUnderlined
+                $0.isStruck = $0.isStruck || isStruck
+            }
+        }
+    }
 
     private func with(_ change: (inout Text) -> Void) -> Text {
         var copy = self
@@ -51,6 +71,31 @@ public struct Text: Equatable, Sendable {
         run.isUnderlined = isUnderlined
         run.isStruck = isStruck || environment.isStruck
         return run
+    }
+}
+
+/// O que vai entre as aspas de um `Text`.
+public struct TextContent: ExpressibleByStringInterpolation, Sendable {
+    var parts: [Text]
+    public init(stringLiteral value: String) { parts = [Text(verbatim: value)] }
+    public init(stringInterpolation: StringInterpolation) { parts = stringInterpolation.parts }
+
+    public struct StringInterpolation: StringInterpolationProtocol {
+        var parts: [Text] = []
+        public init(literalCapacity: Int, interpolationCount: Int) {}
+        public mutating func appendLiteral(_ literal: String) { append(literal) }
+        public mutating func appendInterpolation(_ text: Text) { parts += text.pieces }
+        public mutating func appendInterpolation(_ image: Image) { parts.append(Text(image)) }
+        @_disfavoredOverload public mutating func appendInterpolation<T>(_ value: T) { append("\(value)") }
+
+        private mutating func append(_ words: String) {
+            guard !words.isEmpty else { return }
+            if let last = parts.last, last == Text(verbatim: last.string) {
+                parts[parts.count - 1].string += words
+            } else {
+                parts.append(Text(verbatim: words))
+            }
+        }
     }
 }
 
@@ -144,7 +189,10 @@ private struct TextBody: View {
 
     var body: some View {
         let run = text.run(in: environment)
-        if run.isSymbol || run.design == .serif || run.isUnderlined || run.isStruck {
+        if text.parts.contains(where: { $0.symbol != nil }) {
+            // O sistema não sabe pôr um ícone no meio de um texto; assim ele não quebra de linha.
+            HStack(spacing: 0) { ForEach(Array(text.pieces.enumerated()), id: \.offset) { $0.element } }
+        } else if run.isSymbol || run.design == .serif || run.isUnderlined || run.isStruck {
             let size = DrawingSystem.measurer.size(of: run, width: .infinity)
             Canvas { context, size in context.draw(text, at: CGPoint(x: size.width / 2, y: size.height / 2)) }
                 .frame(width: size.width, height: size.height)

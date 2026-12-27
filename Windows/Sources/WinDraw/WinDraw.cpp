@@ -4,6 +4,7 @@
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <commctrl.h>
 #include <d2d1_1.h>
 #include <d2d1_1helper.h>
 #include <d3d11.h>
@@ -442,4 +443,53 @@ void wd_copy_text(const uint16_t *text, int32_t length) {
     }
     CloseClipboard();
 }
+
+// A janela.
+
+namespace {
+
+SIZE minimumSize;
+
+LRESULT CALLBACK limitSize(HWND window, UINT message, WPARAM w, LPARAM l, UINT_PTR id, DWORD_PTR) {
+    if (message == WM_NCDESTROY) RemoveWindowSubclass(window, limitSize, id);
+    LRESULT result = DefSubclassProc(window, message, w, l);
+    if (message == WM_GETMINMAXINFO) {
+        UINT dpi = GetDpiForWindow(window);
+        auto info = reinterpret_cast<MINMAXINFO *>(l);
+        MONITORINFO monitor = {sizeof(monitor)};
+        GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor);
+        // Em uma tela pequena, o mínimo é a tela.
+        info->ptMinTrackSize.x = std::min<LONG>(MulDiv(minimumSize.cx, dpi, 96), monitor.rcWork.right - monitor.rcWork.left);
+        info->ptMinTrackSize.y = std::min<LONG>(MulDiv(minimumSize.cy, dpi, 96), monitor.rcWork.bottom - monitor.rcWork.top);
+    }
+    return result;
+}
+
+BOOL CALLBACK findWindow(HWND window, LPARAM found) {
+    wchar_t name[64] = {};
+    GetClassNameW(window, name, 64);
+    if (wcscmp(name, L"WinUIDesktopWin32WindowClass") != 0) return TRUE;
+    *reinterpret_cast<HWND *>(found) = window;
+    return FALSE;
+}
+
+} // namespace
+
+extern "C" int32_t wd_window_fit(int32_t width, int32_t height, int32_t minimumWidth, int32_t minimumHeight) {
+    HWND window = nullptr;
+    EnumThreadWindows(GetCurrentThreadId(), findWindow, reinterpret_cast<LPARAM>(&window));
+    if (!window) return 0;
+    minimumSize = {minimumWidth, minimumHeight};
+    SetWindowSubclass(window, limitSize, 1, 0);
+    MONITORINFO monitor = {sizeof(monitor)};
+    GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor);
+    RECT area = monitor.rcWork;
+    UINT dpi = GetDpiForWindow(window);
+    int fitWidth = std::min<LONG>(MulDiv(width, dpi, 96), area.right - area.left);
+    int fitHeight = std::min<LONG>(MulDiv(height, dpi, 96), area.bottom - area.top);
+    SetWindowPos(window, nullptr, area.left + (area.right - area.left - fitWidth) / 2,
+                 area.top + (area.bottom - area.top - fitHeight) / 2, fitWidth, fitHeight, SWP_NOZORDER | SWP_NOACTIVATE);
+    return 1;
+}
+
 #endif

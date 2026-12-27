@@ -86,7 +86,7 @@ let interface: [Target] = [
     ] + ["WinUI", "UWP", "CWinRT", "WinAppSDK", "WindowsFoundation"].map {
         .product(name: $0, package: "swift-winui", condition: .when(platforms: [.windows]))
     }),
-    .target(name: "WinDraw", cxxSettings: mismatch, linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
+    .target(name: "WinDraw", cxxSettings: mismatch, linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite", "comctl32"].map {
         .linkedLibrary($0, .when(platforms: [.windows]))
     }),
     .target(name: "WinSound", cxxSettings: mismatch),

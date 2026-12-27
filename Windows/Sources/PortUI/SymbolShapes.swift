@@ -111,6 +111,9 @@ enum SymbolShapes {
         "square.grid.3x3.fill": "R2 2 5.6 5.6 1R9.2 2 5.6 5.6 1R16.4 2 5.6 5.6 1R2 9.2 5.6 5.6 1R9.2 9.2 5.6 5.6 1R16.4 9.2 5.6 5.6 1R2 16.4 5.6 5.6 1R9.2 16.4 5.6 5.6 1R16.4 16.4 5.6 5.6 1",
         "square.grid.3x3.topleft.filled": "R2 2 6.7 6.7 1", "checkerboard.rectangle": "M3 3H12V12H3ZM12 12H21V21H12Z",
         "seal.fill": "M12 1.5L14.8 4L18.5 3.5L19.5 7.2L22.8 9L21.3 12.5L22.8 16L19.2 17.5L18 21L14.4 20.4L12 22.8L9.6 20.4L6 21L4.8 17.5L1.2 16L2.7 12.5L1.2 9L4.5 7.2L5.5 3.5L9.2 4Z",
+        "aqi.medium": "O12 12 2.6O12 5 2O18.1 8.5 2O18.1 15.5 2O12 19 2O5.9 15.5 2O5.9 8.5 2",
+        "aqi.high": "O12 12 2.8O12 5 2.2O18.1 8.5 2.2O18.1 15.5 2.2O12 19 2.2O5.9 15.5 2.2O5.9 8.5 2.2O16.6 3.6 1.3O21.8 12 1.3O16.6 20.4 1.3O7.4 20.4 1.3O2.2 12 1.3O7.4 3.6 1.3",
+        "cross.case.fill": "R2 7 20 14 2.5M8 7V5C8 3.6 8.8 3 10 3H14C15.2 3 16 3.6 16 5V7H14.2V5H9.8V7ZM10.8 10H13.2V12.8H16V15.2H13.2V18H10.8V15.2H8V12.8H10.8Z",
         "burst.fill": "M12 1L14.2 7L19.8 4.2L17 9.8L23 12L17 14.2L19.8 19.8L14.2 17L12 23L9.8 17L4.2 19.8L7 14.2L1 12L7 9.8L4.2 4.2L9.8 7Z",
         "shield.fill": shield, "shield.lefthalf.filled": "M12 2L3.5 5V11C3.5 16.5 7 20.3 12 22Z",
         "drop.fill": "M12 2C15.5 7 19 11 19 15C19 19 16 22 12 22C8 22 5 19 5 15C5 11 8.5 7 12 2Z",
@@ -224,6 +227,7 @@ enum SymbolShapes {
 
     /// Cada figura e o emoji que a mostra.
     static let pictures: [String: String] = [
+        "airplane": "✈", "airplane.departure": "🛫", "bus.fill": "🚌", "flask.fill": "🧪",
         "bag.fill": "🛍", "bag": "🛍", "banknote.fill": "💵", "basket.fill": "🧺", "bed.double": "🛏", "binoculars.fill": "🔭", "bird": "🐦",
         "birthday.cake.fill": "🎂", "book.fill": "📖", "briefcase.fill": "💼", "bubble.left.and.bubble.right.fill": "💬",
         "camera.macro": "🌼", "car.fill": "🚗", "car.2.fill": "🚘", "carrot.fill": "🥕", "cart.fill": "🛒", "centsign": "¢", "chair.fill": "🪑",

@@ -160,9 +160,8 @@ jobs:
           # A tela começa em 1024 por 768, menor que a janela.
           Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Continue
           function Fotografar($nome) {
-            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
-            $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
-            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $i = New-Object System.Drawing.Bitmap 1920, 1080
+            [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
             $i.Save("C:\fotos\$nome.png")
           }
           $env:SOSSEGO_MEDIR = '1'
@@ -180,7 +179,7 @@ jobs:
             Fotografar $nome
             if ($jogo -and $jogo -ne 'icones' -and -not $app.HasExited) {
               [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
-              Start-Sleep 2
+              Start-Sleep 4
               Fotografar "$nome-teclas"
             }
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
@@ -189,15 +188,18 @@ jobs:
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
           "Escala: $([Tela.Escala]::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1))" | Tee-Object -Append C:\fotos\estado.txt
+          # Sem isto a foto sai cortada: este programa ainda contaria a tela na escala de antes.
+          Add-Type -Namespace Tela -Name Pontos -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr contexto);'
+          [Tela.Pontos]::SetThreadDpiAwarenessContext([IntPtr]-4) | Out-Null
           Start-Sleep 3
           New-Item -ItemType Directory -Force C:\fotos\150 | Out-Null
           foreach ($jogo in @('') + $jogos) {
             $nome = if ($jogo) { $jogo } else { 'lista' }
             $env:SOSSEGO_JOGO = $jogo
-            $app = Start-Process "$bin\Sossego.exe" -PassThru
+            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\150\$nome-erros.txt"
             Start-Sleep 5
             Fotografar "150\$nome"
-            if ($app.HasExited) { "$nome em 150%: terminou sozinho" | Tee-Object -Append C:\fotos\estado.txt; $falhas++ } else { Stop-Process $app }
+            if ($app.HasExited) { "$nome em 150%: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\150\$nome-erros.txt"; $falhas++ } else { Stop-Process $app }
           }
           exit $falhas
       - uses: actions/upload-artifact@v7

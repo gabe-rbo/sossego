@@ -24,12 +24,12 @@ public struct Button<Content: View>: View {
         if isProminent {
             let color = tint ?? .accentColor
             finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: {
+                // Indisponível, ele perde a cor mas continua legível.
                 parts.value.1
-                    .foregroundColor(.white)
+                    .foregroundColor(isEnabled ? .white : .portPrimary.opacity(0.75))
                     .padding(.horizontal, 14).padding(.vertical, 7)
-                    .background { RoundedRectangle(cornerRadius: 6).fill(color) }
+                    .background { RoundedRectangle(cornerRadius: 6).fill(isEnabled ? color : .portPrimary.opacity(0.12)) }
             }))
-            .opacity(isEnabled ? 1 : 0.4)
         } else {
             finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 }))
         }

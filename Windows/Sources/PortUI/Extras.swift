@@ -256,6 +256,21 @@ public struct StyledButton<Content: View>: View {
     }
 }
 
+/// Um botão com desenho próprio, que continua legível quando desativado.
+public enum DrawnButton: Sendable { case drawn }
+
+extension View {
+    /// O que não se pode usar agora: mais claro, mas ainda legível. Aqui a cor não se apaga, como no Mac.
+    public func available(_ isAvailable: Bool) -> some View { opacity(isAvailable ? 1 : 0.7) }
+    public func buttonStyle(_ style: DrawnButton) -> some View { DimmedButton(button: self) }
+}
+
+private struct DimmedButton<Base: View>: View {
+    let button: Base
+    @Environment(\.isEnabled) private var isEnabled
+    var body: some View { button.buttonStyle(.plain).available(isEnabled) }
+}
+
 /// Agrupa vidros vizinhos no Mac; aqui não muda nada.
 public struct GlassEffectContainer<Content: View>: View {
     private let content: Content

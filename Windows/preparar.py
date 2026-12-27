@@ -52,7 +52,28 @@ MASKS = {
 }
 
 
+# A `Theme` é a mesma do Mac, para as cores nunca se separarem; só muda como se faz uma cor de dois valores.
+TWO_COLORS = """extension Color {
+    public init(light: UInt32, dark: UInt32) {
+        func color(_ hex: UInt32) -> Color {
+            Color(red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255)
+        }
+        self = .adaptive(light: color(light), dark: color(dark))
+    }
+}
+"""
+
+
+def theme(text: str) -> str:
+    text, count = re.subn(r"(?ms)^extension Color \{\n.*?^\}\n", TWO_COLORS, text.replace("import AppKit\n", ""), count=1)
+    if count != 1 or "NSColor" in text:
+        raise SystemExit("Theme.swift mudou de forma: veja a função `theme` em Windows/preparar.py.")
+    return text
+
+
 def convert(text: str) -> str:
+    if "public enum Theme {" in text:
+        text = theme(text)
     def swap(match: re.Match) -> str:
         return match[1] + IMPORTS.get(match[2], match[2])
     for old, new in CALLS.items():
