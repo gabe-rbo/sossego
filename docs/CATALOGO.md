@@ -26,8 +26,10 @@ a aparência do jogo.
 | Laço (Loopy) | Lógica |
 | Pontes (Bridges) | Lógica |
 | Rede (Net) | Lógica |
+| Sudoku ★ | Lógica |
 | Klondike | Paciências |
 | Buraco ★ | Cartas |
+| Truco ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
@@ -45,7 +47,7 @@ Compartilham o solucionador de quadrado latino.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Sudoku e variações (Solo) ★ | D | Torres (Towers) | D |
+| Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) | D |
 | Desigualdades (Unequal) | D | Contas cercadas (Keen) | D |
 | Regiões numeradas (Filling) | D | Binário (Unruly) | M |
 | Nonograma (Pattern) | D | Mosaico (Mosaic) | M |
@@ -115,7 +117,7 @@ O próximo da fila. Um só módulo, com um campo para cada regra e variantes pro
 
 | Jogo | |
 | --- | --- |
-| Buraco fechado, aberto, STBL e personalizado | XD |
+| Buraco fechado, aberto, STBL e personalizado ✓ | XD |
 | Tranca | D |
 | Canastra | D |
 
@@ -128,7 +130,7 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Truco paulista e mineiro ★ | D | Sueca | D |
+| Truco paulista e mineiro ★ ✓ | D | Sueca | D |
 | Copas ★ | D | Bisca | M |
 | Espadas | D | King | D |
 

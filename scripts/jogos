@@ -6,6 +6,7 @@
 #   scripts/jogos rules Nome [filtro]   testa só as regras de um jogo ou kit, sem compilar interface (rápido)
 #   scripts/jogos run                   monta e abre o app
 #   scripts/jogos app                   monta dist/Sossego.app; com GAMES ou SCRATCH, monta na pasta de compilação
+#   scripts/jogos entregar              testa e monta dist/Sossego.app com o que está gravado no git
 #   scripts/jogos new Nome              cria a pasta de um jogo a partir do modelo
 #
 # Variáveis:
@@ -15,6 +16,9 @@
 #   TEST_LIMIT=300         segundos que os testes de cada jogo podem levar antes de serem interrompidos
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+# Vazia, a variável tiraria todos os jogos da compilação.
+[ -n "${GAMES:-}" ] || unset GAMES
 
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 if [ ! -d "$DEVELOPER_DIR" ]; then
@@ -92,6 +96,41 @@ build_app() {
     case "$app" in /*) echo "Pronto: $app" ;; *) echo "Pronto: $PWD/$app" ;; esac
 }
 
+# Parte de uma cópia do último commit: o que está pela metade na pasta não entra nem atrapalha.
+deliver() {
+    local root="$PWD" copy="$PWD/.build-entrega/copia" commit new="dist/Nova.app"
+    commit="$(git rev-parse --short HEAD)"
+    rm -rf "$copy"
+    mkdir -p "$copy" dist
+    git archive "$commit" | tar -x -C "$copy"
+    echo "Commit $commit: $(ls "$copy/Games" | tr '\n' ' ')"
+    SCRATCH="$root/.build-entrega/build" "$copy/scripts/jogos" test > .build-entrega/testes.txt 2>&1 || {
+        grep -E 'error:|✘|interrompidos' .build-entrega/testes.txt | head -20 >&2
+        echo "Os testes falharam; dist não mudou. Detalhes em .build-entrega/testes.txt" >&2
+        return 1
+    }
+    grep -oE 'Test run with [0-9]+' .build-entrega/testes.txt | awk '{ n += $4 } END { print n " testes passaram" }'
+    SCRATCH="$root/.build-entrega/build" "$copy/scripts/jogos" app
+    local name symbols
+    symbols="$(nm .build-entrega/build/Sossego.app/Contents/MacOS/Sossego)"
+    for name in $(ls "$copy/Games"); do
+        is_selected "$name" || continue
+        [[ "$symbols" == *"${name}Rules"* ]] || {
+            echo "$name ficou de fora do app; dist não mudou." >&2; return 1; }
+    done
+    # Trocar o app aberto derrubaria a partida de quem está jogando.
+    if pgrep -f 'dist/Sossego.app/Contents' >/dev/null; then
+        echo "O app de dist está aberto e não foi trocado. O novo está em .build-entrega/build/Sossego.app" >&2
+        return 1
+    fi
+    rm -rf "$new"
+    ditto .build-entrega/build/Sossego.app "$new"
+    codesign --verify --strict "$new"
+    rm -rf dist/Sossego.app
+    mv "$new" dist/Sossego.app
+    echo "Entregue: $root/dist/Sossego.app"
+}
+
 new_game() {
     local name="${1:-}"
     [[ "$name" =~ ^[A-Z][A-Za-z0-9]*$ ]] || { echo "Uso: scripts/jogos new Nome (letras e números, começando com maiúscula)" >&2; exit 1; }
@@ -150,6 +189,7 @@ case "$command" in
         exit $status ;;
     app) build_app ;;
     run) build_app; open -n "$APP" 8>&- 9>&- ;;
+    entregar) deliver ;;
     new) new_game "$@" ;;
-    *) sed -n '2,14p' "$0"; exit 1 ;;
+    *) sed -n '2,17p' "$0"; exit 1 ;;
 esac
