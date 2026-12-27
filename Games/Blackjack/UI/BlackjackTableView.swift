@@ -92,9 +92,9 @@ struct BlackjackTableView: View {
     private var status: some View {
         Text(state.hint)
             .font(.system(size: 13, weight: isMine ? .semibold : .regular))
-            .foregroundStyle(isMine ? .primary : .secondary)
+            .foregroundStyle(isMine ? Theme.ink : Color.onFelt)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.85)
     }
 
     private var controls: some View {
@@ -111,9 +111,9 @@ struct BlackjackTableView: View {
                     switch state.phase {
                     case .bet: betting
                     case .insurance:
-                        Button("Seguro por \(state.players[0].bet! / 2)") { send(.insure(true)) }
-                            .disabled(!BlackjackRules.canInsure(in: state))
-                            .help("Fazer o seguro (S)")
+                        if BlackjackRules.canInsure(in: state) {
+                            Button("Seguro por \(state.players[0].bet! / 2)") { send(.insure(true)) }.help("Fazer o seguro (S)")
+                        }
                         Button("Sem seguro") { send(.insure(false)) }
                             .buttonStyle(.glassProminent)
                             .help("Recusar o seguro (N)")
@@ -131,6 +131,7 @@ struct BlackjackTableView: View {
             .disabled(bet <= BlackjackOptions.minBet)
             .help("Menos 10 (←)")
         Text("\(bet)")
+            .foregroundStyle(Theme.ink)
             .font(.system(size: 17, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .frame(width: 44)
@@ -138,8 +139,8 @@ struct BlackjackTableView: View {
             .labelStyle(.iconOnly)
             .disabled(bet >= limit)
             .help("Mais 10 (→)")
-        Button("+100") { change(by: 100) }.disabled(bet >= limit).help("Mais 100 (↑)")
-        Button("Máximo") { change(by: limit) }.disabled(bet >= limit).help("A maior aposta possível, \(limit)")
+        Button("+100") { change(by: 100) }.help("Mais 100 (↑)")
+        Button("Máximo") { change(by: limit) }.help("A maior aposta possível, \(limit)")
         Button("Apostar") { send(.bet(bet)) }
             .buttonStyle(.glassProminent)
             .help("Apostar (Return)")

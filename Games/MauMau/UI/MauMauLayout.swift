@@ -24,6 +24,8 @@ struct MauMauLayout {
     private static let statusHeight: CGFloat = 20, controlsHeight: CGFloat = 32, newsHeight: CGFloat = 18, labelHeight: CGFloat = 18
     /// Quanto da fileira de trás aparece acima da seguinte.
     private static let rowStep: CGFloat = 0.36
+    /// Quanto de uma carta mostra o número e o naipe inteiros.
+    private static let indexStep: CGFloat = 0.56
 
     init(state: MauMauRules.State, size: CGSize) {
         let cards = state.hands[0].sortedForHand()
@@ -32,9 +34,9 @@ struct MauMauLayout {
         var rows = 0
         repeat {
             rows += 1
-            let heights = 2.6 + CGFloat(rows - 1) * Self.rowStep
+            let heights = 3.1 + CGFloat(rows - 1) * Self.rowStep
             metrics = CardMetrics(width: max(36, min(112, (size.height - fixed) / (heights * 1.4), size.width / 7.8)))
-        } while rows < 5 && rows * (Int((size.width - metrics.width) / metrics.openStep) + 1) < cards.count
+        } while rows < 5 && rows * (Int((size.width - metrics.width) / (metrics.width * Self.indexStep)) + 1) < cards.count
         let perRow = max(1, Int((Double(cards.count) / Double(rows)).rounded(.up)))
         let (width, height) = (metrics.width, metrics.height)
 
@@ -42,20 +44,18 @@ struct MauMauLayout {
         controls = CGRect(x: 0, y: handTop - height * 0.08 - 6 - Self.controlsHeight, width: size.width, height: Self.controlsHeight)
         status = CGRect(x: 0, y: controls.minY - Self.statusHeight - 2, width: size.width, height: Self.statusHeight)
 
-        // As mãos dos outros saem pela borda de cima.
-        let fanBottom = height * 0.55
-        badges = [CGRect(x: 0, y: controls.minY - 3, width: 120, height: Self.badgeHeight)]
+        badges = [CGRect(x: 0, y: controls.minY - 3, width: 114, height: Self.badgeHeight)]
         let others = state.seatCount - 1, column = size.width / CGFloat(others)
         for seat in 1...others {
             let middle = column * (CGFloat(seat) - 0.5), hand = state.hands[seat]
             let isOpen = state.phase == .over
-            let step = min(isOpen ? metrics.openStep : metrics.closedStep, max(0, column - 10 - width) / CGFloat(max(1, hand.count - 1)))
+            let step = min(isOpen ? width * Self.indexStep : metrics.closedStep, max(0, column - 10 - width) / CGFloat(max(1, hand.count - 1)))
             let left = middle - (width + step * CGFloat(max(0, hand.count - 1))) / 2
             for (index, card) in (isOpen ? hand.sortedForHand() : hand).enumerated() {
                 placements.append(CardPlacement(
-                    card, at: CGPoint(x: left + CGFloat(index) * step, y: isOpen ? 0 : -height * 0.45), isFaceUp: isOpen))
+                    card, at: CGPoint(x: left + CGFloat(index) * step, y: 0), isFaceUp: isOpen))
             }
-            badges.append(CGRect(x: middle - column / 2 + 2, y: (isOpen ? height : fanBottom) + 4, width: column - 4, height: Self.badgeHeight))
+            badges.append(CGRect(x: middle - column / 2 + 2, y: height + 4, width: column - 4, height: Self.badgeHeight))
         }
 
         let tableTop = badges[1].maxY + 6, tableBottom = status.minY - 4

@@ -10,6 +10,8 @@ struct BlackjackLayout {
         let seat: Int
         let index: Int
         let frame: CGRect
+        /// A largura livre em volta dela.
+        let room: CGFloat
     }
 
     private(set) var metrics = CardMetrics(width: 40)
@@ -22,6 +24,9 @@ struct BlackjackLayout {
     private(set) var controls = CGRect.zero
 
     static let badgeHeight: CGFloat = 38
+    /// A etiqueta do total, abaixo das cartas.
+    static let tagHeight: CGFloat = 19, tagGap: CGFloat = 6
+    private static let tagSpace = tagHeight + tagGap
     private static let statusHeight: CGFloat = 20, controlsHeight: CGFloat = 32
     /// Quanto cada metade de um par desce em relação à anterior, na mão dos outros.
     private static let splitStep: CGFloat = 0.3
@@ -30,7 +35,7 @@ struct BlackjackLayout {
         let others = state.seatCount - 1
         let column = size.width / CGFloat(max(1, others))
         let rows = CGFloat((1..<max(2, state.seatCount)).map { others > 0 ? max(1, state.players[$0].hands.count) : 1 }.max()!)
-        let fixed = Self.badgeHeight * (others > 0 ? 2 : 1) + Self.statusHeight + Self.controlsHeight + 69
+        let fixed = Self.badgeHeight * (others > 0 ? 2 : 1) + Self.statusHeight + Self.controlsHeight + 3 * Self.tagSpace + 28
         let heights = others > 0 ? 3 + (max(2, rows) - 1) * Self.splitStep : 2.2
         metrics = CardMetrics(width: max(36, min(112, (size.height - fixed) / (heights * 1.4), others > 0 ? column / 1.75 : 112)))
         let (width, height) = (metrics.width, metrics.height)
@@ -45,26 +50,26 @@ struct BlackjackLayout {
         dealer = place(state.dealer, middle: size.width / 2, y: 0, room: room) { index in !(state.isHoleHidden && index == 1) }
 
         badges = [.zero]
-        let othersTop = height + 22
+        let othersTop = height + Self.tagSpace + 8
         for seat in 1..<max(1, state.seatCount) {
             let hands = state.players[seat].hands, middle = column * (CGFloat(seat) - 0.5)
             for (index, hand) in hands.enumerated() {
                 let frame = place(hand.cards, middle: middle, y: othersTop + CGFloat(index) * height * Self.splitStep, room: column - 8)
-                spots.append(Spot(seat: seat, index: index, frame: frame))
+                spots.append(Spot(seat: seat, index: index, frame: frame, room: column - 4))
             }
-            badges.append(CGRect(x: middle - column / 2 + 2, y: othersTop + height * (1 + (max(2, rows) - 1) * Self.splitStep) + 13,
+            badges.append(CGRect(x: middle - column / 2 + 2, y: othersTop + height * (1 + (max(2, rows) - 1) * Self.splitStep) + Self.tagSpace + 4,
                                  width: column - 4, height: Self.badgeHeight))
         }
 
         // As suas mãos lado a lado, quantas forem.
-        let handsY = status.minY - 14 - height
+        let handsY = status.minY - Self.tagSpace - 4 - height
         badges[0] = CGRect(x: 0, y: handsY + (height - Self.badgeHeight) / 2, width: 118, height: Self.badgeHeight)
         let hands = state.players[0].hands, left: CGFloat = hands.count > 1 ? 122 : 0
         let share = (size.width - left) / CGFloat(max(1, hands.count))
         for (index, hand) in hands.enumerated() {
             let frame = place(hand.cards, middle: left + share * (CGFloat(index) + 0.5), y: handsY,
                               room: hands.count > 1 ? share - 8 : size.width - 250)
-            spots.append(Spot(seat: 0, index: index, frame: frame))
+            spots.append(Spot(seat: 0, index: index, frame: frame, room: hands.count > 1 ? share - 4 : 200))
         }
     }
 
@@ -72,7 +77,7 @@ struct BlackjackLayout {
         _ cards: [Card], middle: CGFloat, y: CGFloat, room: CGFloat, isFaceUp: (Int) -> Bool = { _ in true }
     ) -> CGRect {
         let gaps = CGFloat(max(0, cards.count - 1))
-        let step = min(metrics.width * 0.42, max(0, room - metrics.width) / max(1, gaps))
+        let step = min(metrics.width * 0.56, max(0, room - metrics.width) / max(1, gaps))
         let total = metrics.width + step * gaps, left = middle - total / 2
         for (index, card) in cards.enumerated() {
             placements.append(CardPlacement(card, at: CGPoint(x: left + CGFloat(index) * step, y: y), isFaceUp: isFaceUp(index)))

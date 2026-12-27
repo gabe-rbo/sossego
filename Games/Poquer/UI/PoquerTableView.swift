@@ -93,9 +93,10 @@ struct PoquerTableView: View {
     private var status: some View {
         Text(state.hint)
             .font(.system(size: 13, weight: isMine ? .semibold : .regular))
-            .foregroundStyle(isMine ? .primary : .secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            .foregroundStyle(isMine ? Theme.ink : Color.onFelt)
+            .multilineTextAlignment(.center)
+            .lineLimit(state.isOver ? 3 : 1)
+            .minimumScaleFactor(0.85)
     }
 
     private var controls: some View {

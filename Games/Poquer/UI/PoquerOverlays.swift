@@ -14,7 +14,7 @@ struct PoquerOverlays: View {
             if state.isOver { rings }
             if state.players[0].hasFolded {
                 RoundedRectangle(cornerRadius: layout.metrics.cornerRadius, style: .continuous)
-                    .fill(Theme.felt.opacity(0.55))
+                    .fill(.black.opacity(0.22))
                     .placed(in: layout.hands[0])
             }
             ForEach(0..<state.seatCount, id: \.self) { seat in
@@ -35,7 +35,7 @@ struct PoquerOverlays: View {
             ZStack(alignment: .topLeading) {
                 ForEach(count..<5, id: \.self) { index in
                     RoundedRectangle(cornerRadius: layout.metrics.cornerRadius, style: .continuous)
-                        .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
+                        .strokeBorder(.primary.opacity(0.3), lineWidth: 1)
                         .placed(in: layout.board[index])
                 }
             }
@@ -54,8 +54,9 @@ struct PoquerOverlays: View {
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .monospacedDigit()
         }
+        .foregroundStyle(Theme.ink)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.75)
         .accessibilityElement(children: .combine)
     }
 
@@ -67,7 +68,7 @@ struct PoquerOverlays: View {
         }
     }
 
-    private func under(_ frame: CGRect) -> CGRect { CGRect(x: frame.midX - 75, y: frame.maxY - 9, width: 150, height: 20) }
+    private func under(_ frame: CGRect) -> CGRect { CGRect(x: frame.midX - 75, y: frame.maxY + PoquerLayout.tagGap, width: 150, height: PoquerLayout.tagHeight) }
 
     /// Sob as cartas: a combinação de quem mostrou, ou o que a pessoa fez.
     private func tag(_ seat: Int) -> String? {
@@ -76,56 +77,64 @@ struct PoquerOverlays: View {
     }
 
     private func label(_ text: String, _ seat: Int) -> some View {
-        let isWinner = state.isOver && state.players[seat].won > 0
+        let isWinner = state.isOver && state.players[seat].won > 0, isOut = state.players[seat].hasFolded
         return Text(text)
             .font(.system(size: 11, weight: .bold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(Theme.onBlock)
+            .foregroundStyle(isOut ? Theme.faintInk : Color(light: 0xF7F7F5, dark: 0xF7F7F5))
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .background(isWinner ? Color(light: 0x2F7550, dark: 0x2F7550) : Theme.block, in: .capsule)
-            .opacity(state.players[seat].hasFolded ? 0.6 : 1)
+            .background(isWinner ? Color(light: 0x2F7550, dark: 0x2F7550) : isOut ? Theme.cell : Theme.block, in: .capsule)
+    }
+
+    private func amounts(_ player: PoquerRules.Player, isIn: Bool, hasIcon: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(isIn || player.chips > 0 ? tally(player.chips) : "Fora").foregroundStyle(Theme.faintInk)
+            if state.isOver, player.won > 0 {
+                Text("+\(tally(player.won))").foregroundStyle(Theme.done)
+            } else if player.bet > 0, !state.isOver {
+                HStack(spacing: 2) {
+                    if hasIcon { Image(systemName: "circle.circle.fill").font(.system(size: 10)) }
+                    Text(tally(player.bet))
+                }
+            }
+        }
     }
 
     private func seatBadge(_ seat: Int) -> some View {
         let player = state.players[seat], isTurn = !state.isOver && state.turn == seat, isIn = !player.cards.isEmpty
         return VStack(spacing: 1) {
             HStack(spacing: 4) {
-                if isTurn { Image(systemName: "play.fill").font(.system(size: 8)) }
-                Text(state.name(seat)).font(.system(size: 12, weight: .semibold))
+                if isTurn { Image(systemName: "play.fill").font(.system(size: 9)) }
+                Text(state.name(seat)).font(.system(size: 12, weight: .semibold)).minimumScaleFactor(0.85)
                 if state.button == seat, isIn {
                     Text("D")
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(.system(size: 10, weight: .heavy))
                         .foregroundStyle(Theme.onBlock)
-                        .frame(width: 14, height: 14)
+                        .frame(width: 15, height: 15)
                         .background(Theme.block, in: .circle)
                 }
             }
-            HStack(spacing: 6) {
-                Text(isIn || player.chips > 0 ? tally(player.chips) : "Fora").foregroundStyle(.secondary)
-                if state.isOver, player.won > 0 {
-                    Text("+\(tally(player.won))").foregroundStyle(Theme.done)
-                } else if player.bet > 0, !state.isOver {
-                    HStack(spacing: 2) {
-                        Image(systemName: "circle.circle.fill").font(.system(size: 9))
-                        Text(tally(player.bet))
-                    }
-                }
+            // Com cinco adversários e fichas de cinco dígitos, a aposta fica sem o desenho da ficha para o número caber.
+            ViewThatFits(in: .horizontal) {
+                amounts(player, isIn: isIn, hasIcon: true)
+                amounts(player, isIn: isIn, hasIcon: false)
+                amounts(player, isIn: isIn, hasIcon: false).font(.system(size: 10, weight: .medium))
             }
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
         }
+        .foregroundStyle(isIn && !player.hasFolded ? Theme.ink : Theme.faintInk)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .padding(.horizontal, 10)
+        .minimumScaleFactor(0.92)
+        .padding(.horizontal, 4)
         .padding(.vertical, 3)
-        .background(Theme.cell.opacity(isTurn ? 1 : 0.55), in: .rect(cornerRadius: 10, style: .continuous))
+        .background(Theme.cell, in: .rect(cornerRadius: 10, style: .continuous))
         .overlay {
             if isTurn { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.selection, lineWidth: 2) }
         }
-        .opacity(isIn && !player.hasFolded ? 1 : 0.6)
         .placed(in: layout.badges[seat], alignment: seat == 0 ? .leading : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.name(seat)): \(isIn || player.chips > 0 ? chips(player.chips) : "fora da partida")"
@@ -133,6 +142,11 @@ struct PoquerOverlays: View {
             + (player.bet > 0 && !state.isOver ? ", \(tally(player.bet)) à frente" : "")
             + (tag(seat).map { ", " + $0 } ?? ""))
     }
+}
+
+extension Color {
+    /// Texto secundário direto no pano, que é mais escuro que uma casa: `faintInk` não teria contraste ali.
+    static let onFelt = Color(light: 0x465058, dark: 0xB4BCC4)
 }
 
 extension View {

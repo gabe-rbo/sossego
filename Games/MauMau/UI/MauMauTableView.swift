@@ -41,8 +41,6 @@ struct MauMauTableView: View {
                         isFocused = true
                         if zone == .stock { draw() }
                     })
-                    // As mãos dos outros saem pela borda da janela, sem passar por baixo da barra.
-                    .clipShape(Rectangle().inset(by: -20))
                 MauMauOverlays(
                     state: state, layout: layout, lifted: choosing,
                     blocked: isMine ? Set(state.hands[0]).subtracting(legal) : [],
@@ -154,17 +152,17 @@ struct MauMauTableView: View {
     private var news: some View {
         Text(state.phase == .play ? state.news ?? "" : "")
             .font(.system(size: 12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.onFelt)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.92)
     }
 
     private var status: some View {
         Text(hint)
             .font(.system(size: 13, weight: isMine || state.phase == .over ? .semibold : .regular))
-            .foregroundStyle(isMine || state.phase == .over ? .primary : .secondary)
+            .foregroundStyle(isMine || state.phase == .over ? Theme.ink : Color.onFelt)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.85)
     }
 
     private var controls: some View {
@@ -183,7 +181,9 @@ struct MauMauTableView: View {
                             .labelStyle(.iconOnly)
                             .help("\(suit.name.capitalized) (\(index + 1))")
                     }
-                    Button("Cancelar") { waiting = nil }.help("Escolher outra carta (Esc)")
+                    Button("Cancelar", systemImage: "xmark") { waiting = nil }
+                        .labelStyle(.iconOnly)
+                        .help("Escolher outra carta (Esc)")
                 } else {
                     if canAnnounce { announceButton }
                     if canDraw {

@@ -23,7 +23,7 @@ struct MauMauOverlays: View {
         ZStack(alignment: .topLeading) {
             ForEach(layout.hand, id: \.card) { item in
                 if blocked.contains(item.card) {
-                    shape.fill(.black.opacity(0.3)).placed(in: item.frame)
+                    shape.fill(.black.opacity(0.22)).placed(in: item.frame)
                         // Só a parte à vista escurece; a de baixo já está sob a carta vizinha.
                         .mask(alignment: .topLeading) { Rectangle().placed(in: item.visible) }
                 }
@@ -52,7 +52,7 @@ struct MauMauOverlays: View {
         Text("\(state.stock.count) no monte")
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.onFelt)
             .fixedSize()
             .placed(in: CGRect(x: stock.minX, y: stock.maxY + 2, width: stock.width, height: 16))
         if state.pending > 0 {
@@ -79,7 +79,7 @@ struct MauMauOverlays: View {
         if state.aliveCount > 2 {
             Image(systemName: state.direction > 0 ? "arrow.clockwise" : "arrow.counterclockwise")
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.onFelt)
                 .placed(in: CGRect(x: stock.minX - 44, y: stock.minY, width: 32, height: stock.height))
         }
     }
@@ -93,33 +93,33 @@ struct MauMauOverlays: View {
         let hasPoints = state.options.length != .oneRound
         return VStack(spacing: 1) {
             HStack(spacing: 4) {
-                if isTurn { Image(systemName: "play.fill").font(.system(size: 8)) }
-                if isWinner { Image(systemName: "crown.fill").font(.system(size: 9)) }
-                Text(state.name(seat)).font(.system(size: 12, weight: .semibold))
+                if isTurn { Image(systemName: "play.fill").font(.system(size: 9)) }
+                if isWinner { Image(systemName: "crown.fill").font(.system(size: 10)) }
+                Text(state.name(seat)).font(.system(size: 12, weight: .semibold)).minimumScaleFactor(0.85)
             }
             HStack(spacing: 6) {
                 if state.phase == .play, isAlive {
                     Label("\(count)", systemImage: "rectangle.portrait.on.rectangle.portrait")
                         .foregroundStyle(count == 1 ? Theme.error : Theme.ink)
                 }
-                if hasPoints { Text(isAlive ? "\(state.points[seat]) pts" : "Fora").foregroundStyle(.secondary) }
+                if hasPoints { Text(isAlive ? "\(state.points[seat]) pts" : "Fora").foregroundStyle(Theme.faintInk) }
                 if cost > 0 { Text("−\(cost)").foregroundStyle(Theme.error) }
             }
             .labelStyle(CompactLabel())
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
         }
+        .foregroundStyle(isAlive ? Theme.ink : Theme.faintInk)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.92)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
-        .background(Theme.cell.opacity(isTurn ? 1 : 0.55), in: .rect(cornerRadius: 10, style: .continuous))
+        .background(Theme.cell, in: .rect(cornerRadius: 10, style: .continuous))
         .overlay {
             if isTurn || isWinner {
                 RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.selection, lineWidth: 2)
             }
         }
-        .opacity(isAlive ? 1 : 0.6)
         .placed(in: layout.badges[seat], alignment: seat == 0 ? .leading : .center)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.name(seat)): \(quantity(count, "carta", "cartas"))"
@@ -130,10 +130,15 @@ struct MauMauOverlays: View {
 private struct CompactLabel: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 3) {
-            configuration.icon.font(.system(size: 9))
+            configuration.icon.font(.system(size: 10))
             configuration.title
         }
     }
+}
+
+extension Color {
+    /// Texto secundário direto no pano, que é mais escuro que uma casa: `faintInk` não teria contraste ali.
+    static let onFelt = Color(light: 0x465058, dark: 0xB4BCC4)
 }
 
 extension View {
