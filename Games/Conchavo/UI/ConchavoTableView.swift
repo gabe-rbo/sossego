@@ -34,7 +34,15 @@ struct ConchavoTableView: View {
             .focusEffectDisabled()
             .onAppear { isFocused = true }
             .onKeyPress(phases: .down, action: handleKey)
-            .onChange(of: state.phase) { aiming = nil }
+            .onChange(of: state.phase) { _, phase in
+                aiming = nil
+                // A ação acabou, talvez por um desafio de outro: o que a pessoa ia responder não vale mais.
+                if phase == .act { plan = nil }
+            }
+            .onChange(of: isOut) { _, isOut in
+                // Recomeçar o mesmo tabuleiro mantém esta tela.
+                if !isOut { isFinishing = false }
+            }
             .onChange(of: canPlay && state.phase == .block) { _, isAsked in if isAsked { followPlan() } }
             .onChange(of: state.log.count) { old, new in
                 guard new > old else { return }
@@ -248,7 +256,7 @@ struct ConchavoTableView: View {
     private func followPlan() {
         guard let plan else { return }
         self.plan = nil
-        guard state.log.count >= plan.seen else { return }
+        guard state.log.count >= plan.seen, !state.log[plan.seen...].contains(where: \.opensTurn) else { return }
         if plan.blocks { play(.block) } else if state.log.count == plan.seen { play(.pass) }
     }
 
