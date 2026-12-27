@@ -37,6 +37,10 @@ a aparência do jogo.
 | Retângulos (Rectangles) | Lógica |
 | Barracas (Tents) | Lógica |
 | Binário (Unruly) | Lógica |
+| Regiões numeradas (Filling) | Lógica |
+| Repetidos (Singles) | Lógica |
+| Ímãs (Magnets) | Lógica |
+| Dominó escondido (Dominosa) | Lógica |
 | Torres (Towers) | Lógica |
 | Contas cercadas (Keen) | Lógica |
 | Desigualdades (Unequal) | Lógica |
@@ -96,7 +100,7 @@ Compartilham o solucionador de quadrado latino.
 | --- | --- | --- | --- |
 | Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) ✓ | D |
 | Desigualdades (Unequal) ✓ | D | Contas cercadas (Keen) ✓ | D |
-| Regiões numeradas (Filling) | D | Binário (Unruly) ✓ | M |
+| Regiões numeradas (Filling) ✓ | D | Binário (Unruly) ✓ | M |
 | Nonograma (Pattern) | D | Mosaico (Mosaic) | M |
 
 ### L2. Marcar casas
@@ -105,9 +109,9 @@ Mesma estrutura do Akari.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Barracas (Tents) ✓ | M | Ímãs (Magnets) | D |
-| Repetidos (Singles) | D | Alcance (Range) | D |
-| Monstros e espelhos (Undead) | D | Dominó escondido (Dominosa) | D |
+| Barracas (Tents) ✓ | M | Ímãs (Magnets) ✓ | D |
+| Repetidos (Singles) ✓ | D | Alcance (Range) | D |
+| Monstros e espelhos (Undead) | D | Dominó escondido (Dominosa) ✓ | D |
 | Campo minado sem chute (Mines) ★ ✓ | D | Caixa preta (Black Box) | M |
 
 ### L3. Linhas, laços e regiões
