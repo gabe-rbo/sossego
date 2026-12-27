@@ -46,8 +46,10 @@ public struct RincaoComputer: ComputerPlayer {
         planner.offers = skill.offers
         planner.counters = skill.counters
         planner.tradeMargin = skill.tradeMargin
-        if observation.table.phase == .main, let offer = planner.proposal(view) { return .offer(offer) }
         var options = planner.options(view, fresh: observation.fresh)
+        if observation.table.phase == .main, !planner.isReadyToBuild(options), let offer = planner.proposal(view) {
+            return .offer(offer)
+        }
         if skill.worlds > 0, options.count > 1, isWorthDreaming(observation.table.phase) {
             let dream = Dream(view: observation, planner: planner, worlds: skill.worlds, turns: skill.turns, width: skill.width)
             options = try dream.rank(options, &random)

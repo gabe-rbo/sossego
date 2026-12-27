@@ -45,6 +45,14 @@ import SuiteCore
         }
     }
 
+    /// Se o melhor a fazer já está pago: aí as trocas esperam, para não gastar o que a construção pede.
+    func isReadyToBuild(_ options: [Option]) -> Bool {
+        switch best(options).move {
+        case .found, .upgrade, .pave, .buyCard: true
+        default: false
+        }
+    }
+
     func best(_ options: [Option]) -> Option { options.max { $0.chance < $1.chance }! }
 
     func after(_ view: Outlook, _ change: (inout Outlook) -> Void) -> Float {
