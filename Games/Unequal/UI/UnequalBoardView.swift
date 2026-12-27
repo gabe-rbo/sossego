@@ -125,7 +125,7 @@ struct UnequalBoardView: View {
                     }
                     .buttonStyle(.glass)
                     .opacity(left == 0 ? 0.45 : 1)
-                    .accessibilityLabel("Altura \(digit), faltam \(left)")
+                    .accessibilityLabel("Número \(digit), faltam \(left)")
                 }
             }
             .fixedSize()
@@ -139,7 +139,7 @@ struct UnequalBoardView: View {
                     session.play(.fillNotes)
                     isFocused = true
                 }
-                .help("Escreve em cada casa vazia as alturas que ainda não estão na linha nem na coluna")
+                .help("Escreve em cada casa vazia os números que ainda não estão na linha nem na coluna")
             }
             .buttonStyle(.glass)
         }
