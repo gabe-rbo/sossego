@@ -9,7 +9,7 @@ public enum BondesModule: GameModule {
     public static let info = GameInfo(
         id: "bondes",
         title: "Bondes",
-        tagline: "Trace linhas de bonde e acompanhe a cidade que não para de crescer.",
+        tagline: "Trace linhas de bonde para uma cidade que não para de crescer.",
         family: .action,
         rules: [
             "Cada pessoa mostra a figura do lugar aonde quer ir e desce no primeiro ponto com essa figura. "

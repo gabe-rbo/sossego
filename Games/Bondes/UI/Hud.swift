@@ -206,10 +206,9 @@ struct ShopBar: View, Equatable {
             .frame(width: 33, height: 36)
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .circle)
         .disabled(!values.canPay(.line))
-        .opacity(values.canPay(.line) ? 1 : 0.45)
         .help("Nova linha (L), por \(values.price(.line)) passagens")
         .accessibilityLabel("Nova linha, \(values.price(.line)) passagens")
     }
@@ -225,7 +224,6 @@ struct ShopBar: View, Equatable {
             }
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .frame(width: 51, height: 48)
             .overlay(alignment: .topTrailing) {
                 if let badge {
@@ -234,11 +232,10 @@ struct ShopBar: View, Equatable {
             }
             .contentShape(.rect(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .overlay { if isActive { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection, lineWidth: 2.5) } }
         .disabled(!isReady)
-        .opacity(isReady ? 1 : 0.45)
         .help("\(name) (\(key)): \(note)")
         .accessibilityLabel(stock > 0 ? "\(name), \(stock) na garagem" : "\(name), \(values.price(item)) passagens")
         .accessibilityHint(note)
@@ -247,18 +244,18 @@ struct ShopBar: View, Equatable {
 
 /// Aviso curto sobre o campo.
 struct HintView: View, Equatable {
+    static let height: CGFloat = 18
+
     let text: String?
 
     var body: some View {
-        if let text {
-            Text(text)
-                .font(.callout.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .glassEffect(.regular, in: .capsule)
-                .padding(10)
-                .allowsHitTesting(false)
-        }
+        // A linha existe mesmo sem aviso, para o mapa não mudar de tamanho.
+        Text(text ?? " ")
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
+            .accessibilityHidden(text == nil)
     }
 }

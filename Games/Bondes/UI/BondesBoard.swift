@@ -27,7 +27,7 @@ struct BondesBoard: View {
     @State private var noticeTask: Task<Void, Never>?
     @FocusState private var isFocused: Bool
 
-    private static let bars: CGFloat = 32 + 54 + 16
+    private static let bars: CGFloat = 32 + 54 + 24 + HintView.height
 
     var body: some View {
         GeometryReader { proxy in
@@ -38,6 +38,7 @@ struct BondesBoard: View {
                     TopBar(values: ScoreValues(state, selection: selection), selection: selection, openLoop: openLoop, retire: retire, erase: erase).equatable()
                 }
                 map(field)
+                Live(session: session) { state, _ in HintView(text: hint(state)).equatable() }
                 Live(session: session) { state, _ in
                     ShopBar(values: ShopValues(state), selection: selection, aim: aim, select: choose,
                             buyLine: buyLine, buy: buy).equatable()
@@ -95,9 +96,6 @@ struct BondesBoard: View {
             if new != hovered { hovered = new }
         }
         .overlay { RightClick { removeStop(at: $0, field) } }
-        .overlay(alignment: .bottom) {
-            Live(session: session) { state, _ in HintView(text: hint(state)).equatable() }
-        }
         .accessibilityHidden(true)
         .overlay {
             Live(session: session) { state, _ in
