@@ -29,11 +29,16 @@ CALLS = {
 }
 
 
+# No Windows, um módulo que vem com o Swift traz outro `String.init` e o compilador fica em dúvida entre os dois.
+LETTERS = re.compile(r'(String\(.*\? )("[^"]")( : "[^"]" \}\))')
+
+
 def convert(text: str) -> str:
     def swap(match: re.Match) -> str:
         return match[1] + IMPORTS.get(match[2], match[2])
     for old, new in CALLS.items():
         text = text.replace(old, new)
+    text = LETTERS.sub(r"\1\2 as Character\3", text)
     return re.sub(r"(?m)^(\s*(?:@\w+ )*(?:public )?import )(\w+)\s*$", swap, text)
 
 

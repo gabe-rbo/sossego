@@ -3,6 +3,10 @@ import PortUI
 
 @main
 struct Probe: App {
+    #if os(macOS)
+    init() { Photo.scheduleIfAsked() }
+    #endif
+
     var body: some Scene {
         WindowGroup("Prova") {
             VStack {

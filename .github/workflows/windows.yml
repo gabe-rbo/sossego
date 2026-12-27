@@ -12,6 +12,9 @@ on:
       jogos:
         description: Jogos, separados por espaço, ou "todos"
         default: Akari
+      montagem:
+        description: Opções do Swift para compilar e testar as regras
+        default: "-c release"
 
 permissions:
   contents: read
@@ -40,13 +43,19 @@ jobs:
         env:
           RULES_ONLY: "1"
           JOGOS: ${{ matrix.parte }}
+          MONTAGEM: ${{ inputs.montagem }}
         run: |
+          $opcoes = $env:MONTAGEM.Split(' ')
           python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
           cd C:\s
-          swift build -c release --build-tests -Xswiftc -enable-testing 2>&1 | Tee-Object C:\compilar.txt | Select-String -Pattern 'error:|Compiling|Build' | Select-Object -Last 80
+          swift build @opcoes --build-tests -Xswiftc -enable-testing 2>&1 | Tee-Object C:\compilar.txt | Select-String -Pattern 'error:|Compiling|Build' | Select-Object -Last 80
           if ($LASTEXITCODE) { Select-String -Path C:\compilar.txt -Pattern 'error:' | Select-Object -First 80; exit 1 }
-          swift test -c release --skip-build -Xswiftc -enable-testing 2>&1 | Tee-Object C:\testar.txt | Select-Object -Last 60
-          exit $LASTEXITCODE
+          swift test @opcoes --skip-build -Xswiftc -enable-testing 2>&1 | Tee-Object C:\testar.txt | Select-Object -Last 60
+          if ($LASTEXITCODE) { exit 1 }
+          # Um grupo que não achou nenhum teste também termina sem erro; aqui isso conta como falha.
+          $contagens = Select-String -Path C:\testar.txt -Pattern 'Test run with (\d+) test' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value }
+          "Testes por grupo: $contagens"
+          if (-not $contagens -or $contagens -contains 0) { "Há grupos sem nenhum teste."; exit 1 }
       - uses: actions/upload-artifact@v7
         if: always()
         with:
