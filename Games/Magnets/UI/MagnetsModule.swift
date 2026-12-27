@@ -1,3 +1,4 @@
+import ChimeKit
 import MagnetsRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum MagnetsModule: GameModule {
 private struct MagnetsScreen: View {
     @State private var session: GameSession<MagnetsRules>
     @State private var hints: HintAssistant<MagnetsRules, MagnetsHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<MagnetsRules>(game: MagnetsModule.info.id, store: store)
@@ -61,6 +64,9 @@ private struct MagnetsScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0.isDecided }, new.marks.count { $0.isDecided })
+            }
     }
 
     private func caption(_ analysis: MagnetsAnalysis) -> String {

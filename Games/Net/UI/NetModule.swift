@@ -1,3 +1,4 @@
+import ChimeKit
 import NetRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum NetModule: GameModule {
 private struct NetScreen: View {
     @State private var session: GameSession<NetRules>
     @State private var hints: HintAssistant<NetRules, NetHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<NetRules>(game: NetModule.info.id, store: store)
@@ -63,6 +66,7 @@ private struct NetScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in old.pieces != new.pieces ? .place : .select }
     }
 
     private func caption(_ state: NetState, _ analysis: NetAnalysis) -> String {

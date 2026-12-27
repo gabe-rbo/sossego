@@ -1,3 +1,4 @@
+import ChimeKit
 import LatinKit
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum TowersModule: GameModule {
 private struct TowersScreen: View {
     @State private var session: GameSession<TowersRules>
     @State private var hints: HintAssistant<TowersRules, LatinHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<TowersRules>(game: TowersModule.info.id, store: store)
@@ -57,6 +60,9 @@ private struct TowersScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.entries.values.count { $0 != 0 }, new.entries.values.count { $0 != 0 })
+            }
     }
 
     private func caption(_ state: TowersState) -> String {

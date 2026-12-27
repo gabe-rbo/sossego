@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import FairRules
 import SuiteCore
 import SuiteUI
@@ -36,6 +37,8 @@ public enum FairModule: GameModule {
 
 private struct FairScreen: View {
     @State private var session: GameSession<FairRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
@@ -78,5 +81,16 @@ private struct FairScreen: View {
             }
         }
         .onChange(of: session.options) { best = records.best(session.options.recordMode) }
+        .sounds(chimes, music: music, in: session) { old, new in
+            // A meta da rodada foi batida.
+            if new.isShopping, !old.isShopping { return .complete(step: 4) }
+            if new.isShopping || old.isShopping {
+                if !new.isShopping { return .shuffle }
+                return new.trinkets.count < old.trinkets.count ? .lift : new.money < old.money ? .place : .select
+            }
+            // A mão que marcou sobe a nota com o quanto valeu perto da meta.
+            if new.handsPlayed > old.handsPlayed { return .complete(step: min(3, 4 * (new.score - old.score) / max(1, new.target))) }
+            return .card
+        }
     }
 }

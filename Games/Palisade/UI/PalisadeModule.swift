@@ -1,3 +1,4 @@
+import ChimeKit
 import PalisadeRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum PalisadeModule: GameModule {
 private struct PalisadeScreen: View {
     @State private var session: GameSession<PalisadeRules>
     @State private var hints: HintAssistant<PalisadeRules, PalisadeHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<PalisadeRules>(game: PalisadeModule.info.id, store: store)
@@ -62,6 +65,9 @@ private struct PalisadeScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .fence }, new.marks.count { $0 == .fence })
+            }
     }
 
     private func caption(_ analysis: PalisadeAnalysis, _ board: PalisadeBoard) -> String {

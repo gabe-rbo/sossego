@@ -1,3 +1,4 @@
+import ChimeKit
 import MapRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum MapModule: GameModule {
 private struct MapScreen: View {
     @State private var session: GameSession<MapRules>
     @State private var hints: HintAssistant<MapRules, MapHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<MapRules>(game: MapModule.info.id, store: store)
@@ -57,6 +60,9 @@ private struct MapScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.colors.count { $0 != nil }, new.colors.count { $0 != nil })
+            }
     }
 
     private func caption(_ state: MapState) -> String {

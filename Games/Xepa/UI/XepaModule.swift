@@ -57,6 +57,7 @@ private struct XepaScreen: View {
     /// O que está escolhido na barraca para a próxima partida.
     @State private var plan: XepaOptions
     @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     /// A barraca aparece ao abrir o jogo. Nas medições em segundo plano, vai direto ao campo.
     @State private var isShowingStall = !UserDefaults.standard.bool(forKey: "RodarEmSegundoPlano")
     /// A partida criada ao abrir a tela já foi posta em espera.
@@ -65,7 +66,6 @@ private struct XepaScreen: View {
     @State private var opened: Venue?
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
-    @AppStorage("xepa-som") private var hasSound = false
     private let file: StallStore
     private let records: ScoreRecords
 
@@ -105,14 +105,11 @@ private struct XepaScreen: View {
         }
         .toolbar {
             ToolbarItemGroup {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
                 Button("Barraca", systemImage: "cart") { isShowingStall ? (isShowingStall = false) : showStall() }
                     .help(isShowingStall ? "Voltar ao campo" : "Feirantes, lugares e melhorias")
             }
         }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
+        .sounds(chimes, music: music, in: session)
         .onChange(of: session.hasRun, initial: true) {
             // Uma partida salva abre sem passar por `isPreparing` nem mudar de estado.
             readRecord()

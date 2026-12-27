@@ -1,4 +1,5 @@
 import CampoMinadoRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -30,6 +31,8 @@ public enum CampoMinadoModule: GameModule {
 private struct CampoMinadoScreen: View {
     @State private var session: GameSession<CampoMinadoRules>
     @State private var hints: HintAssistant<CampoMinadoRules, MineHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<CampoMinadoRules>(game: CampoMinadoModule.info.id, store: store)
@@ -59,6 +62,15 @@ private struct CampoMinadoScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                // Abrir uma área inteira de uma vez soa diferente de abrir uma casa.
+                let count = new.opened.count { $0 } - old.opened.count { $0 }
+                return switch count {
+                case 0: .tally(old.flagCount, new.flagCount)
+                case 1...8: .place
+                default: .complete(step: 2)
+                }
+            }
     }
 
     private func caption(_ state: MineState) -> String {

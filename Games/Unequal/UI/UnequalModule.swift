@@ -1,3 +1,4 @@
+import ChimeKit
 import LatinKit
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum UnequalModule: GameModule {
 private struct UnequalScreen: View {
     @State private var session: GameSession<UnequalRules>
     @State private var hints: HintAssistant<UnequalRules, LatinHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<UnequalRules>(game: UnequalModule.info.id, store: store)
@@ -56,6 +59,9 @@ private struct UnequalScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.entries.values.count { $0 != 0 }, new.entries.values.count { $0 != 0 })
+            }
     }
 
     private func caption(_ state: UnequalState) -> String {

@@ -1,3 +1,4 @@
+import ChimeKit
 import SignpostRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum SignpostModule: GameModule {
 private struct SignpostScreen: View {
     @State private var session: GameSession<SignpostRules>
     @State private var hints: HintAssistant<SignpostRules, SignpostHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<SignpostRules>(game: SignpostModule.info.id, store: store)
@@ -62,6 +65,9 @@ private struct SignpostScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.next.count { $0 != nil }, new.next.count { $0 != nil })
+            }
     }
 
     private func caption(_ state: SignpostState, _ analysis: SignpostAnalysis) -> String {

@@ -1,3 +1,4 @@
+import ChimeKit
 import SudokuRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum SudokuModule: GameModule {
 private struct SudokuScreen: View {
     @State private var session: GameSession<SudokuRules>
     @State private var hints: HintAssistant<SudokuRules, SudokuHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<SudokuRules>(game: SudokuModule.info.id, store: store)
@@ -59,6 +62,9 @@ private struct SudokuScreen: View {
                 Toggle("Diagonais (Sudoku X)", isOn: options.diagonals)
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.values.count { $0 != 0 }, new.values.count { $0 != 0 })
+            }
     }
 
     private func caption(_ state: SudokuState) -> String {

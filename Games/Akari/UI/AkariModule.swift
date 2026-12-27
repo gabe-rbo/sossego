@@ -1,4 +1,5 @@
 import AkariRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -31,6 +32,8 @@ public enum AkariModule: GameModule {
 private struct AkariScreen: View {
     @State private var session: GameSession<AkariRules>
     @State private var hints: HintAssistant<AkariRules, AkariHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<AkariRules>(game: AkariModule.info.id, store: store)
@@ -63,6 +66,7 @@ private struct AkariScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in .tally(old.lamps.count, new.lamps.count) }
     }
 
     private func caption(_ state: AkariState, _ analysis: AkariAnalysis) -> String {

@@ -1,5 +1,6 @@
 import CardCore
 import CardUI
+import ChimeKit
 import FreeCellRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum FreeCellModule: GameModule {
 
 private struct FreeCellScreen: View {
     @State private var session: GameSession<FreeCellRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     @State private var assistant: HintAssistant<FreeCellRules, FreeCellRules.Hint>
 
     init(store: SaveStore) {
@@ -72,6 +75,13 @@ private struct FreeCellScreen: View {
                         .help("Guardar as cartas que não farão falta (R)")
                         .disabled(!session.acceptsInput || collectable.isEmpty)
                 }
+            }
+            .sounds(chimes, music: music, in: session) { old, new in
+                // Cada carta guardada sobe um pouco a nota, do ás ao rei.
+                if let suit = new.foundations.indices.first(where: { new.foundations[$0].count > old.foundations[$0].count }) {
+                    return .complete(step: new.foundations[suit].count / 2)
+                }
+                return .card
             }
             .hintButton(assistant)
     }

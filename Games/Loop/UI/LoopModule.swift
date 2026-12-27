@@ -1,3 +1,4 @@
+import ChimeKit
 import LoopRules
 import SuiteCore
 import SuiteUI
@@ -33,6 +34,8 @@ public enum LoopModule: GameModule {
 private struct LoopScreen: View {
     @State private var session: GameSession<LoopRules>
     @State private var hints: HintAssistant<LoopRules, LoopHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<LoopRules>(game: LoopModule.info.id, store: store)
@@ -65,6 +68,9 @@ private struct LoopScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .line }, new.marks.count { $0 == .line })
+            }
     }
 
     private func caption(_ analysis: LoopAnalysis) -> String {

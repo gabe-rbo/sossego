@@ -1,7 +1,8 @@
+import ChimeKit
+import SinglesRules
 import SuiteCore
 import SuiteUI
 import SwiftUI
-import SinglesRules
 
 public enum SinglesModule: GameModule {
     public static let info = GameInfo(
@@ -29,6 +30,8 @@ public enum SinglesModule: GameModule {
 private struct SinglesScreen: View {
     @State private var session: GameSession<SinglesRules>
     @State private var hints: HintAssistant<SinglesRules, SinglesHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<SinglesRules>(game: SinglesModule.info.id, store: store)
@@ -59,6 +62,9 @@ private struct SinglesScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .shaded }, new.marks.count { $0 == .shaded })
+            }
     }
 
     private func caption(_ analysis: SinglesAnalysis) -> String {

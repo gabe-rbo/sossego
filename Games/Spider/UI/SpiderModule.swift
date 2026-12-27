@@ -1,5 +1,6 @@
 import CardCore
 import CardUI
+import ChimeKit
 import SpiderRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum SpiderModule: GameModule {
 
 private struct SpiderScreen: View {
     @State private var session: GameSession<SpiderRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(game: SpiderModule.info.id, store: store))
@@ -57,6 +60,10 @@ private struct SpiderScreen: View {
                 }
                 Toggle("Distribuir com coluna vazia", isOn: options.dealOntoEmpty)
             })
+            .sounds(chimes, music: music, in: session) { old, new in
+                if new.completed.count > old.completed.count { return .complete(step: new.completed.count - 1) }
+                return new.stock.count < old.stock.count ? .shuffle : .card
+            }
     }
 }
 

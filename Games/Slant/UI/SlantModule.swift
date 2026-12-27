@@ -1,3 +1,4 @@
+import ChimeKit
 import SlantRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum SlantModule: GameModule {
 private struct SlantScreen: View {
     @State private var session: GameSession<SlantRules>
     @State private var hints: HintAssistant<SlantRules, SlantHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<SlantRules>(game: SlantModule.info.id, store: store)
@@ -63,6 +66,9 @@ private struct SlantScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.slopes.count { $0 != nil }, new.slopes.count { $0 != nil })
+            }
     }
 
     private func caption(_ analysis: SlantAnalysis) -> String {

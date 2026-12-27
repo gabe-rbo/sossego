@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -31,6 +32,8 @@ public enum UntangleModule: GameModule {
 private struct UntangleScreen: View {
     @State private var session: GameSession<UntangleRules>
     @State private var hints: HintAssistant<UntangleRules, UntangleHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<UntangleRules>(game: UntangleModule.info.id, store: store)
@@ -56,6 +59,7 @@ private struct UntangleScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { _, _ in .slide }
     }
 
     private func caption(_ state: UntangleState) -> String {

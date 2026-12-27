@@ -1,4 +1,5 @@
 import ArraialRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -52,6 +53,8 @@ struct CampaignStore {
 
 private struct ArraialScreen: View {
     @State private var session: RealtimeSession<ArraialRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     @State private var campaign: CampaignProgress
     /// A campanha aparece ao abrir o jogo. Nas medições em segundo plano, vai direto ao campo.
     @State private var isShowingCampaign = !UserDefaults.standard.bool(forKey: "RodarEmSegundoPlano")
@@ -74,6 +77,12 @@ private struct ArraialScreen: View {
             result: result,
             board: { _, _ in ArraialBoard(session: session) },
             optionsForm: optionsForm)
+        .sounds(chimes, music: music, in: session, watch: SoundFacts.init) { old, new in
+            if new.isFresh { return nil }
+            if new.lives < old.lives { return .refuse }
+            if new.wave > old.wave { return .turn }
+            return new.spent > old.spent ? .place : new.spent < old.spent ? .lift : nil
+        }
         .overlay {
             if session.status.isFinished, !session.isPreparing, !isShowingCampaign { finishButtons }
         }
@@ -169,5 +178,19 @@ private struct ArraialScreen: View {
         Picker("Herói", selection: options.hero) {
             ForEach(HeroKind.allCases, id: \.self) { Text($0.name).tag($0) }
         }
+    }
+}
+
+/// O que se ouve: torres erguidas, melhoradas e vendidas, ondas que começam e vidas perdidas. Tiros e quedas são
+/// tantos que cansariam.
+private struct SoundFacts: Equatable {
+    let spent, wave, lives: Int
+    let isFresh: Bool
+
+    init(_ state: ArraialState) {
+        spent = state.towers.reduce(0) { $0 + ($1?.spent ?? 0) }
+        wave = state.wave
+        lives = state.lives
+        isFresh = state.tick == 0
     }
 }

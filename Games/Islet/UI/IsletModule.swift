@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import IsletRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum IsletModule: GameModule {
 
 private struct IsletScreen: View {
     @State private var session: GameSession<IsletRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
@@ -69,5 +72,10 @@ private struct IsletScreen: View {
             }
         }
         .onChange(of: session.options) { best = records.best(session.options.recordMode) }
+        .sounds(chimes, music: music, in: session, ending: .win) { old, new in
+            if new.island > old.island { return .complete(step: 4) }
+            // Escolher um pacote não muda a ilha.
+            return new.buildings != old.buildings ? .place : .card
+        }
     }
 }

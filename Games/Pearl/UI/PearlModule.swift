@@ -1,3 +1,4 @@
+import ChimeKit
 import PearlRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum PearlModule: GameModule {
 private struct PearlScreen: View {
     @State private var session: GameSession<PearlRules>
     @State private var hints: HintAssistant<PearlRules, PearlHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<PearlRules>(game: PearlModule.info.id, store: store)
@@ -64,6 +67,9 @@ private struct PearlScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .line }, new.marks.count { $0 == .line })
+            }
     }
 
     private func caption(_ analysis: PearlAnalysis) -> String {

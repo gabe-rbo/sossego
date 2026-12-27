@@ -1,4 +1,5 @@
 import BridgesRules
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -34,6 +35,8 @@ public enum BridgesModule: GameModule {
 private struct BridgesScreen: View {
     @State private var session: GameSession<BridgesRules>
     @State private var hints: HintAssistant<BridgesRules, BridgesHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<BridgesRules>(game: BridgesModule.info.id, store: store)
@@ -66,6 +69,9 @@ private struct BridgesScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.reduce(0) { $0 + $1.bridges }, new.marks.reduce(0) { $0 + $1.bridges })
+            }
     }
 
     private func caption(_ analysis: BridgesAnalysis) -> String {

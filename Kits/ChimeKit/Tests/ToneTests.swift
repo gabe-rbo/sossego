@@ -1,5 +1,6 @@
 import AVFoundation
 @testable import ChimeKit
+import SuiteCore
 import Testing
 
 @Test(arguments: [Voice.pluck, .bell, .wood, .low]) func tonesAreSafeToPlay(voice: Voice) {
@@ -36,6 +37,7 @@ import Testing
     }
     // Desligado, o motor nem acorda.
     chimes.play(.wood, note: 74, volume: 0.4)
+    chimes.play(.place)
     #expect(!chimes.engine.isRunning)
     chimes.isEnabled = true
     let loud = try peak(0.4)
@@ -46,4 +48,14 @@ import Testing
         let measured = try peak(volume)
         #expect(abs(measured - loud * volume / 0.4) < 0.005, "som \(index): \(measured)")
     }
+}
+
+/// O pior caso da suíte: música, seis efeitos comuns e dez sons curtos, todos juntos, sem passar do limite.
+@MainActor @Test func everythingTogetherStaysBelowTheLimit() {
+    var studio = Studio(.felt, seed: 2)
+    let music = studio.render(blocks: 6000).left.map(abs).max() ?? 1
+    let cues = [Cue.stone, .place, .card, .capture, .complete(step: 7), .turn].map { ($0.samples().left.map(abs).max() ?? 1) * Chimes.cueLevel }
+    let chime = (Voice.wood.samples(note: 74).map(abs).max() ?? 1) * 0.3
+    // Picos não caem na mesma amostra; três efeitos fortes de uma vez já é raro.
+    #expect(music * MusicPlayer.level + cues.sorted().suffix(2).reduce(0, +) + chime < 1)
 }

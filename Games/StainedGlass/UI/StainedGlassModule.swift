@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import StainedGlassRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum StainedGlassModule: GameModule {
 
 private struct StainedGlassScreen: View {
     @State private var session: GameSession<StainedGlassRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
     @State private var hint: PaneSwap?
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
@@ -74,6 +77,10 @@ private struct StainedGlassScreen: View {
                 .disabled(!session.acceptsInput)
                 .help("Mostrar uma troca possível")
             }
+        }
+        .sounds(chimes, music: music, in: session, ending: .win) { old, new in
+            // Um trio dá 30 pontos; cascatas e peças especiais sobem a nota.
+            new.score > old.score ? .complete(step: (new.score - old.score) / 60) : .slide
         }
         // O recorde mostrado é o de quando a partida abriu; o salvo acompanha os pontos.
         .onChange(of: session.isPreparing, initial: true) {

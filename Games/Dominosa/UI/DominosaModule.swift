@@ -1,3 +1,4 @@
+import ChimeKit
 import DominosaRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum DominosaModule: GameModule {
 private struct DominosaScreen: View {
     @State private var session: GameSession<DominosaRules>
     @State private var hints: HintAssistant<DominosaRules, DominosaHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<DominosaRules>(game: DominosaModule.info.id, store: store)
@@ -60,6 +63,9 @@ private struct DominosaScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .domino }, new.marks.count { $0 == .domino })
+            }
     }
 
     private func caption(_ state: DominosaState, _ analysis: DominosaAnalysis) -> String {

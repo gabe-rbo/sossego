@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import HoneycombRules
 import SuiteCore
 import SuiteUI
@@ -31,6 +32,8 @@ public enum HoneycombModule: GameModule {
 
 private struct HoneycombScreen: View {
     @State private var session: GameSession<HoneycombRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
@@ -71,5 +74,9 @@ private struct HoneycombScreen: View {
             }
         }
         .onChange(of: session.options) { best = records.best(session.options.recordMode) }
+        .sounds(chimes, music: music, in: session, ending: .win) { old, new in
+            // Encaixe perfeito e pedido cumprido devolvem peças ao monte.
+            new.remaining >= old.remaining ? .complete(step: 2) : .place
+        }
     }
 }

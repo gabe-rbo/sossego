@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -28,6 +29,8 @@ public enum UnrulyModule: GameModule {
 private struct UnrulyScreen: View {
     @State private var session: GameSession<UnrulyRules>
     @State private var hints: HintAssistant<UnrulyRules, UnrulyHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<UnrulyRules>(game: UnrulyModule.info.id, store: store)
@@ -58,6 +61,9 @@ private struct UnrulyScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 != .empty }, new.marks.count { $0 != .empty })
+            }
     }
 
     private func caption(_ state: UnrulyState, _ analysis: UnrulyAnalysis) -> String {

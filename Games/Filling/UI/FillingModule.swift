@@ -1,3 +1,4 @@
+import ChimeKit
 import FillingRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum FillingModule: GameModule {
 private struct FillingScreen: View {
     @State private var session: GameSession<FillingRules>
     @State private var hints: HintAssistant<FillingRules, FillingHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<FillingRules>(game: FillingModule.info.id, store: store)
@@ -60,6 +63,9 @@ private struct FillingScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.values.count { $0 != 0 }, new.values.count { $0 != 0 })
+            }
     }
 
     private func caption(_ analysis: FillingAnalysis) -> String {

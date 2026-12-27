@@ -1,3 +1,4 @@
+import ChimeKit
 import RectanglesRules
 import SuiteCore
 import SuiteUI
@@ -29,6 +30,8 @@ public enum RectanglesModule: GameModule {
 private struct RectanglesScreen: View {
     @State private var session: GameSession<RectanglesRules>
     @State private var hints: HintAssistant<RectanglesRules, RectanglesHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<RectanglesRules>(game: RectanglesModule.info.id, store: store)
@@ -59,6 +62,7 @@ private struct RectanglesScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in .tally(old.pieces.count, new.pieces.count) }
     }
 
     private func caption(_ state: RectanglesState, _ analysis: RectanglesAnalysis) -> String {

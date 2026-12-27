@@ -1,5 +1,6 @@
 import CardCore
 import CardUI
+import ChimeKit
 import KlondikeRules
 import SuiteCore
 import SuiteUI
@@ -30,6 +31,8 @@ public enum KlondikeModule: GameModule {
 
 private struct KlondikeScreen: View {
     @State private var session: GameSession<KlondikeRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(game: KlondikeModule.info.id, store: store))
@@ -63,6 +66,13 @@ private struct KlondikeScreen: View {
                         .help("Guardar as cartas que não farão falta (R)")
                         .disabled(!session.acceptsInput || collectable.isEmpty)
                 }
+            }
+            .sounds(chimes, music: music, in: session) { old, new in
+                // Cada carta guardada sobe um pouco a nota, do ás ao rei.
+                if let suit = new.foundations.indices.first(where: { new.foundations[$0].count > old.foundations[$0].count }) {
+                    return .complete(step: new.foundations[suit].count / 2)
+                }
+                return new.passesUsed > old.passesUsed || new.stock.count > old.stock.count ? .shuffle : .card
             }
     }
 

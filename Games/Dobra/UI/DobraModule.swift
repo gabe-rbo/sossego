@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import DobraRules
 import SuiteCore
 import SuiteUI
@@ -28,6 +29,8 @@ public enum DobraModule: GameModule {
 
 private struct DobraScreen: View {
     @State private var session: GameSession<DobraRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
     private let records: ScoreRecords
 
     init(store: SaveStore) {
@@ -63,6 +66,11 @@ private struct DobraScreen: View {
             })
             .onChange(of: session.state?.score) { _, score in
                 if let score { records.submit(score, mode: mode) }
+            }
+            .sounds(chimes, music: music, in: session) { old, new in
+                // A peça maior de todas merece um sino; as outras dobras, só a batida.
+                if new.largest > old.largest, let top = new.exponents.max(), top >= 5 { return .complete(step: top - 5) }
+                return new.score > old.score ? .place : .slide
             }
     }
 

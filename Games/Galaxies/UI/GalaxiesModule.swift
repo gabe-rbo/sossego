@@ -1,3 +1,4 @@
+import ChimeKit
 import GalaxiesRules
 import SuiteCore
 import SuiteUI
@@ -32,6 +33,8 @@ public enum GalaxiesModule: GameModule {
 private struct GalaxiesScreen: View {
     @State private var session: GameSession<GalaxiesRules>
     @State private var hints: HintAssistant<GalaxiesRules, GalaxiesHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<GalaxiesRules>(game: GalaxiesModule.info.id, store: store)
@@ -64,6 +67,9 @@ private struct GalaxiesScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.owners.count { $0 != nil }, new.owners.count { $0 != nil })
+            }
     }
 
     private func caption(_ analysis: GalaxiesAnalysis) -> String {

@@ -199,11 +199,19 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 - Dentro de uma tela, não dê a uma função sua o nome de um modificador do SwiftUI (`badge`, `help`, `tag`…).
   O Swift pode escolher o modificador, e a tela passa a conter a si mesma sem fim: foi o que travou o Dominó.
 - Desenhe tudo em código. Não use `Bundle.module` nem imagens de terceiros.
-- Som: use `ChimeKit` (escreva o nome em `Kits.txt`), que calcula sons curtos na hora, sem arquivo de áudio.
-  Guarde um `Chimes()` em `@State` na tela do jogo e chame `play(.pluck, note: pentatonic(3))`. As vozes são
-  `.pluck`, `.bell`, `.wood` e `.low`. O som nasce desligado: ponha um botão que mude `isEnabled` e chame `rest()` em
-  `onDisappear`, como no Bondes.
-- Textos em português do Brasil. Sem anúncios, contas, compras ou som que comece sozinho.
+- Som: escreva `ChimeKit` em `Kits.txt`, guarde `Chimes()` e `MusicPlayer(.felt)` em `@State` e ponha, por fora da
+  moldura, o modificador que traz os botões da barra, a vitória, a derrota e as pausas:
+
+  ```swift
+  .sounds(chimes, music: music, in: session) { old, new in new.pieces.count < old.pieces.count ? .capture : .place }
+  ```
+
+  Diga o que aconteceu (`Cue`), não que nota tocar. O som não pode denunciar o que a tela esconde. Em jogos contra
+  alguém, passe `seat`; em jogos de pontos, `ending`. Em tempo real, use `.sounds(chimes, music: music, in: session)`
+  e chame `chimes.play` quando algo acontecer. As músicas são `.felt` (piano), `.line` (marimbas) e `.porch` (violão).
+  Efeitos começam ligados e baixos; música, só a pedido. Tudo é calculado na hora: nada de arquivos de áudio nem de
+  melodias conhecidas. A origem de cada som está em `docs/SONS.md`.
+- Textos em português do Brasil. Sem anúncios, contas, compras ou música que comece sozinha.
 
 ## 4. Testar
 

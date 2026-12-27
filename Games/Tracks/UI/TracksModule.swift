@@ -1,3 +1,4 @@
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -35,6 +36,8 @@ public enum TracksModule: GameModule {
 private struct TracksScreen: View {
     @State private var session: GameSession<TracksRules>
     @State private var hints: HintAssistant<TracksRules, TracksHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<TracksRules>(game: TracksModule.info.id, store: store)
@@ -65,6 +68,9 @@ private struct TracksScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.marks.count { $0 == .track }, new.marks.count { $0 == .track })
+            }
     }
 
     private func caption(_ state: TracksState, _ analysis: TracksAnalysis) -> String {

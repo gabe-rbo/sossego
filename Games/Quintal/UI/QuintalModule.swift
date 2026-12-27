@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import QuintalRules
 import SuiteCore
 import SuiteUI
@@ -33,6 +34,8 @@ public enum QuintalModule: GameModule {
 
 private struct QuintalScreen: View {
     @State private var session: RealtimeSession<QuintalRules>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.porch)
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
@@ -49,6 +52,12 @@ private struct QuintalScreen: View {
             result: result,
             board: { _, _ in QuintalBoard(session: session) },
             optionsForm: optionsForm)
+        .sounds(chimes, music: music, in: session, watch: SoundFacts.init) { old, new in
+            if new.isFresh { return nil }
+            if new.lives < old.lives { return .refuse }
+            if new.wave > old.wave { return .turn }
+            return new.spent > old.spent ? .place : new.spent < old.spent ? .lift : nil
+        }
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }
@@ -86,5 +95,19 @@ private struct QuintalScreen: View {
         Picker("Quintal", selection: options.yard) {
             ForEach(Yard.allCases, id: \.self) { Text($0.name).tag($0) }
         }
+    }
+}
+
+/// O que se ouve: torres erguidas, melhoradas e vendidas, ondas que começam e vidas perdidas. Tiros e quedas são
+/// tantos que cansariam.
+private struct SoundFacts: Equatable {
+    let spent, wave, lives: Int
+    let isFresh: Bool
+
+    init(_ state: QuintalState) {
+        spent = state.towers.reduce(0) { $0 + $1.spent }
+        wave = state.wave
+        lives = state.lives
+        isFresh = state.tick == 0
     }
 }

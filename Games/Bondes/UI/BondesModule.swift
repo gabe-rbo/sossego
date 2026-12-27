@@ -40,9 +40,9 @@ public enum BondesModule: GameModule {
 private struct BondesScreen: View {
     @State private var session: RealtimeSession<BondesRules>
     @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.line)
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
-    @AppStorage("bondes-som") private var hasSound = false
     private let records: ScoreRecords
 
     init(store: SaveStore) {
@@ -69,14 +69,7 @@ private struct BondesScreen: View {
                     LabeledContent("Recorde", value: quantity(records.best(mode), "passageiro", "passageiros"))
                 }
             })
-        .toolbar {
-            ToolbarItem {
-                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
-                    .help(hasSound ? "Desligar o som" : "Ligar o som")
-            }
-        }
-        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
-        .onDisappear { chimes.rest() }
+        .sounds(chimes, music: music, in: session)
         .onChange(of: session.isPreparing, initial: true) { if !session.isPreparing { readRecord() } }
         .onChange(of: session.status) {
             guard session.status.isFinished, let state = session.run?.state, let mode = state.options.recordMode else {

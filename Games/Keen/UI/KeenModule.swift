@@ -1,3 +1,4 @@
+import ChimeKit
 import KeenRules
 import LatinKit
 import SuiteCore
@@ -33,6 +34,8 @@ public enum KeenModule: GameModule {
 private struct KeenScreen: View {
     @State private var session: GameSession<KeenRules>
     @State private var hints: HintAssistant<KeenRules, LatinHint>
+    @State private var chimes = Chimes()
+    @State private var music = MusicPlayer(.felt)
 
     init(store: SaveStore) {
         let session = GameSession<KeenRules>(game: KeenModule.info.id, store: store)
@@ -61,6 +64,9 @@ private struct KeenScreen: View {
                 }
             })
             .hintButton(hints)
+            .sounds(chimes, music: music, in: session) { old, new in
+                .tally(old.entries.values.count { $0 != 0 }, new.entries.values.count { $0 != 0 })
+            }
     }
 
     private func caption(_ state: KeenState) -> String {
