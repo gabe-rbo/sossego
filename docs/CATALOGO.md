@@ -79,12 +79,14 @@ a aparência do jogo.
 | Xepa, inspirada em Vampire Survivors ★ | Ação e estratégia |
 | Bondes, inspirado em Mini Metro ★ | Ação e estratégia |
 | Vaivém, inspirado em Mini Motorways ★ | Ação e estratégia |
+| Azulejaria, inspirada em shapez | Ação e estratégia |
 | Torreão, inspirado em Tetris ★ | Ação e estratégia |
 | Despensa, inspirada em Pac-Man ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
 | Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
 | Cinturão, inspirado em Asteroids ★ | Ação e estratégia |
 | Cerco, inspirado em Space Invaders ★ | Ação e estratégia |
+| A Coroa Partida, inspirado em Final Fantasy e Dragon Quest ★ | Aventura |
 | Dobra, inspirada em 2048 ★ | Clássicos |
 | Vitral, inspirado em Bejeweled ★ | Clássicos |
 
