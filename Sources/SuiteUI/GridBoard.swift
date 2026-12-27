@@ -102,11 +102,16 @@ public struct GridBoard<Overlay: View>: View {
                     .allowsHitTesting(false)
                 if isCursorVisible, isFocused {
                     let side = metrics.cell * cursorSize
-                    RoundedRectangle(cornerRadius: cursorSize < 1 ? side / 2 : side * 0.16)
-                        .strokeBorder(Theme.selection, lineWidth: 3)
-                        .frame(width: side, height: side)
-                        .position(metrics.center(cursor))
-                        .allowsHitTesting(false)
+                    Group {
+                        if cursorSize < 1 {
+                            Circle().strokeBorder(Theme.selection, lineWidth: 3)
+                        } else {
+                            RoundedRectangle(cornerRadius: side * 0.16).strokeBorder(Theme.selection, lineWidth: 3)
+                        }
+                    }
+                    .frame(width: side, height: side)
+                    .position(metrics.center(cursor))
+                    .allowsHitTesting(false)
                 }
                 PointerCatcher { phase, button, location, isShiftDown in
                     let cell = metrics.point(at: location)
