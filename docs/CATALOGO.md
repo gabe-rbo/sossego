@@ -40,12 +40,26 @@ a aparência do jogo.
 | Damas ★ | Tabuleiro |
 | Reversi ★ | Tabuleiro |
 | Gamão ★ | Tabuleiro |
+| Go ★ | Tabuleiro |
+| Dominó ★ | Tabuleiro |
+| Batalha naval ★ | Tabuleiro |
+| Veredas, inspirado em Carcassonne ★ | Tabuleiro |
+| Canteiro, inspirado em Blokus ★ | Tabuleiro |
+| Favo, inspirado em Dorfromantik ★ | Tabuleiro |
+| Ilhéu, inspirado em Islanders ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
+| Quintal, inspirado em Desktop Tower Defense ★ | Ação e estratégia |
+| Xepa, inspirada em Vampire Survivors ★ | Ação e estratégia |
+| Bondes, inspirado em Mini Metro ★ | Ação e estratégia |
+| Vaivém, inspirado em Mini Motorways ★ | Ação e estratégia |
+| Torreão, inspirado em Tetris ★ | Ação e estratégia |
+| Despensa, inspirada em Pac-Man ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
 | Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
 | Cinturão, inspirado em Asteroids ★ | Ação e estratégia |
 | Cerco, inspirado em Space Invaders ★ | Ação e estratégia |
 | Dobra, inspirada em 2048 ★ | Clássicos |
+| Vitral, inspirado em Bejeweled ★ | Clássicos |
 
 Nas tabelas abaixo, ✓ marca os que já estão no app.
 
@@ -169,9 +183,9 @@ Compartilham um motor de busca alfa-beta genérico.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Gamão ★ ✓ | D | Dominó, de dois ou em duplas ★ | D |
-| Hex ★ ✓ | D | Go 9 por 9 ★ | XD |
-| Batalha naval ★ | M | Ludo | F |
+| Gamão ★ ✓ | D | Dominó, de dois ou em duplas ★ ✓ | D |
+| Hex ★ ✓ | D | Go ★ ✓ | XD |
+| Batalha naval ★ ✓ | M | Ludo | F |
 | Xadrez chinês (xiangqi) | XD | Shogi | XD |
 
 ### T3. Jogos de mesa modernos
@@ -180,10 +194,10 @@ Todos contra o computador, com os cinco níveis. Os que têm informação escond
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Carcassonne ★ | Encaixar peças de paisagem e disputar regiões | D |
+| Carcassonne ★ ✓ | Encaixar peças de paisagem e disputar regiões | D |
 | Azul ★ | Escolher azulejos e montar um painel | M |
 | Splendor ★ | Juntar fichas e comprar cartas que dão desconto | M |
-| Blokus ★ | Encaixar peças que só se tocam pelas pontas | D |
+| Blokus ★ ✓ | Encaixar peças que só se tocam pelas pontas | D |
 | Love Letter ★ | Dedução rápida com 16 cartas | M |
 | Coup ★ | Blefe com papéis escondidos | D |
 | Ticket to Ride ★ | Ligar cidades com cartas coloridas | D |
@@ -201,31 +215,31 @@ Em tempo real, sobre `RealtimeRules`, salvo quando indicado.
 | Breakout ★ ✓ | Rebater a bola e quebrar blocos | F |
 | Asteroids ★ ✓ | Nave em campo de pedras | M |
 | Space Invaders ★ ✓ | Defender-se de fileiras que descem | M |
-| Tetris ★ | Encaixar blocos que caem | M |
-| Pac-Man ★ | Labirinto com perseguidores | M |
+| Tetris ★ ✓ | Encaixar blocos que caem | M |
+| Pac-Man ★ ✓ | Labirinto com perseguidores | M |
 
 ### A2. Defesa e sobrevivência
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Desktop Tower Defense ★ | Campo aberto, em que as torres formam o labirinto | D |
+| Desktop Tower Defense ★ ✓ | Campo aberto, em que as torres formam o labirinto | D |
 | Kingdom Rush ★ ✓ | Caminhos fixos, tropas, heróis e melhorias | XD |
-| Vampire Survivors ★ | Sobreviver a hordas, com melhorias a cada nível | D |
+| Vampire Survivors ★ ✓ | Sobreviver a hordas, com melhorias a cada nível | D |
 
 ### A3. Redes de transporte
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Mini Metro ★ | Ligar estações com linhas de metrô | D |
-| Mini Motorways ★ | Desenhar ruas entre casas e destinos | XD |
+| Mini Metro ★ ✓ | Ligar estações com linhas de metrô | D |
+| Mini Motorways ★ ✓ | Desenhar ruas entre casas e destinos | XD |
 
 ### A4. Construção e combinação, por jogadas
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Dorfromantik ★ | Encaixar hexágonos de paisagem | M |
-| Islanders ★ | Construir em uma ilha para somar pontos | M |
-| Bejeweled ★ | Trocar pedras vizinhas e formar trios | M |
+| Dorfromantik ★ ✓ | Encaixar hexágonos de paisagem | M |
+| Islanders ★ ✓ | Construir em uma ilha para somar pontos | M |
+| Bejeweled ★ ✓ | Trocar pedras vizinhas e formar trios | M |
 | Balatro ★ | Mãos de pôquer com cartas que mudam as regras | XD |
 
 ## Palavras
