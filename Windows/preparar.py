@@ -28,13 +28,13 @@ def convert(text: str) -> str:
     return re.sub(r"(?m)^(\s*(?:@\w+ )*(?:public )?import )(\w+)\s*$", swap, text)
 
 
-def copy(source: Path, target: Path) -> None:
+def copy(source: Path, target: Path, converting: bool = True) -> None:
     for file in source.rglob("*"):
         if not file.is_file() or file.name.startswith("."):
             continue
         destination = target / file.relative_to(source)
         data = file.read_bytes()
-        if file.suffix == ".swift":
+        if converting and file.suffix == ".swift":
             data = convert(data.decode("utf-8")).encode("utf-8")
         # Sem mudança, o arquivo fica como está, para a compilação seguinte ser curta.
         if destination.exists() and destination.read_bytes() == data:
@@ -56,7 +56,8 @@ def main() -> None:
     if wanted == ["todos"]:
         wanted = sorted(p.name for p in (ROOT / "Games").iterdir() if (p / "Rules").is_dir())
     stage.mkdir(parents=True, exist_ok=True)
-    copy(PORT / "Sources", stage / "Sources")
+    copy(PORT / "Sources", stage / "Sources", converting=False)
+    copy(PORT / "Tests", stage / "Tests", converting=False)
     for name in ("SuiteCore", "CardCore", "SuiteTestSupport"):
         copy(ROOT / "Sources" / name, stage / "Shared" / name)
     kits: set[str] = set()
