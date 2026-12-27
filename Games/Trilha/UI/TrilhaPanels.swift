@@ -61,7 +61,6 @@ struct TrilhaMoveList: View {
                                 Text(index < list.count ? list[index] : "")
                                     .fontWeight(index == list.count - 1 ? .semibold : .regular)
                                     .lineLimit(1)
-                                    .minimumScaleFactor(0.7)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }

@@ -96,7 +96,7 @@ struct TrilhaBoard: View {
 
     /// Letras e números na margem, para ler a lista de jogadas.
     private func drawCoordinates(_ context: inout GraphicsContext, _ size: CGSize) {
-        let font = Font.system(size: max(9, cell * 0.19), weight: .medium, design: .rounded)
+        let font = Font.system(size: max(10, cell * 0.19), weight: .medium, design: .rounded)
         let margin = Self.margin(cell)
         for index in 0..<7 {
             let along = margin + (CGFloat(index) + 0.5) * cell

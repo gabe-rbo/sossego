@@ -8,7 +8,7 @@ public enum TrilhaModule: GameModule {
     public static let info = GameInfo(
         id: "trilha",
         title: "Trilha",
-        tagline: "Alinhe três peças, tire as do adversário e não deixe que ele se mexa.",
+        tagline: "Alinhe três peças, tire as do adversário e prenda o resto.",
         family: .board,
         rules: [
             "As brancas começam. Primeiro cada um põe as suas **nove peças**, uma por vez, em qualquer ponto vazio.",
