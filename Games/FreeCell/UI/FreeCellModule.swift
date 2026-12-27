@@ -37,7 +37,8 @@ private struct FreeCellScreen: View {
     init(store: SaveStore) {
         let session = GameSession<FreeCellRules>(game: FreeCellModule.info.id, store: store)
         _session = State(initialValue: session)
-        _assistant = State(initialValue: HintAssistant(session: session, find: FreeCellRules.hint))
+        let hints = FreeCellRules.Hints()
+        _assistant = State(initialValue: HintAssistant(session: session, find: { hints.hint(for: $0) }))
     }
 
     var body: some View {

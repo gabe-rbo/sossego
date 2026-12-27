@@ -125,6 +125,10 @@ struct SpiderTable: View {
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        // Só as setas repetem: segurar uma tecla não distribui várias vezes.
+        if press.phase == .repeat, ![.leftArrow, .rightArrow, .upArrow, .downArrow].contains(press.key) {
+            return .handled
+        }
         switch press.key {
         case .leftArrow: move { $0.move(across: -1) }
         case .rightArrow: move { $0.move(across: 1) }

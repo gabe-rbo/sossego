@@ -142,15 +142,19 @@ import Testing
         }
     }
 
-    @Test func hintLeadsToTheEnd() throws {
-        var state = try FreeCellRules.newGame(options: Options(freeCells: 2), seed: 11)
-        for _ in 0..<200 where !FreeCellRules.status(of: state).isFinished {
-            let hint = try #require(FreeCellRules.hint(for: state))
+    /// Cada semente aqui fazia a dica andar em círculo quando ela procurava de novo a cada jogada.
+    @Test(arguments: [(1, 163), (2, 15), (3, 7), (4, 7), (2, 11)] as [(Int, UInt64)])
+    func followingHintsFinishesTheGame(freeCells: Int, seed: UInt64) throws {
+        var state = try FreeCellRules.newGame(options: Options(freeCells: freeCells), seed: seed)
+        let hints = FreeCellRules.Hints()
+        for _ in 0..<300 where !FreeCellRules.status(of: state).isFinished {
+            let hint = try #require(hints.hint(for: state))
             #expect(!hint.explanation.isEmpty && !hint.cards.isEmpty)
             state = try #require(FreeCellRules.applying(hint.move, to: state))
         }
         #expect(FreeCellRules.status(of: state) == .finished(.solved))
     }
+
 }
 
 /// Juiz independente: percorre todas as jogadas das regras, sem nenhuma esperteza do solucionador.

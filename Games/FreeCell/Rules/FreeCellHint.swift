@@ -1,5 +1,6 @@
 import CardCore
 import SuiteCore
+import Synchronization
 
 extension FreeCellRules {
     /// O primeiro movimento de uma solução achada a partir daqui.
@@ -12,18 +13,55 @@ extension FreeCellRules {
 
     static let hintBudget = 200_000
 
-    /// Procura uma solução a partir da posição. É lenta o bastante para rodar fora da thread principal.
-    public static func hint(for state: State) -> Hint? {
-        guard !status(of: state).isFinished else { return nil }
-        if let move = solution(of: state, maxStates: hintBudget)?.first {
+    /// Dá as dicas e guarda o plano de onde elas saem.
+    ///
+    /// Uma busca nova a cada posição poderia se contradizer, mandando a carta de volta para onde estava.
+    /// Seguindo o mesmo plano até o fim, pedir dica atrás de dica sempre termina o jogo.
+    public final class Hints: Sendable {
+        private struct Position: Hashable {
+            let cells: [Card?]
+            let columns: [[Card]]
+
+            init(_ state: State) {
+                cells = state.cells
+                columns = state.columns
+            }
+        }
+
+        /// A jogada do plano em cada posição do caminho. As fundações são o que sobra, então não entram.
+        private let plan = Mutex<[Position: Move]>([:])
+
+        public init() {}
+
+        /// É lenta o bastante, na primeira vez, para rodar fora da thread principal.
+        public func hint(for state: State) -> Hint? {
+            guard !FreeCellRules.status(of: state).isFinished else { return nil }
+            if let move = plan.withLock({ $0[Position(state)] }) { return makeHint(move, in: state) }
+
+            let solution = FreeCellRules.solution(of: state, maxStates: hintBudget)
+            guard let solution, let first = solution.first else {
+                guard !Task.isCancelled else { return nil }
+                // Uma jogada que as regras recusam: pedir de novo não mexe em nada.
+                return Hint(
+                    move: Move(from: .cell(0), to: .cell(0), count: 0),
+                    explanation: "Não achei como terminar daqui. Tente desfazer algumas jogadas.", cards: [])
+            }
+            var path: [Position: Move] = [:]
+            var current = state
+            for move in solution {
+                // Se o caminho passar duas vezes pela mesma posição, vale a jogada mais adiantada.
+                path[Position(current)] = move
+                guard let next = applying(move, to: current) else { break }
+                current = next
+            }
+            plan.withLock { $0 = path }
+            return makeHint(first, in: state)
+        }
+
+        private func makeHint(_ move: Move, in state: State) -> Hint {
             let cards = Array(state.cards(in: move.from).suffix(move.count))
             return Hint(move: move, explanation: describe(move, cards: cards, in: state), cards: cards)
         }
-        guard !Task.isCancelled else { return nil }
-        // Uma jogada que as regras recusam: pedir de novo não mexe em nada.
-        return Hint(
-            move: Move(from: .cell(0), to: .cell(0), count: 0),
-            explanation: "Não achei como terminar daqui. Tente desfazer algumas jogadas.", cards: [])
     }
 
     private static func describe(_ move: Move, cards: [Card], in state: State) -> String {
