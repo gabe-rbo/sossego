@@ -118,22 +118,24 @@ struct FairShop: View {
 
     private var list: some View {
         ScrollView {
-            VStack(spacing: isNarrow ? 8 : 14) {
+            VStack(spacing: isNarrow ? 6 : 14) {
                 if let reward = state.lastReward {
-                    Text("Rodada vencida: +R$ \(reward.total)").font(.title3.weight(.semibold))
+                    Text("Rodada vencida: +R$ \(reward.total)")
+                        .font((isNarrow ? Font.headline : .title3).weight(.semibold))
                     Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
                         + (reward.extra != 0 ? " · extras \(reward.extra)" : ""))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                Text("Barraca").font(.headline)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(maximum: 160), spacing: 10, alignment: .top),
-                                         count: isNarrow ? 2 : 4), spacing: 10) {
+                // Na menor janela, o título daria lugar à segunda fileira de ofertas.
+                if !isNarrow { Text("Barraca").font(.headline) }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(maximum: isNarrow ? 190 : 160), spacing: 10, alignment: .top),
+                                         count: isNarrow ? 2 : 4), spacing: isNarrow ? 6 : 10) {
                     ForEach(state.offers.indices, id: \.self) { offer(state.offers[$0], at: $0) }
                 }
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 8)
+            .padding(.vertical, isNarrow ? 0 : 8)
         }
     }
 
@@ -154,7 +156,7 @@ struct FairShop: View {
 
     private func offer(_ offer: Offer, at number: Int) -> some View {
         let isFull = if case .trinket = offer.item { state.trinkets.count >= FairState.trinketSlots } else { false }
-        return VStack(spacing: 8) {
+        return VStack(spacing: isNarrow ? 3 : 8) {
             face(offer.item)
             Spacer(minLength: 0)
             Button(offer.isSold ? "Vendido" : "R$ \(offer.price)") { session.play(.buy(number)) }
@@ -162,8 +164,8 @@ struct FairShop: View {
                 .disabled(offer.isSold || state.money < offer.price || isFull)
                 .help(isFull ? "Venda uma prenda para abrir vaga" : "Comprar")
         }
-        .padding(10)
-        .frame(maxWidth: 160, minHeight: isNarrow ? 140 : 190)
+        .padding(isNarrow ? 6 : 10)
+        .frame(maxWidth: isNarrow ? 190 : 160, minHeight: isNarrow ? nil : 190)
         .background(Theme.cell, in: .rect(cornerRadius: 14))
         .opacity(offer.isSold ? 0.5 : 1)
     }
@@ -190,9 +192,14 @@ struct FairShop: View {
     private func sheet(_ symbol: String, _ tint: Color, _ name: String, _ kind: String, _ text: String)
         -> some View
     {
-        VStack(spacing: 4) {
-            Image(systemName: symbol).font(.title).foregroundStyle(tint).frame(height: 34)
-            Text(name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+        VStack(spacing: isNarrow ? 2 : 4) {
+            // Na menor janela, o desenho vai ao lado do nome para as quatro ofertas caberem sem rolar.
+            let title = isNarrow ? AnyLayout(HStackLayout(spacing: 4)) : AnyLayout(VStackLayout(spacing: 4))
+            title {
+                Image(systemName: symbol).font(isNarrow ? .body : .title).foregroundStyle(tint)
+                    .frame(height: isNarrow ? 18 : 34)
+                Text(name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+            }
             Text(kind).font(.caption2).foregroundStyle(.secondary)
             Text(text).font(.caption).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
