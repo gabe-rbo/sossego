@@ -316,16 +316,25 @@ jobs:
           Add-Type -Namespace Tela -Name Pontos -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr SetThreadDpiAwarenessContext(IntPtr contexto);'
           [Tela.Pontos]::SetThreadDpiAwarenessContext([IntPtr]-4) | Out-Null
           Start-Sleep 3
-          New-Item -ItemType Directory -Force C:\fotos\150 | Out-Null
-          foreach ($jogo in @('') + $jogos) {
-            $nome = if ($jogo) { $jogo } else { 'lista' }
-            $env:SOSSEGO_JOGO = $jogo
-            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\150\$nome-erros.txt"
-            Start-Sleep 5
-            Fotografar "150\$nome"
-            if ($app.HasExited) { "$nome em 150%: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\150\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
+          # Na segunda volta, com o Windows no modo escuro.
+          foreach ($volta in '150', 'escuro') {
+            if ($volta -eq 'escuro') {
+              $cores = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'
+              New-Item $cores -Force -ErrorAction SilentlyContinue | Out-Null
+              Set-ItemProperty $cores AppsUseLightTheme 0 -Type DWord
+              Set-ItemProperty $cores SystemUsesLightTheme 0 -Type DWord
+            }
+            New-Item -ItemType Directory -Force C:\fotos\$volta | Out-Null
+            foreach ($jogo in @('') + $jogos) {
+              $nome = if ($jogo) { $jogo } else { 'lista' }
+              $env:SOSSEGO_JOGO = $jogo
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\$volta\$nome-erros.txt"
+              Start-Sleep 5
+              Fotografar "$volta\$nome"
+              if ($app.HasExited) { "$nome em ${volta}: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\$volta\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
+            }
+            Experimentar "$volta\"
           }
-          Experimentar '150\'
           exit $script:falhas
       - uses: actions/upload-artifact@v7
         if: always()
