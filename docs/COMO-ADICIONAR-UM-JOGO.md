@@ -155,8 +155,10 @@ scripts/jogos rules Torres
 GAMES=Torres scripts/jogos run
 ```
 
-O primeiro compila e testa só as regras. O segundo abre o app só com o seu jogo. Antes de entregar, rode
-tudo com `scripts/jogos test`.
+O primeiro compila e testa só as regras. O segundo abre uma cópia do app só com o seu jogo, montada na pasta
+de compilação; `dist/Sossego.app` é sempre a versão completa. Antes de entregar, rode
+`GAMES=Torres scripts/jogos test`. Enquanto outros jogos estão pela metade, `scripts/jogos test` sem filtro
+pode falhar por causa deles: a rodada completa é de quem junta tudo.
 
 Nunca use `swift build` direto: o SwiftPM guarda o manifesto em cache e ignora pastas novas sem avisar.
 Para trabalhar em paralelo na mesma pasta, dê um diretório próprio a cada um com `SCRATCH=.build-torres`.

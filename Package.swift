@@ -36,13 +36,20 @@ let games = filter.map { wanted in allGames.filter(wanted.contains) } ?? allGame
 
 let kitsRoot = URL(fileURLWithPath: Context.packageDirectory).appendingPathComponent("Kits")
 
-func kits(usedBy game: String) -> [Target.Dependency] {
+func kitNames(usedBy game: String) -> [String] {
     let list = try? String(contentsOf: gamesRoot.appendingPathComponent("\(game)/Kits.txt"), encoding: .utf8)
-    return (list ?? "").split(whereSeparator: \.isWhitespace).map { .init(stringLiteral: String($0)) }
+    return (list ?? "").split(whereSeparator: \.isWhitespace).map(String.init)
 }
 
+func kits(usedBy game: String) -> [Target.Dependency] {
+    kitNames(usedBy: game).map { .init(stringLiteral: $0) }
+}
+
+/// Com `GAMES`, só os kits dos jogos escolhidos, ou um kit citado pelo nome.
+let wantedKits = filter.map { $0.union(games.flatMap(kitNames(usedBy:))) }
+
 let kitTargets: [Target] = ((try? FileManager.default.contentsOfDirectory(atPath: kitsRoot.path)) ?? [])
-    .filter { isDirectory(kitsRoot.appendingPathComponent("\($0)/Sources")) }
+    .filter { isDirectory(kitsRoot.appendingPathComponent("\($0)/Sources")) && wantedKits?.contains($0) != false }
     .sorted()
     .flatMap { name -> [Target] in
         var targets: [Target] = [

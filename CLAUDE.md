@@ -9,6 +9,6 @@ Suíte de jogos nativa para Mac. Leia `docs/COMO-ADICIONAR-UM-JOGO.md` antes de 
 - Escreva do zero. Se reutilizar código ou arte de terceiros, confira a licença e mantenha o aviso dela.
 - Modelos: Opus para solucionadores, geradores e adversários; Sonnet para jogos comuns e telas; Haiku para
   tarefas mecânicas.
-- Vários trabalhos dividem esta pasta e o ramo `main`. Cada um grava só os caminhos do próprio jogo:
-  `git add Games/<Nome>` e depois `git commit -m "..." -- Games/<Nome>`. Nunca `git add -A`, `git stash`,
+- Vários trabalhos dividem esta pasta e o ramo `main`. Cada um grava só os caminhos do próprio jogo e
+  do kit que criou: `git add Games/<Nome> Kits/<Nome>Kit` e depois `git commit -m "..." -- <os mesmos caminhos>`. Nunca `git add -A`, `git stash`,
   `git reset --hard` nem troca de ramo.

@@ -3,13 +3,13 @@
 #
 #   scripts/jogos build                 compila tudo
 #   scripts/jogos test [filtro]         roda os testes em modo release
-#   scripts/jogos rules Nome [filtro]   testa só as regras de um jogo, sem compilar interface (rápido)
+#   scripts/jogos rules Nome [filtro]   testa só as regras de um jogo ou kit, sem compilar interface (rápido)
 #   scripts/jogos run                   monta e abre o app
-#   scripts/jogos app                   monta dist/Sossego.app
+#   scripts/jogos app                   monta dist/Sossego.app; com GAMES ou SCRATCH, monta na pasta de compilação
 #   scripts/jogos new Nome              cria a pasta de um jogo a partir do modelo
 #
 # Variáveis:
-#   GAMES=Klondike,Chess   compila só esses jogos (e o código comum)
+#   GAMES=Klondike,Chess   compila só esses jogos, os kits que eles usam e o código comum
 #   SCRATCH=.build-nome    pasta de compilação própria, para vários trabalhos ao mesmo tempo
 #   JOBS=3                 limite de processos de compilação
 set -euo pipefail
@@ -21,8 +21,13 @@ if [ ! -d "$DEVELOPER_DIR" ]; then
     exit 1
 fi
 
+# Um kit se testa sozinho, sem depender dos jogos.
+if [ "${1:-}" = test ] && [[ "${2:-}" == *Kit ]] && [ -d "Kits/$2" ]; then
+    shift
+    set -- rules "$@"
+fi
 if [ "${1:-}" = rules ]; then
-    [ -d "Games/${2:-}/Rules" ] || { echo "Uso: scripts/jogos rules Nome [filtro]" >&2; exit 1; }
+    [ -d "Games/${2:-?}/Rules" ] || [ -d "Kits/${2:-?}/Sources" ] || { echo "Uso: scripts/jogos rules Nome [filtro]" >&2; exit 1; }
     export GAMES="$2" RULES_ONLY=1
     SCRATCH="${SCRATCH:-.build-regras-$2}"
     shift 2
@@ -33,14 +38,22 @@ fi
 FLAGS=(--manifest-cache none --scratch-path "${SCRATCH:-.build}")
 [ -n "${JOBS:-}" ] && FLAGS+=(--jobs "$JOBS")
 
+# Só a montagem completa vai para dist/; as parciais ficam cada uma na sua pasta de compilação.
+APP="dist/Sossego.app"
+[ -n "${GAMES:-}${SCRATCH:-}" ] && APP="${SCRATCH:-.build}/Sossego.app"
+
 # Esconde o progresso e as linhas de comando gigantes do compilador; erros continuam visíveis.
 quiet() { awk 'length($0) < 1500 && !/^\[[A-Za-z0-9]/ && !/^ *cd \// && !/^Failed frontend command/'; }
+
+# O que outra pessoa ainda está escrevendo não atrapalha quem filtra com GAMES.
+is_selected() { [ -z "${GAMES:-}" ] || [[ ",$GAMES," == *",$1,"* ]]; }
 
 check_layout() {
     local bad=0 dir name
     for dir in Games/*/; do
         [ -d "$dir" ] || continue
         name="$(basename "$dir")"
+        is_selected "$name" || continue
         [[ "$name" =~ ^[A-Z][A-Za-z0-9]*$ ]] || { echo "Games/$name: use só letras e números, começando com maiúscula." >&2; bad=1; }
         if [ ! -d "$dir/Rules" ] || [ ! -d "$dir/UI" ]; then
             echo "Games/$name: faltam as pastas Rules/ e UI/, o jogo não entraria no app." >&2; bad=1
@@ -52,6 +65,7 @@ check_layout() {
     for dir in Kits/*/; do
         [ -d "$dir" ] || continue
         name="$(basename "$dir")"
+        is_selected "$name" || continue
         [[ "$name" =~ ^[A-Z][A-Za-z0-9]*Kit$ ]] || { echo "Kits/$name: o nome precisa terminar em Kit." >&2; bad=1; }
         if grep -rnE '^\s*(@[A-Za-z]+ )*import (SwiftUI|AppKit|SuiteUI|CardUI)' "$dir" >&2 2>/dev/null; then
             echo "Kits/$name não pode depender de interface." >&2; bad=1
@@ -64,7 +78,7 @@ build_app() {
     xcrun swift build -c release "${FLAGS[@]}" --product SuiteApp 2>&1 | quiet
     local bin app
     bin="$(xcrun swift build -c release "${FLAGS[@]}" --show-bin-path)"
-    app="dist/Sossego.app"
+    app="$APP"
     rm -rf "$app"
     mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
     cp "$bin/SuiteApp" "$app/Contents/MacOS/Sossego"
@@ -74,7 +88,7 @@ build_app() {
     # Assinatura local: o app roda neste Mac e não depende de conta de desenvolvedor.
     codesign --force --options runtime --timestamp=none --sign - "$app"
     codesign --verify --strict "$app"
-    echo "Pronto: $PWD/$app"
+    case "$app" in /*) echo "Pronto: $app" ;; *) echo "Pronto: $PWD/$app" ;; esac
 }
 
 new_game() {
@@ -114,7 +128,7 @@ case "$command" in
         if [ $# -gt 0 ]; then xcrun swift test -c release "${FLAGS[@]}" --filter "$1" 2>&1 | quiet
         else xcrun swift test -c release "${FLAGS[@]}" 2>&1 | quiet; fi ;;
     app) build_app ;;
-    run) build_app; open dist/Sossego.app 8>&- 9>&- ;;
+    run) build_app; open -n "$APP" 8>&- 9>&- ;;
     new) new_game "$@" ;;
-    *) sed -n '2,15p' "$0"; exit 1 ;;
+    *) sed -n '2,14p' "$0"; exit 1 ;;
 esac
