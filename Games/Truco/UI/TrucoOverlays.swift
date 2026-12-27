@@ -25,7 +25,7 @@ struct TrucoOverlays: View {
                     nickname(card, in: layout.hand[index])
                 }
             }
-            ForEach(layout.badges.keys.sorted(), id: \.self) { badge($0) }
+            ForEach(layout.badges.keys.sorted(), id: \.self) { seatBadge($0) }
             if let speech = state.speech(of: 0) {
                 Bubble(text: speech).placed(in: layout.mySpeech, alignment: .leading)
             }
@@ -73,7 +73,7 @@ struct TrucoOverlays: View {
         .accessibilityHidden(true)
     }
 
-    private func badge(_ seat: Int) -> some View {
+    private func seatBadge(_ seat: Int) -> some View {
         let isTurn = state.phase != .over && TrucoRules.seatToMove(in: state)?.index == seat
         let isLeft = seat == 3, isRight = seat == 1 && state.options.table == .pairs
         return HStack(spacing: 6) {

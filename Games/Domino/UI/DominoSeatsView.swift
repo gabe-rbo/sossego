@@ -48,8 +48,9 @@ struct DominoSeatsView: View {
 
     // MARK: Lugares
 
-    /// Sem pilha em volta do nome: nos lados, um `HStack` aqui fazia o SwiftUI refazer o layout sem parar.
-    private func badge(_ seat: Int) -> some View {
+    /// O nome não pode ser `badge`: com ele, `badge(seat)` pode virar o modificador do SwiftUI, e a tela
+    /// passaria a conter a si mesma sem fim.
+    private func seatBadge(_ seat: Int) -> some View {
         let isTurn = !isOver && state.turn == seat
         return Text(names.seat(seat))
             .font(.system(size: 11, weight: .semibold))
@@ -114,7 +115,7 @@ struct DominoSeatsView: View {
         let inset = isDuel && screen.top.width < 2 * Self.scoreWidth + 280 ? Self.scoreWidth : 0
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 6) {
-                badge(seat)
+                seatBadge(seat)
                 Text(count(seat)).font(.system(size: 11)).foregroundStyle(.secondary)
                 notice(seat)
             }
@@ -135,8 +136,7 @@ struct DominoSeatsView: View {
         let short = screen.small
         let step = min(short + 3, (frame.height - header - short) / CGFloat(max(1, total - 1)))
         return ZStack(alignment: .topLeading) {
-            // Posições calculadas: uma pilha aqui fazia o SwiftUI refazer o layout sem parar.
-            badge(seat)
+            seatBadge(seat)
                 .fixedSize()
                 .position(x: frame.midX, y: frame.minY + 10)
             Text(count(seat))

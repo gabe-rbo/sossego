@@ -22,7 +22,7 @@ struct CachetaOverlays: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(layout.hand.enumerated()), id: \.element.card) { index, item in mark(item.card, index: index) }
-            ForEach(0..<state.seatCount, id: \.self) { badge($0) }
+            ForEach(0..<state.seatCount, id: \.self) { seatBadge($0) }
             if layout.vira != .zero { piles }
             ForEach(Array(layout.wilds.enumerated()), id: \.offset) { _, frame in
                 Image(systemName: "star.circle.fill")
@@ -91,7 +91,7 @@ struct CachetaOverlays: View {
             .placed(in: CGRect(x: frame.minX, y: frame.maxY + 3, width: frame.width, height: 15))
     }
 
-    private func badge(_ seat: Int) -> some View {
+    private func seatBadge(_ seat: Int) -> some View {
         let isTurn = state.phase != .over && CachetaRules.seatToMove(in: state)?.index == seat
         let isAlive = state.isAlive(seat), isWinner = state.phase == .over && state.result?.winner == seat
         let side = CachetaNames.side(seat, players: state.seatCount)

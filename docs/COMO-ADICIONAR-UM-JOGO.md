@@ -196,6 +196,8 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 - Cores vêm de `Theme`, que já tem versão clara e escura. Informação nunca depende só de cor.
 - O app pode vir a ser distribuído. De um jogo comercial, aproveite só a mecânica: nome, desenho, textos,
   personagens, fases e mapas são nossos. Não cite o nome original no app.
+- Dentro de uma tela, não dê a uma função sua o nome de um modificador do SwiftUI (`badge`, `help`, `tag`…).
+  O Swift pode escolher o modificador, e a tela passa a conter a si mesma sem fim: foi o que travou o Dominó.
 - Desenhe tudo em código. Não use `Bundle.module` nem imagens de terceiros.
 - Som: use `ChimeKit` (escreva o nome em `Kits.txt`), que calcula sons curtos na hora, sem arquivo de áudio.
   Guarde um `Chimes()` em `@State` na tela do jogo e chame `play(.pluck, note: pentatonic(3))`. As vozes são
