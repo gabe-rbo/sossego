@@ -98,7 +98,7 @@ struct AkariPainter {
         _ center: CGPoint, _ side: CGFloat
     ) {
         let isViolated = status?.isViolated == true
-        let color = isViolated ? Theme.cell : Theme.onBlock.opacity(status == .satisfied ? 0.42 : 1)
+        let color = isViolated ? Theme.cell : Theme.onBlock.opacity(status == .satisfied ? 0.6 : 1)
         if isViolated {
             context.fill(circle(center, side * 0.38), with: .color(Theme.error))
         }
