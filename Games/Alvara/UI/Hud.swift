@@ -146,26 +146,26 @@ struct TownBar: View {
         Button { setTax(tax) } label: {
             Image(systemName: symbol).font(.callout.weight(.semibold)).foregroundStyle(Theme.ink).frame(width: 24, height: 24).contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .circle)
         .disabled(values.isLocked || !AlvaraState.taxes.contains(tax))
-        .opacity(values.isLocked ? 0.45 : 1)
         .accessibilityLabel(name)
     }
 }
 
-/// O pedido dos moradores, sobre o mapa.
+/// O pedido dos moradores.
 struct RequestView: View, Equatable {
     let request: Request
     let now: Int
+    let isShort: Bool
     let refuse: () -> Void
 
-    nonisolated static func == (a: Self, b: Self) -> Bool { a.request == b.request && a.now == b.now }
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.request == b.request && a.now == b.now && a.isShort == b.isShort }
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "megaphone.fill").font(.callout)
-            Text(Words.request(request)).font(.callout.weight(.medium))
+            if !isShort { Text(Words.request(request)).font(.callout.weight(.medium)) }
             Text(Words.progress(request, now)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
             Text("+\(Words.money(request.reward))").font(.callout.monospacedDigit().weight(.medium)).foregroundStyle(Theme.done)
             Button(action: refuse) { Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 20, height: 20).contentShape(.circle) }
@@ -175,12 +175,11 @@ struct RequestView: View, Equatable {
         }
         .foregroundStyle(Theme.ink)
         .lineLimit(1)
-        .minimumScaleFactor(0.8)
         .padding(.leading, 14)
         .padding(.trailing, 6)
         .padding(.vertical, 5)
         .glassEffect(.regular, in: .capsule)
-        .padding(10)
+        .help(Words.request(request))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Pedido dos moradores")
     }
@@ -215,7 +214,7 @@ struct ToolBar: View, Equatable {
             button("Demolir", "B", "hammer.fill", note: "Arraste sobre o que vai abaixo. O botão direito também demole.", isActive: tool == .eraser) { choose(.eraser) }
             button("Desfazer", "Z", "arrow.uturn.backward", note: "Volta a última obra e devolve o dinheiro, por alguns dias.", isActive: false, action: undo)
                 .disabled(!canUndo)
-                .opacity(canUndo ? 1 : 0.45)
+                .available(canUndo)
             lenses
         }
         .frame(height: 50)
@@ -247,7 +246,6 @@ struct ToolBar: View, Equatable {
         }
         .foregroundStyle(Theme.ink)
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .frame(width: side, height: 44)
         .contentShape(.rect(cornerRadius: 12))
     }
@@ -266,21 +264,46 @@ struct ToolBar: View, Equatable {
     }
 }
 
-/// Aviso curto sobre o mapa.
-struct HintView: View, Equatable {
+/// A linha entre o mapa e as ferramentas: o aviso do momento e o pedido dos moradores, sem cobrir a cidade.
+struct InfoRow: View, Equatable {
+    static let height: CGFloat = 30
+
     let text: String?
+    let request: Request?
+    let now: Int
+    let refuse: () -> Void
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.text == b.text && a.request == b.request && a.now == b.now }
 
     var body: some View {
-        if let text {
-            Text(text)
-                .font(.callout.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .glassEffect(.regular, in: .capsule)
-                .padding(10)
-                .allowsHitTesting(false)
+        Group {
+            if let request {
+                // Sem largura para os dois por extenso, o pedido se resume ao andamento.
+                ViewThatFits(in: .horizontal) {
+                    row(request, isShort: false).fixedSize(horizontal: true, vertical: false)
+                    row(request, isShort: true)
+                }
+            } else {
+                hint
+            }
         }
+        .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
+    }
+
+    private func row(_ request: Request, isShort: Bool) -> some View {
+        HStack(spacing: 14) {
+            hint
+            RequestView(request: request, now: now, isShort: isShort, refuse: refuse).fixedSize()
+        }
+    }
+
+    private var hint: some View {
+        Text(text ?? " ")
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .help(text ?? "")
+            .accessibilityHidden(text == nil)
     }
 }

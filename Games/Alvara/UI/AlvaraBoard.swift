@@ -39,10 +39,17 @@ struct AlvaraBoard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = CGSize(width: floor(proxy.size.width), height: max(120, floor(proxy.size.height - 56 - 50 - 20)))
+            let size = CGSize(width: floor(proxy.size.width), height: max(120, floor(proxy.size.height - 56 - 50 - 30 - InfoRow.height)))
             VStack(spacing: 10) {
                 Live(session) { state, _ in TownBarHost(values: TownValues(state), setTax: setTax).equatable() }
                 map(size)
+                Live(session) { state, _ in
+                    InfoRow(text: hint(state), request: state.request, now: state.request?.progress(in: state) ?? 0) {
+                        session.send(.refuseRequest)
+                        isFocused = true
+                    }
+                    .equatable()
+                }
                 Live(session) { state, _ in
                     ToolBar(milestone: state.milestone, tool: tool, lens: lens, canUndo: state.canUndo, width: size.width,
                             choose: choose, look: { lens = $0; isFocused = true }, undo: undo).equatable()
@@ -113,18 +120,6 @@ struct AlvaraBoard: View {
             while stroke != nil, !Task.isCancelled {
                 pushEdge(size)
                 try? await Task.sleep(for: .milliseconds(16))
-            }
-        }
-        .overlay(alignment: .bottom) { Live(session) { state, _ in HintView(text: hint(state)).equatable() } }
-        .overlay(alignment: .top) {
-            Live(session) { state, _ in
-                if let request = state.request {
-                    RequestView(request: request, now: request.progress(in: state)) {
-                        session.send(.refuseRequest)
-                        isFocused = true
-                    }
-                    .equatable()
-                }
             }
         }
         .overlay { Live(session) { state, _ in FieldLabel(label: label(state), value: hover.map { describe($0, state) } ?? "").equatable() } }
