@@ -55,6 +55,18 @@ public struct FuxicoTable: Codable, Equatable, Sendable {
     @inline(__always) private func floor(_ seat: Int, _ slot: Int) -> Int { self.seat(seat) + 35 + slot }
     @inline(__always) private func points(_ seat: Int) -> Int { self.seat(seat) + 42 }
 
+    /// A mesma mesa, contada a partir de outro lugar.
+    func turned(to viewer: Int) -> FuxicoTable {
+        var next = self
+        for other in 0..<players {
+            let from = seat((other + viewer) % players), to = seat(other)
+            next.values.replaceSubrange(to..<to + Self.seatSize, with: values[from..<from + Self.seatSize])
+        }
+        next.turn = (turn - viewer + players) % players
+        next.starter = (starter - viewer + players) % players
+        return next
+    }
+
     // MARK: Leitura
 
     public private(set) var turn: Int {

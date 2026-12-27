@@ -120,7 +120,7 @@ public struct GoState: Codable, Equatable, Sendable {
 
     public let options: GoRules.Options
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a preta.
-    public let humanColor: GoColor
+    public internal(set) var humanColor: GoColor
     public private(set) var board: GoBoard
     public private(set) var turn = GoColor.black
     public private(set) var phase = Phase.playing

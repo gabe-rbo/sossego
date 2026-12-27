@@ -1,9 +1,10 @@
 import CorreioRules
 import SuiteCore
+import SuiteUI
 import SwiftUI
 
-func name(_ seat: Int) -> String { ["Você", "Caju", "Umbu", "Pequi"][seat] }
-private func whom(_ seat: Int) -> String { seat == 0 ? "você" : name(seat) }
+@MainActor func name(_ seat: Int) -> String { RoomNames.atTable(["Você", "Caju", "Umbu", "Pequi"])[seat] }
+@MainActor private func whom(_ seat: Int) -> String { seat == 0 ? "você" : name(seat) }
 
 extension Guest {
     var name: String {
@@ -67,6 +68,7 @@ extension Guest {
     }
 }
 
+@MainActor
 extension CorreioEvent {
     var text: String {
         switch self {

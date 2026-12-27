@@ -99,7 +99,7 @@ struct GoSidePanel: View {
     private func player(_ color: GoColor, score: Int?) -> some View {
         let isTurn = state.phase == .playing && state.turn == color
         let captures = state.captures[color.seat.index]
-        let role: String? = state.options.opponent.level.map { color == state.humanColor ? "Você" : $0.name }
+        let role: String? = state.options.opponent.level.map { color == state.humanColor ? "Você" : RoomNames.opponent ?? $0.name }
         let number = score.map(GoText.number) ?? "\(captures)"
         let unit = score.map { $0 < 4 ? "ponto" : "pontos" } ?? (captures == 1 ? "capturada" : "capturadas")
         return HStack(spacing: 10) {

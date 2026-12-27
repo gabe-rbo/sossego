@@ -1,15 +1,24 @@
 import CardCore
 import CopasRules
+import SuiteCore
+import SuiteUI
 
+@MainActor
 enum CopasNames {
-    static let seats = ["Você", "À esquerda", "Em frente", "À direita"]
+    static var seats: [String] { RoomNames.atTable(["Você", "À esquerda", "Em frente", "À direita"]) }
     /// Sujeito de uma frase.
-    static let subjects = ["Você", "Quem está à esquerda", "Quem está em frente", "Quem está à direita"]
-    static let turns = ["Sua vez", "Vez de quem está à esquerda", "Vez de quem está em frente", "Vez de quem está à direita"]
+    static var subjects: [String] {
+        RoomNames.atTable(["Você", "Quem está à esquerda", "Quem está em frente", "Quem está à direita"])
+    }
+    static var turns: [String] {
+        ["Sua vez", "Vez de quem está à esquerda", "Vez de quem está em frente", "Vez de quem está à direita"]
+            .enumerated().map { RoomNames.turn(of: $0, $1) }
+    }
 }
 
 func points(_ count: Int) -> String { abs(count) == 1 ? "\(count) ponto" : "\(count) pontos" }
 
+@MainActor
 extension CopasRules.State {
     /// Para onde vão as cartas nesta rodada.
     var passTarget: String { ["", "à esquerda", "em frente", "à direita"][passOffset] }
@@ -24,7 +33,7 @@ extension CopasRules.State {
     func hint(selected: Int) -> String {
         switch phase {
         case .pass:
-            guard passed[0] == nil else { return "Os outros estão escolhendo o que passar." }
+            guard passed[0] == nil, CopasRules.seatToMove(in: self) == Seat(0) else { return "Os outros estão escolhendo o que passar." }
             let missing = 3 - selected
             return missing == 0 ? "Tudo pronto para passar \(passTarget)."
                 : "Escolha \(missing == 1 ? "mais uma carta" : "\(missing) cartas") para passar \(passTarget)."

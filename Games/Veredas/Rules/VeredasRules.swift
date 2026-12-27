@@ -157,6 +157,11 @@ public enum VeredasRules: MultiplayerRules {
         public internal(set) var turn: Int
         /// Peças que não cabiam em lugar nenhum e saíram do jogo.
         public internal(set) var discarded: [Int] = []
+        /// Em uma sala, o lugar de quem olha. `nil` fora dela, quando a pessoa é o lugar 0.
+        var viewer: Int?
+
+        /// O lugar de quem está neste Mac, contra o computador ou em uma sala.
+        public var personSeat: Int { viewer ?? 0 }
 
         public var options: VeredasOptions { table.options }
         public var land: Landscape { table.land }

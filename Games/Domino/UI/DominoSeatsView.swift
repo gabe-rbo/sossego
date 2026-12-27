@@ -54,7 +54,8 @@ struct DominoSeatsView: View {
         let isTurn = !isOver && state.turn == seat
         return Text(names.seat(seat))
             .font(.system(size: 11, weight: .semibold))
-            .fixedSize()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(isTurn ? Theme.cell : .clear, in: .capsule)

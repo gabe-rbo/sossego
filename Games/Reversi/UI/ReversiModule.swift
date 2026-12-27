@@ -67,7 +67,7 @@ private struct ReversiScreen: View {
         if let notice = passNotice(state) { return notice }
         let color = state.position.colorToMove
         let turn = state.computerSeat == nil ? "Vez das \(color.name.lowercased())"
-            : color == state.humanColor ? "Sua vez" : showsPanel ? "O computador está pensando" : "Computador joga"
+            : color == state.humanColor ? "Sua vez" : showsPanel || RoomNames.opponent != nil ? RoomNames.opponentTurn : "Computador joga"
         return showsPanel ? turn : turn + " · " + score(state)
     }
 
@@ -87,12 +87,12 @@ private struct ReversiScreen: View {
         if let passed = state.passed {
             if passed == state.humanColor {
                 return showsPanel
-                    ? "Você não tinha onde jogar. O computador joga de novo"
+                    ? "Você não tinha onde jogar. \(RoomNames.opponent ?? "O computador") joga de novo"
                     : "Você ficou sem jogada e passa a vez"
             }
             return showsPanel
-                ? "O computador não tinha onde jogar. Sua vez de novo"
-                : "Computador sem jogada. Sua vez de novo"
+                ? "\(RoomNames.opponent ?? "O computador") não tinha onde jogar. Sua vez de novo"
+                : "\(RoomNames.opponent ?? "Computador") sem jogada. Sua vez de novo"
         }
         guard color == state.humanColor else { return nil }
         // A resposta do computador apaga o aviso da posição, então ele vem do histórico.
@@ -100,7 +100,7 @@ private struct ReversiScreen: View {
             .prefix { !($0.color == state.humanColor && $0.point != nil) }
         guard sinceMine.contains(where: { $0.color == state.humanColor }) else { return nil }
         return showsPanel
-            ? "Você ficou sem jogada e o computador jogou de novo. Sua vez"
+            ? "Você ficou sem jogada e \(RoomNames.opponent ?? "o computador") jogou de novo. Sua vez"
             : "Você passou. Sua vez · " + score(state)
     }
 

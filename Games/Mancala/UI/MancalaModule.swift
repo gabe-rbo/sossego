@@ -55,14 +55,14 @@ private struct MancalaScreen: View {
         let side = state.position.sideToMove
         if state.computerSeat == nil { return state.playsAgain ? "\(side.name) joga de novo" : "Vez do \(side.name.lowercased())" }
         if side == state.humanSide { return state.playsAgain ? "Você joga de novo" : "Sua vez" }
-        return state.playsAgain ? "O computador joga de novo" : "O computador está pensando"
+        return state.playsAgain ? "\(RoomNames.opponent ?? "O computador") joga de novo" : RoomNames.opponentTurn
     }
 
     private func result(_ state: MancalaState, _: GameOutcome) -> GameResult {
         let mine = state.computerSeat == nil ? MancalaSide.south : state.humanSide
         let score = "\(state.position.store(of: mine)) a \(state.position.store(of: mine.opposite))"
         guard let winner = state.winner else {
-            return GameResult("Empate", "Cada lado guardou \(state.position.store(of: mine)) sementes.", symbol: "equal.circle.fill")
+            return GameResult("Empate", "Cada lado guardou \(quantity(state.position.store(of: mine), "semente", "sementes")).", symbol: "equal.circle.fill")
         }
         if state.computerSeat == nil {
             let points = "\(state.position.store(of: winner)) a \(state.position.store(of: winner.opposite))"
@@ -85,7 +85,9 @@ struct MancalaOptionsForm: View {
         OpponentPicker($options.opponent)
         if options.opponent.level != nil {
             Picker("Quem começa", selection: $options.starter) {
-                ForEach(MancalaRules.SideChoice.allCases, id: \.self) { Text($0.name).tag($0) }
+                ForEach(MancalaRules.SideChoice.allCases, id: \.self) {
+                    Text($0 == .second && RoomCenter.shared.isActive ? "Quem entrar" : $0.name).tag($0)
+                }
             }
         }
         // Em um popover próprio: a janela de opções não cresce depois de aberta.
@@ -144,7 +146,7 @@ private struct MancalaTable: View {
 
     private func player(_ side: MancalaSide) -> some View {
         let isTurn = !state.position.isOver && state.position.sideToMove == side
-        let role = state.opponent.level.map { side == state.humanSide ? "Você" : $0.name } ?? side.name
+        let role = state.opponent.level.map { side == state.humanSide ? "Você" : RoomNames.opponent ?? $0.name } ?? side.name
         // O que está na tela, que durante a semeadura vem um pouco atrás da partida.
         let count = sower.pits[side.store].count, half = state.position.rules.seeds * 6
         return HStack(spacing: 10) {
@@ -159,7 +161,7 @@ private struct MancalaTable: View {
         .background(Theme.selection.opacity(isTurn ? 0.16 : 0), in: .rect(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection.opacity(isTurn ? 0.9 : 0), lineWidth: 2))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([role, "\(count) sementes no armazém", isTurn ? "joga agora" : nil] as [String?])
+        .accessibilityLabel(([role, "\(quantity(count, "semente", "sementes")) no armazém", isTurn ? "joga agora" : nil] as [String?])
             .compactMap(\.self).joined(separator: ", "))
     }
 }

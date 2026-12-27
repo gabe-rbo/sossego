@@ -7,7 +7,7 @@ public enum BatalhaNavalModule: GameModule {
     public static let info = GameInfo(
         id: "batalha-naval",
         title: "Batalha Naval",
-        tagline: "Esconda a sua frota e afunde a do computador, tiro a tiro.",
+        tagline: "Esconda a sua frota e afunde a do adversário, tiro a tiro.",
         family: .board,
         rules: [
             "Cada lado esconde uma frota em um mar de 10 por 10. Os navios ficam em linha reta, na horizontal ou na vertical.",
@@ -67,13 +67,13 @@ private struct BatalhaNavalScreen: View {
     private func caption(_ state: BatalhaNavalState) -> String {
         if state.winner != nil { return "Fim de jogo" }
         if state.isPlacing { return "Posicione a sua frota" }
-        guard state.turn == BatalhaNavalRules.person else { return "Vez do computador" }
+        guard state.turn == BatalhaNavalRules.person else { return RoomNames.turn(of: 1, "Vez do computador") }
         return state.shotsLeft > 1 ? "Sua vez · \(state.shotsLeft) tiros" : "Sua vez"
     }
 
     private func result(_ state: BatalhaNavalState, _: GameOutcome) -> GameResult {
         // Os tiros de cada um caíram no mar do outro.
-        let message = "Tiros: você \(state.seas[1].shots.count), computador \(state.seas[0].shots.count)."
+        let message = "Tiros: você \(state.seas[1].shots.count), \(RoomNames.opponent ?? "computador") \(state.seas[0].shots.count)."
         return state.winner == BatalhaNavalRules.person
             ? GameResult("Você venceu", message, symbol: "crown.fill")
             : GameResult("Você perdeu", message, symbol: "flag.fill")

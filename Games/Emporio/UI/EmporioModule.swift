@@ -29,8 +29,8 @@ public enum EmporioModule: GameModule {
     public static func makeArtwork() -> some View { EmporioArtwork() }
 }
 
-/// Os lugares 1 a 3 são do computador.
-let emporioSeats = ["Você", "Dona Cida", "Seu Juca", "Bia"]
+/// Os lugares 1 a 3 são do computador ou, em uma sala, de quem entrou.
+@MainActor var emporioSeats: [String] { RoomNames.atTable(["Você", "Dona Cida", "Seu Juca", "Bia"]) }
 
 private struct EmporioScreen: View {
     @State private var session: GameSession<EmporioRules>
@@ -65,7 +65,7 @@ private struct EmporioScreen: View {
         let table = state.seen(by: 0)
         let tail = "Rodada \(table.round) · meta \(table.goal)"
         return table.turn == 0 ? "Sua vez · \(tail)"
-            : "Vez de \(emporioSeats[table.turn]) · \(tail) · \(state.options.level.name)"
+            : "Vez de \(emporioSeats[table.turn]) · \(tail)" + (RoomNames.name(table.turn) == nil ? " · \(state.options.level.name)" : "")
     }
 
     private func result(_ state: EmporioState, _: GameOutcome) -> GameResult {

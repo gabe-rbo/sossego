@@ -31,7 +31,7 @@ struct ChessSidePanel: View {
             HStack {
                 Text(color.name).font(.headline)
                 if let level = state.opponent.level, color != state.humanColor {
-                    Text(level.name).font(.callout).foregroundStyle(.secondary)
+                    Text(RoomNames.opponent ?? level.name).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if lead > 0 {
@@ -57,7 +57,7 @@ struct ChessSidePanel: View {
         let names = taken.isEmpty ? "nada" : taken.map(\.kind.name).joined(separator: ", ")
         let advantage = lead > 0 ? ". Vantagem de \(lead)" : ""
         let player = if let level = state.opponent.level, color != state.humanColor {
-            ", computador no nível \(level.name)"
+            RoomNames.opponent.map { ", \($0)" } ?? ", computador no nível \(level.name)"
         } else { "" }
         return "\(color.name)\(player), capturaram: \(names)\(advantage)"
     }

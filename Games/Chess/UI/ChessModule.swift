@@ -67,7 +67,7 @@ private struct ChessScreen: View {
         } else if state.position.sideToMove == state.humanColor {
             "Sua vez"
         } else {
-            "O computador está pensando"
+            RoomNames.opponentTurn
         }
         return state.position.isInCheck ? "Xeque · \(turn)" : turn
     }
@@ -80,8 +80,8 @@ private struct ChessScreen: View {
             return GameResult("Vitória das \(winner.name.lowercased())", "Xeque-mate.", symbol: "crown.fill")
         }
         return winner == state.humanColor
-            ? GameResult("Você venceu", "Xeque-mate no rei do computador.", symbol: "crown.fill")
-            : GameResult("Você perdeu", "O computador deu xeque-mate.", symbol: "flag.fill")
+            ? GameResult("Você venceu", RoomNames.opponent.map { "Xeque-mate em \($0)." } ?? "Xeque-mate no rei do computador.", symbol: "crown.fill")
+            : GameResult("Você perdeu", "\(RoomNames.opponent ?? "O computador") deu xeque-mate.", symbol: "flag.fill")
     }
 
     @ViewBuilder private func optionsForm(_ options: Binding<ChessRules.Options>) -> some View {

@@ -118,6 +118,12 @@ public struct ChessState: Codable, Hashable, Sendable {
         return position.halfmoveClock >= 100 ? .fiftyMoves : nil
     }
 
+    /// A mesma partida para outra pessoa: contra `opponent`, com as peças de `color`.
+    func seen(by color: ChessColor) -> ChessState {
+        ChessState(position: position, previousKeys: previousKeys, captured: captured, opponent: opponent,
+                   humanColor: color)
+    }
+
     private enum CodingKeys: CodingKey { case position, previousKeys, captured, opponent, humanColor }
 
     /// O fim da partida é recalculado, nunca lido do arquivo.

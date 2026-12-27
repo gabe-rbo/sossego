@@ -102,12 +102,12 @@ public struct TropeadaState: Codable, Equatable, Sendable {
 
     public let options: TropeadaRules.Options
     /// A mesa completa. Para mostrar na tela, use `seen(by:)`.
-    private(set) var table: TropeadaTable
+    var table: TropeadaTable
     /// Montes, com a próxima carta no fim.
-    private var deck: [Int]
-    private var orderDeck: [Int]
-    private var random: SeededGenerator
-    public private(set) var lastPlayed: [Played?]
+    var deck: [Int]
+    var orderDeck: [Int]
+    var random: SeededGenerator
+    public internal(set) var lastPlayed: [Played?]
 
     init(options: TropeadaRules.Options, seed: UInt64) {
         self.options = options
@@ -136,7 +136,7 @@ public struct TropeadaState: Codable, Equatable, Sendable {
     }
 
     /// As encomendas do começo, enquanto alguém ainda não escolheu.
-    private var firstOffers: [[Int]]
+    var firstOffers: [[Int]]
 
     public var isOver: Bool { table.isOver }
 

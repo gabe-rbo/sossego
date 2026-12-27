@@ -116,14 +116,20 @@ public struct CanteiroState: Codable, Equatable, Sendable {
     public private(set) var turn = 0
     /// Cores que não têm mais onde plantar.
     public private(set) var stuck: Set<Int> = []
+    /// Em uma sala, o lugar de quem olha. `nil` fora dela, quando a pessoa é o lugar 0.
+    var viewer: Int?
 
     init(options: CanteiroRules.Options) { self.options = options }
 
     public var side: Int { options.table.side }
     public var colorCount: Int { options.table.colorCount }
     public var isOver: Bool { stuck.count == colorCount }
-    /// Os lugares do computador: todos menos o primeiro, se não é partida só de pessoas.
-    public var computerSeats: Range<Int> { options.opponent.level == nil ? 0..<0 : 1..<options.table.seatCount }
+    /// O lugar de quem está neste Mac, contra o computador ou em uma sala.
+    public var personSeat: Int { viewer ?? 0 }
+    /// Os lugares que não são de quem está neste Mac. Vazio em uma partida só de pessoas no mesmo Mac.
+    public var computerSeats: [Int] {
+        options.opponent.level == nil ? [] : (0..<options.table.seatCount).filter { $0 != personSeat }
+    }
 
     /// A cor de cada casa, por linhas.
     public var cells: [Int?] {

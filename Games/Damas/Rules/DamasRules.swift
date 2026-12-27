@@ -91,7 +91,7 @@ public struct DamasState: Codable, Equatable, Sendable {
     public private(set) var position: DamasPosition
     public let opponent: Opponent
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a branca.
-    public let humanColor: DamasColor
+    public internal(set) var humanColor: DamasColor
     /// Chaves das posições desde a última jogada sem volta, sem a atual.
     private(set) var previousKeys: [UInt64] = []
     public private(set) var lastMove: DamasMove?

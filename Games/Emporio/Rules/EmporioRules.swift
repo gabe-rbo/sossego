@@ -77,7 +77,7 @@ public struct EmporioState: Codable, Equatable, Sendable {
     /// A mesa completa, com todas as encomendas. Para mostrar na tela, use `seen(by:)`.
     let table: EmporioTable
     /// Os três montes, com a próxima carta no fim.
-    private let decks: [[Int]]
+    let decks: [[Int]]
     /// A última jogada de cada lugar.
     public let lastPlayed: [Played?]
 
@@ -94,7 +94,7 @@ public struct EmporioState: Codable, Equatable, Sendable {
         lastPlayed = Array(repeating: nil, count: options.players)
     }
 
-    private init(options: EmporioRules.Options, table: EmporioTable, decks: [[Int]], lastPlayed: [Played?]) {
+    init(options: EmporioRules.Options, table: EmporioTable, decks: [[Int]], lastPlayed: [Played?]) {
         self.options = options
         self.table = table
         self.decks = decks

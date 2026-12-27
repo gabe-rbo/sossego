@@ -58,7 +58,7 @@ private struct TrilhaScreen: View {
     private func caption(_ state: TrilhaState) -> String {
         if state.ending != nil { return "Fim de jogo" }
         let position = state.position, color = position.colorToMove
-        if color.seat == state.computerSeat { return "O computador está pensando" }
+        if color.seat == state.computerSeat { return RoomNames.opponentTurn }
         if let closing = choice.closing {
             let left = choice.takes(in: state) - closing.taken.count
             return "Trilha! Tire \(left == 1 ? "uma peça" : "\(left) peças") do adversário"
@@ -86,7 +86,7 @@ private struct TrilhaScreen: View {
         }
         if winner == state.humanColor {
             return GameResult(
-                "Você venceu", "O computador ficou " + (loss == .reduced ? "com menos de três peças." : "sem saída."), symbol: "crown.fill")
+                "Você venceu", "\(RoomNames.opponent ?? "O computador") ficou " + (loss == .reduced ? "com menos de três peças." : "sem saída."), symbol: "crown.fill")
         }
         return GameResult(
             "Você perdeu", "Você ficou " + (loss == .reduced ? "com menos de três peças." : "sem saída."), symbol: "flag.fill")

@@ -73,11 +73,11 @@ public struct FuxicoState: Codable, Equatable, Sendable {
     }
 
     public let options: FuxicoRules.Options
-    public private(set) var table: FuxicoTable
-    private var random: SeededGenerator
-    public private(set) var lastTaken: Taken?
+    public internal(set) var table: FuxicoTable
+    var random: SeededGenerator
+    public internal(set) var lastTaken: Taken?
     /// O que cada lugar costurou no fim da rodada anterior; vazio na primeira.
-    public private(set) var lastSewing: [FuxicoSewing] = []
+    public internal(set) var lastSewing: [FuxicoSewing] = []
 
     init(options: FuxicoRules.Options, seed: UInt64) {
         self.options = options

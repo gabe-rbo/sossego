@@ -1,7 +1,9 @@
 import DominoRules
 import SuiteCore
+import SuiteUI
 
 /// Como chamar cada lugar e cada lado. A pessoa é o lugar 0 e a mesa gira para a direita dela.
+@MainActor
 struct DominoNames {
     let table: DominoOptions.Table
 
@@ -9,12 +11,14 @@ struct DominoNames {
 
     func seat(_ seat: Int) -> String {
         if seat == 0 { return "Você" }
+        if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "Computador" }
         return ["Você", "À direita", "Parceiro", "À esquerda"][seat]
     }
 
     func turn(of seat: Int) -> String {
         if seat == 0 { return "Sua vez" }
+        if let name = RoomNames.name(seat) { return "Vez de \(name)" }
         if table == .duel { return "Vez do computador" }
         return ["Sua vez", "Vez de quem está à direita", "Vez do parceiro", "Vez de quem está à esquerda"][seat]
     }
@@ -22,12 +26,13 @@ struct DominoNames {
     /// Sujeito de uma frase.
     func subject(_ seat: Int) -> String {
         if seat == 0 { return "Você" }
+        if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "O computador" }
         return ["Você", "Quem está à direita", "Seu parceiro", "Quem está à esquerda"][seat]
     }
 
     func team(_ team: Int) -> String {
-        if table == .duel { return team == 0 ? "Você" : "Computador" }
+        if table == .duel { return team == 0 ? "Você" : RoomNames.opponent ?? "Computador" }
         return team == 0 ? "Nós" : "Eles"
     }
 
@@ -35,7 +40,7 @@ struct DominoNames {
 
     /// "Vocês marcam 2 pontos".
     func scoring(_ team: Int, _ count: Int) -> String {
-        if table == .duel { return team == 0 ? "Você marca \(points(count))" : "O computador marca \(points(count))" }
+        if table == .duel { return team == 0 ? "Você marca \(points(count))" : "\(RoomNames.opponent ?? "O computador") marca \(points(count))" }
         return team == 0 ? "Vocês marcam \(points(count))" : "Eles marcam \(points(count))"
     }
 }
@@ -60,6 +65,7 @@ extension DominoResult.Kind {
     }
 }
 
+@MainActor
 extension DominoState {
     /// O que o lugar fez na última vez dele, se foi passar ou comprar.
     func notice(of seat: Int) -> String? {

@@ -67,7 +67,7 @@ struct FuxicoBoard: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             FuxicoScene(state: state, layout: layout, takes: takes, showsSewing: showsSewing,
-                        landing: Set(flights.compactMap(\.landing))).equatable()
+                        landing: Set(flights.compactMap(\.landing)), names: fuxicoNames).equatable()
             overlay
             ForEach(flights) { FuxicoFlightView(flight: $0) }
             accessibility
@@ -110,17 +110,15 @@ struct FuxicoBoard: View {
         }
     }
 
-    /// Refaz as jogadas em vigor para lembrar o que cada um pegou e se você já jogou nesta rodada.
+    /// Percorre as jogadas em vigor para lembrar o que cada um pegou e se você já jogou nesta rodada.
     private func recall() {
         takes = [:]
         playedRound = 0
         guard let match = session.match else { return }
-        var past = match.initialState
-        for entry in match.entries.prefix(match.cursor) {
-            guard let next = FuxicoRules.applying(entry.move, to: past), let taken = next.lastTaken else { break }
+        for count in 0..<match.cursor {
+            guard let taken = match.state(after: count + 1).lastTaken else { continue }
             takes[taken.seat] = taken
-            if taken.seat == 0 { playedRound = past.table.round }
-            past = next
+            if taken.seat == 0 { playedRound = match.state(after: count).table.round }
         }
     }
 
@@ -505,7 +503,7 @@ struct FuxicoBoard: View {
 
     private func finalText(_ seat: Int) -> String {
         let bonus = state.bonuses(seat), won = state.winners?.contains(seat) == true
-        return "\(fuxicoNames[seat]): \(table.score(seat)) pontos\(won ? ", venceu" : ""). Bônus: fileiras "
+        return "\(fuxicoNames[seat]): \(quantity(table.score(seat), "ponto", "pontos"))\(won ? ", venceu" : ""). Bônus: fileiras "
             + "\(bonus.rows * FuxicoTable.rowBonus), colunas \(bonus.columns * FuxicoTable.columnBonus), "
             + "cores \(bonus.colors * FuxicoTable.colorBonus)."
     }
@@ -541,9 +539,9 @@ struct FuxicoBoard: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { play(FuxicoRules.Move.floor) }
         element(layout.quiltArea, "Sua colcha. " + quiltText(0))
-        element(layout.panel, "\(table.score(0)) pontos. \(message.text)")
+        element(layout.panel, "\(quantity(table.score(0), "ponto", "pontos")). \(message.text)")
         ForEach(1..<layout.players, id: \.self) { seat in
-            element(layout.card(seat), "\(fuxicoNames[seat]), \(table.score(seat)) pontos. "
+            element(layout.card(seat), "\(fuxicoNames[seat]), \(quantity(table.score(seat), "ponto", "pontos")). "
                     + (0..<5).map { lineText(seat, $0) }.joined(separator: "; ")
                     + ". Chão: \(table.floorItems(seat).count). Colcha, " + quiltText(seat))
         }

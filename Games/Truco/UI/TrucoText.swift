@@ -1,8 +1,10 @@
 import CardCore
+import SuiteUI
 import TrucoRules
 
 /// Como chamar cada lugar e cada lado. O jogador humano é sempre o lugar 0 e a mesa gira para a direita
 /// dele, como no jogo de verdade.
+@MainActor
 struct TrucoNames {
     let table: TrucoOptions.Table
 
@@ -10,12 +12,14 @@ struct TrucoNames {
 
     func seat(_ seat: Int) -> String {
         if seat == 0 { return "Você" }
+        if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "Adversário" }
         return ["Você", "À direita", "Parceiro", "À esquerda"][seat]
     }
 
     func turn(of seat: Int) -> String {
         if seat == 0 { return "Sua vez" }
+        if let name = RoomNames.name(seat) { return "Vez de \(name)" }
         if table == .duel { return "Vez do adversário" }
         return ["Sua vez", "Vez de quem está à direita", "Vez do parceiro", "Vez de quem está à esquerda"][seat]
     }
@@ -23,18 +27,19 @@ struct TrucoNames {
     /// "O adversário", "Quem está à direita": sujeito de uma frase.
     func subject(_ seat: Int) -> String {
         if seat == 0 { return "Você" }
+        if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "O adversário" }
         return ["Você", "Quem está à direita", "Seu parceiro", "Quem está à esquerda"][seat]
     }
 
     func team(_ team: Int) -> String {
-        if table == .duel { return team == 0 ? "Você" : "Adversário" }
+        if table == .duel { return team == 0 ? "Você" : RoomNames.opponent ?? "Adversário" }
         return team == 0 ? "Nós" : "Eles"
     }
 
     /// "Vocês ganharam", "Eles ganharam".
     func won(_ team: Int) -> String {
-        if table == .duel { return team == 0 ? "Você ganhou" : "O adversário ganhou" }
+        if table == .duel { return team == 0 ? "Você ganhou" : "\(RoomNames.opponent ?? "O adversário") ganhou" }
         return team == 0 ? "Vocês ganharam" : "Eles ganharam"
     }
 }
@@ -67,6 +72,7 @@ extension TrucoOptions {
 
 func points(_ count: Int) -> String { count == 1 ? "1 ponto" : "\(count) pontos" }
 
+@MainActor
 extension TrucoRules.State {
     /// O que o lugar acabou de dizer, enquanto a vaza é a mesma.
     func speech(of seat: Int) -> String? {

@@ -22,7 +22,7 @@ struct ReversiSidePanel: View {
     private func player(_ color: ReversiColor) -> some View {
         let isTurn = !state.position.isOver && state.position.colorToMove == color
         let count = state.position.count(of: color)
-        let role: String? = state.opponent.level.map { color == state.humanColor ? "Você" : $0.name }
+        let role: String? = state.opponent.level.map { color == state.humanColor ? "Você" : RoomNames.opponent ?? $0.name }
         return HStack(spacing: 10) {
             ReversiDiscView(color: color).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 1) {

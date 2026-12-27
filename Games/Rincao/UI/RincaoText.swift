@@ -1,9 +1,11 @@
 import RincaoRules
 import SuiteCore
+import SuiteUI
 
 /// Nomes e frases.
+@MainActor
 enum RincaoText {
-    static let names = ["Você", "Zefa", "Bento", "Ritinha"]
+    static var names: [String] { RoomNames.atTable(["Você", "Zefa", "Bento", "Ritinha"]) }
 
     static func name(_ seat: Int) -> String { names[seat] }
 

@@ -77,7 +77,7 @@ enum BatalhaNavalStyle {
         }
     }
 
-    /// Navio do computador que sobrou, mostrado no fim: só o contorno, tracejado.
+    /// Navio do adversário que sobrou, mostrado no fim: só o contorno, tracejado.
     static func drawSurvivor(_ context: inout GraphicsContext, _ ship: Ship, _ cell: CGFloat) {
         let path = hullPath(rect(ship, cell), horizontal: ship.isHorizontal)
         context.fill(path, with: .color(hull.opacity(0.35)))

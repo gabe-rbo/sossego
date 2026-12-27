@@ -4,7 +4,7 @@ import SuiteTestSupport
 import Testing
 
 /// Todas as jogadas legais, conferidas uma a uma pela regra.
-private func moves(_ state: TropeadaState) -> [TropeadaRules.Move] {
+func moves(_ state: TropeadaState) -> [TropeadaRules.Move] {
     var all: [TropeadaRules.Move] = [.drawDeck, .askOrders, .pass] + (0..<5).map { .drawOpen($0) }
     if case let .choosing(offer?, _, _) = state.table.phase {
         for mask in 1..<1 << offer.count { all.append(.keep(offer.indices.filter { mask & 1 << $0 != 0 }.map { offer[$0] })) }

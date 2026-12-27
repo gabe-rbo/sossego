@@ -5,7 +5,7 @@ import SuiteTestSupport
 import Testing
 
 /// Todas as jogadas que o computador considera, mais algumas que só uma pessoa faria.
-private func moves(_ state: EmporioState) -> [EmporioRules.Move] {
+func moves(_ state: EmporioState) -> [EmporioRules.Move] {
     var all: [EmporioRules.Move] = []
     EmporioPosition(table: state.table, taste: .init()).forEachMove { move, _ in all.append(move) }
     for kind in 0..<Goods.kinds {

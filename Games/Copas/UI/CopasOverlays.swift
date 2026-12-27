@@ -93,7 +93,7 @@ struct CopasOverlays: View {
         .placed(in: layout.badges[seat], alignment: [.leading, .leading, .center, .trailing][seat])
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(CopasNames.seats[seat]): \(state.scores[seat]) no placar, \(handPoints) nesta rodada, "
-            + "\(state.hands[seat].count) cartas")
+            + "\(quantity(state.hands[seat].count, "carta", "cartas"))")
     }
 
     /// O placar, entre uma rodada e outra e enquanto se escolhe o que passar.

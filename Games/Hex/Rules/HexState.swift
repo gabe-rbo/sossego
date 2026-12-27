@@ -95,7 +95,7 @@ public struct HexState: Codable, Hashable, Sendable {
     public private(set) var board: HexBoard
     public let opponent: Opponent
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a vermelha.
-    public let humanColor: HexColor
+    public internal(set) var humanColor: HexColor
     /// Se esta partida permite a troca.
     public let allowsSwap: Bool
     /// Jogadas feitas, contando a troca. Pode ser um a mais que o número de pedras.

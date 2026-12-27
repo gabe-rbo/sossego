@@ -84,7 +84,7 @@ public struct TrilhaState: Codable, Equatable, Sendable {
     public private(set) var position: TrilhaPosition
     public let opponent: Opponent
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a branca.
-    public let humanColor: TrilhaColor
+    public internal(set) var humanColor: TrilhaColor
     /// Chaves das posições desde a última jogada sem volta, sem a atual.
     private(set) var previousKeys: [UInt64] = []
     public private(set) var lastMove: TrilhaMove?

@@ -109,7 +109,7 @@ struct MancalaBoard: View {
         let house = layout.pit(at: point)
         let owner: MancalaSide = house < 6 ? .south : .north
         let whose = state.computerSeat == nil ? "casa do \(owner.name.lowercased())"
-            : owner == state.humanSide ? "sua casa" : "casa do computador"
+            : owner == state.humanSide ? "sua casa" : RoomNames.opponent.map { "casa de \($0)" } ?? "casa do computador"
         let count = position[house]
         var parts = ["\(whose) \(point.column + 1)", count == 1 ? "1 semente" : "\(count) sementes"]
         if canPlay, position.isLegal(house) {

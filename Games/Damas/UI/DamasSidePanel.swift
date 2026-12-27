@@ -27,7 +27,7 @@ struct DamasSidePanel: View {
             DamasPieceView(piece: .init(color: color, isKing: false)).frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(color.name).font(.headline)
-                Text(state.opponent.level.flatMap { color != state.humanColor ? $0.name : nil } ?? (isTurn ? "Joga agora" : " "))
+                Text(state.opponent.level.flatMap { color != state.humanColor ? RoomNames.opponent ?? $0.name : nil } ?? (isTurn ? "Joga agora" : " "))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()

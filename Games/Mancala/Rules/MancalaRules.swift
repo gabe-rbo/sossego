@@ -67,7 +67,7 @@ public struct MancalaState: Codable, Equatable, Sendable {
     public private(set) var position: MancalaPosition
     public let opponent: Opponent
     /// Lado da pessoa contra o computador, já sorteado. Entre duas pessoas é sempre o sul.
-    public let humanSide: MancalaSide
+    public internal(set) var humanSide: MancalaSide
     public private(set) var lastMove: Int?
     /// Onde caiu a última semente.
     public private(set) var lastLanding: Int?

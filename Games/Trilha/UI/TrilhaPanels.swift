@@ -14,7 +14,7 @@ struct TrilhaPlayerBar: View {
         let position = state.position
         let isTurn = state.ending == nil && position.colorToMove == color
         let hand = position.hand(of: color), lost = position.rules.pieces - position.total(color)
-        let role = state.opponent.level.map { color == state.humanColor ? "Você" : $0.name }
+        let role = state.opponent.level.map { color == state.humanColor ? "Você" : RoomNames.opponent ?? $0.name }
         HStack(spacing: 8) {
             TrilhaPieceView(color: color).frame(width: 24, height: 24)
             Text(role ?? color.name).font(.headline).lineLimit(1)
@@ -25,7 +25,7 @@ struct TrilhaPlayerBar: View {
                 }
                 Text("a pôr").font(.callout).foregroundStyle(.secondary)
             } else {
-                Text(position.canFly(color) ? "3 peças, voando" : "\(position.onBoard(color)) peças")
+                Text(position.canFly(color) ? "3 peças, voando" : quantity(position.onBoard(color), "peça", "peças"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             if lost > 0 {
@@ -39,7 +39,7 @@ struct TrilhaPlayerBar: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.selection.opacity(isTurn ? 0.9 : 0), lineWidth: 2))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([
-            color.name, role, hand > 0 ? "\(hand) peças a pôr" : nil, "\(position.onBoard(color)) no tabuleiro",
+            color.name, role, hand > 0 ? quantity(hand, "peça", "peças") + " a pôr" : nil, "\(position.onBoard(color)) no tabuleiro",
             lost > 0 ? "perdeu \(lost)" : nil, isTurn ? "joga agora" : nil,
         ].compactMap(\.self).joined(separator: ", "))
     }

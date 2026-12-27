@@ -15,8 +15,8 @@ func ofTier(_ tier: Int) -> String {
     (tier == 1 ? "do " : "da ") + EmporioCard.tierNames[tier].lowercased()
 }
 
-/// O que a última jogada de um lugar fez, em uma frase.
-func emporioAction(_ played: EmporioState.Played) -> String {
+/// O que a última jogada de um lugar fez, em uma frase, sozinha ou depois do nome de quem jogou.
+func emporioAction(_ played: EmporioState.Played, startsSentence: Bool = true) -> String {
     var said = switch played.move {
     case let .take(goods, back):
         "Levou \(EmporioArt.list(goods))" + (back.total > 0 ? "; devolveu \(EmporioArt.list(back))" : "")
@@ -25,6 +25,7 @@ func emporioAction(_ played: EmporioState.Played) -> String {
     case let .orderTop(tier, _): "Encomendou sem ver, \(ofTier(tier))"
     case .pass: "Passou a vez"
     }
+    if !startsSentence { said = said.prefix(1).lowercased() + said.dropFirst() }
     said += "."
     if let guest = played.guest { said += " \(EmporioGuest.all[guest].name) chegou!" }
     return said
@@ -66,6 +67,8 @@ struct EmporioScene: View, Equatable {
     let layout: EmporioLayout
     /// Mercadorias no caixa como ficam com a jogada que está sendo montada.
     let till: Goods
+    /// Em uma sala, mudam quando alguém entra ou sai.
+    let names: [String]
 
     var body: some View {
         Canvas { context, _ in
@@ -184,7 +187,8 @@ struct EmporioScene: View, Equatable {
     private func drawOpponent(_ context: inout GraphicsContext, _ seat: Int) {
         let r = layout.opponent(seat), shop = table.shops[seat]
         panel(&context, r, active: table.turn == seat && !table.isOver)
-        EmporioArt.text(&context, emporioSeats[seat], size: 11, weight: .bold,
+        let name = context.fitted(names[seat], font: .system(size: 11, weight: .bold, design: .rounded), width: r.width - 82)
+        EmporioArt.text(&context, name, size: 11, weight: .bold,
                         at: CGPoint(x: r.minX + 7, y: r.minY + 10), anchor: .leading)
         EmporioArt.text(&context, "\(shop.fame) de fama", size: 11, weight: .bold,
                         at: CGPoint(x: r.maxX - 7, y: r.minY + 10), anchor: .trailing)

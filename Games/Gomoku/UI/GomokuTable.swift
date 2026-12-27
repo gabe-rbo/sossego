@@ -87,11 +87,11 @@ private struct GomokuBar: View {
     }
 }
 
-enum GomokuText {
+@MainActor enum GomokuText {
     /// Como chamar um lugar no meio de uma frase.
     static func seat(_ seat: Seat, _ state: GomokuState) -> String {
         if state.computerSeat == nil { return seat.index == 0 ? "Jogador 1" : "Jogador 2" }
-        return seat == state.humanSeat ? "Você" : "O computador"
+        return seat == state.humanSeat ? "Você" : RoomNames.opponent ?? "O computador"
     }
 
     /// O que está acontecendo na abertura com troca, ou `nil` depois dela.
@@ -139,7 +139,7 @@ private struct GomokuSidePanel: View {
     private func player(_ seat: Seat) -> some View {
         let isTurn = state.seatToMove == seat
         let color = state.color(of: seat)
-        let name = state.opponent.level.map { seat == state.humanSeat ? "Você" : $0.name } ?? GomokuText.seat(seat, state)
+        let name = state.opponent.level.map { seat == state.humanSeat ? "Você" : RoomNames.opponent ?? $0.name } ?? GomokuText.seat(seat, state)
         return HStack(spacing: 10) {
             Group {
                 if let color {

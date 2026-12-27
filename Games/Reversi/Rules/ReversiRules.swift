@@ -78,7 +78,7 @@ public struct ReversiState: Codable, Equatable, Sendable {
     public private(set) var position: ReversiPosition
     public let opponent: Opponent
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a preta.
-    public let humanColor: ReversiColor
+    public internal(set) var humanColor: ReversiColor
     public private(set) var lastMove: GridPoint?
     /// Peças viradas pela última jogada.
     public private(set) var lastFlips: [GridPoint] = []

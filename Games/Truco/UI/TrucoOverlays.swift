@@ -94,7 +94,7 @@ struct TrucoOverlays: View {
         .fixedSize()
         .placed(in: layout.badges[seat]!, alignment: isLeft ? .leading : isRight ? .trailing : .center)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(names.seat(seat)), \(state.hands[seat].count) cartas"
+        .accessibilityLabel("\(names.seat(seat)), \(quantity(state.hands[seat].count, "carta", "cartas"))"
             + (state.starter == seat ? ", é o mão" : "") + (state.speech(of: seat).map { ". Disse: \($0)" } ?? ""))
     }
 

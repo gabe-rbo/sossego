@@ -14,7 +14,8 @@ public struct RincaoState: Codable, Equatable, Sendable {
     var theft: SeededGenerator
     /// Quem levou o quê no último furto. Só os dois sabem.
     var lastTheft: Theft?
-    /// O que cada um pode saber da mão dos outros: `estimates[quem olha][de quem]`.
+    /// O que cada um pode saber da mão dos outros: `estimates[quem olha][de quem]`. Em uma sala, só a linha de quem olha
+    /// vai para o outro Mac, e as outras vão vazias.
     var estimates: [[SIMD8<Float>]]
 
     public struct Theft: Codable, Equatable, Sendable {
@@ -37,10 +38,10 @@ public struct RincaoState: Codable, Equatable, Sendable {
         hands[seat] += delta
         table.handSizes[seat] += delta.total
         guard table.keepsNews else { return }
-        for watcher in table.seats where watcher != seat {
+        for watcher in table.seats where watcher != seat && !estimates[watcher].isEmpty {
             estimates[watcher][seat] = Self.settle(estimates[watcher][seat] + delta.floats, total: table.handSizes[seat])
         }
-        estimates[seat][seat] = hands[seat].floats
+        if !estimates[seat].isEmpty { estimates[seat][seat] = hands[seat].floats }
     }
 
     /// Quem gastou algo que não se sabia que tinha mostra que a conta estava errada em outro bem.
@@ -82,7 +83,7 @@ public struct RincaoState: Codable, Equatable, Sendable {
         guard table.keepsNews else { return }
         lastTheft = Theft(by: thief, from: victim, good: good)
         table.tell(.stole(thief, from: victim))
-        for watcher in table.seats {
+        for watcher in table.seats where !estimates[watcher].isEmpty {
             var row = estimates[watcher]
             let knows = watcher == thief || watcher == victim
             let share = knows ? taken.floats : row[victim] / max(1, row[victim].sum())

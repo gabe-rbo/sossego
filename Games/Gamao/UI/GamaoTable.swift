@@ -349,7 +349,7 @@ struct GamaoTable: View {
         let turn = state.turn.name
         if state.winner != nil { return "Fim da partida" }
         if state.phase == .between { return "Fim do jogo" }
-        if !canAct { return isSolo ? "O computador está jogando" : "" }
+        if !canAct { return isSolo ? RoomNames.opponent.map { "Vez de \($0)" } ?? "O computador está jogando" : "" }
         switch state.phase {
         case .rolling:
             let who = isSolo ? "Sua vez" : "Vez das \(turn.lowercased())"

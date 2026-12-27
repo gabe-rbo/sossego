@@ -27,9 +27,12 @@ struct CanteiroOptionsForm: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(width: 210, alignment: .leading)
         // "Duas pessoas" não serve para quatro lugares, então o seletor é próprio.
-        Picker("Adversário", selection: isComputer) {
-            Text("Computador").tag(true)
-            Text("Pessoas neste Mac").tag(false)
+        // Em sala, os lugares são de quem entrar, e o computador fica com os que sobrarem.
+        if !RoomCenter.shared.isActive {
+            Picker("Adversário", selection: isComputer) {
+                Text("Computador").tag(true)
+                Text("Pessoas neste Mac").tag(false)
+            }
         }
         if options.opponent.level != nil { LevelPicker(level) }
         LabeledContent("Regras") {

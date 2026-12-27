@@ -36,6 +36,8 @@ public struct TrucoObservation: Equatable, Sendable {
     public let specialTeams: [Int]
     public let canRaise: Bool
     public let canCover: Bool
+    /// Em uma sala, os lugares de pessoas.
+    let people: [Int]?
 }
 
 extension TrucoRules {
@@ -53,7 +55,7 @@ extension TrucoRules {
             },
             step: state.step, lastRaiser: state.lastRaiser, calls: state.calls, scores: state.scores,
             habits: state.habits, handNumber: state.handNumber, starter: state.starter,
-            specialTeams: state.specialTeams, canRaise: state.raiseStep(for: me) != nil, canCover: state.canCover)
+            specialTeams: state.specialTeams, canRaise: state.raiseStep(for: me) != nil, canCover: state.canCover, people: state.people)
     }
 }
 
@@ -97,6 +99,7 @@ extension TrucoRules.State {
         habits = observation.habits
         handNumber = observation.handNumber
         specialTeams = observation.specialTeams
+        people = observation.people
     }
 
     /// Monta o começo de uma mão específica, para testes. Devolve `nil` se as cartas não servem.

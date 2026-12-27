@@ -54,7 +54,7 @@ public struct DominoLine: Codable, Hashable, Sendable {
     }
 
     /// Da ponta esquerda para a direita.
-    public private(set) var placed: [Placed] = []
+    public internal(set) var placed: [Placed] = []
     /// Posição da peça que abriu a rodada dentro de `placed`.
     public private(set) var firstIndex = 0
 

@@ -12,9 +12,12 @@ struct VeredasOptionsForm: View {
         Picker("Jogadores", selection: $options.players) {
             ForEach(Array(VeredasOptions.playerRange), id: \.self) { Text("\($0)").tag($0) }
         }
-        Picker("Adversários", selection: isComputer) {
-            Text("Computador").tag(true)
-            Text("Pessoas neste Mac").tag(false)
+        // Em sala, os lugares são de quem entrar, e o computador fica com os que sobrarem.
+        if !RoomCenter.shared.isActive {
+            Picker("Adversários", selection: isComputer) {
+                Text("Computador").tag(true)
+                Text("Pessoas neste Mac").tag(false)
+            }
         }
         if options.opponent.level != nil { LevelPicker(level) }
         PresetPicker(selection: $options, presets: [("Clássica", .classic), ("Leve", .light), ("Rigorosa", .strict)],

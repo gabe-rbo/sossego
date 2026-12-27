@@ -20,6 +20,8 @@ struct FuxicoScene: View, Equatable {
     let showsSewing: Bool
     /// Ficam vazios até o voo chegar.
     let landing: Set<Landing>
+    /// Em uma sala, mudam quando alguém entra ou sai.
+    let names: [String]
 
     private var table: FuxicoTable { state.table }
 
@@ -84,7 +86,9 @@ struct FuxicoScene: View, Equatable {
         for seat in 0..<layout.players {
             let y = top + height * (CGFloat(seat) + 1.5)
             let bonus = state.bonuses(seat), weight: Font.Weight = winners.contains(seat) ? .bold : .regular
-            write(&context, fuxicoNames[seat] + (winners.contains(seat) ? " ★" : ""), 12, CGPoint(x: x(0), y: y),
+            let name = context.fitted(names[seat], font: .system(size: 12, weight: weight),
+                                      width: x(1) - x(0) - (winners.contains(seat) ? 48 : 34))
+            write(&context, name + (winners.contains(seat) ? " ★" : ""), 12, CGPoint(x: x(0), y: y),
                   anchor: .leading, weight: weight)
             let parts = [(bonus.rows, FuxicoTable.rowBonus), (bonus.columns, FuxicoTable.columnBonus),
                          (bonus.colors, FuxicoTable.colorBonus)]
@@ -170,7 +174,9 @@ struct FuxicoScene: View, Equatable {
             context.stroke(Path(roundedRect: card, cornerRadius: 10), with: .color(Theme.selection), lineWidth: 2.5)
         }
         let y = card.minY + 13
-        write(&context, "\(fuxicoNames[seat]) · \(table.score(seat)) pt", 12, CGPoint(x: card.minX + 9, y: y),
+        let name = context.fitted(names[seat], font: .system(size: 12, weight: .bold),
+                                  width: card.width - (showsSewing ? 112 : 64))
+        write(&context, "\(name) · \(table.score(seat)) pt", 12, CGPoint(x: card.minX + 9, y: y),
               anchor: .leading, weight: .bold)
         if showsSewing, seat < state.lastSewing.count {
             let item = state.lastSewing[seat], gained = item.sewn.reduce(0) { $0 + $1.points }

@@ -48,11 +48,16 @@ public enum CachetaRules: MultiplayerRules {
         public internal(set) var lives: [Int]
         public internal(set) var handNumber = 1
         public internal(set) var result: HandResult?
+        /// Em uma sala, os lugares de pessoas, em ordem. `nil` quando só o lugar 0 é de alguém.
+        var people: [Int]?
 
         public var seatCount: Int { options.players }
         public func isAlive(_ seat: Int) -> Bool { lives[seat] > 0 }
-        /// A partida termina quando sobra um, ou quando o jogador sai: ninguém fica assistindo.
-        public var isMatchOver: Bool { phase == .over && (!isAlive(0) || lives.count { $0 > 0 } == 1) }
+        /// A partida termina quando sobra um, ou quando o jogador sai: ninguém fica assistindo. Em uma sala ela segue
+        /// enquanto alguma pessoa estiver jogando.
+        public var isMatchOver: Bool {
+            phase == .over && (!(people ?? [0]).contains(where: isAlive) || lives.count { $0 > 0 } == 1)
+        }
         public var leaders: [Int] { lives.indices.filter { lives[$0] == lives.max()! } }
 
         public func isWild(_ card: Card) -> Bool { options.isWild(card, vira: vira) && !plain.contains(card) }

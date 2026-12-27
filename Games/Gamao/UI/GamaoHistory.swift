@@ -14,7 +14,7 @@ struct GamaoTurnRecord: Identifiable {
     }
 }
 
-/// As jogadas do jogo atual, refeitas pelas regras. Cada atualização só refaz o que há de novo.
+/// As jogadas do jogo atual. Cada atualização só lê o que há de novo.
 struct GamaoHistory {
     private(set) var turns: [GamaoTurnRecord] = []
     private var state: GamaoState?
@@ -46,8 +46,9 @@ struct GamaoHistory {
             }
         }
 
-        for entry in match.entries[cursor..<match.cursor] {
-            guard let next = GamaoRules.applying(entry.move, to: state) else { break }
+        // As posições vêm da partida: em uma sala, os dados saem no Mac que a abriu.
+        for index in cursor..<match.cursor {
+            let entry = match.entries[index], next = match.state(after: index + 1)
             switch entry.move {
             case .roll: add(state.turn) { $0.dice = next.dice }
             case .step(let step):

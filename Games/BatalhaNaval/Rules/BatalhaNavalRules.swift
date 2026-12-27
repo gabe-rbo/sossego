@@ -73,6 +73,9 @@ public enum BatalhaNavalRules: MultiplayerRules {
         case shuffle
         case start
         case fire(GridPoint)
+        /// Em uma sala, o mesmo para a frota do segundo lugar.
+        case placeOther(Int, Ship)
+        case shuffleOther
     }
 
     public static let side = 10
@@ -129,24 +132,33 @@ public struct BatalhaNavalObservation: Hashable, Sendable {
 public struct BatalhaNavalState: Codable, Equatable, Sendable {
     /// Um lado do mar: a frota e os tiros que recebeu.
     public struct Sea: Codable, Equatable, Sendable {
-        public fileprivate(set) var ships: [Ship]
+        public internal(set) var ships: [Ship]
         /// Na ordem em que caíram.
-        public fileprivate(set) var shots: [GridPoint] = []
+        public internal(set) var shots: [GridPoint] = []
+
+        /// Em uma sala, o que o outro Mac recebe no lugar dos navios que ainda não foram achados.
+        var veil: Veil?
+
+        struct Veil: Codable, Equatable, Sendable {
+            var marks: [SeaMark]
+            /// Tamanhos dos navios que não se sabe que afundaram.
+            var lengths: [Int]
+        }
 
         public func isSunk(_ ship: Ship) -> Bool { ship.points.allSatisfy(shots.contains) }
         public func ship(at point: GridPoint) -> Ship? { ships.first { $0.points.contains(point) } }
-        public var afloat: Int { ships.count { !isSunk($0) } }
+        public var afloat: Int { veil?.lengths.count ?? ships.count { !isSunk($0) } }
         public var hits: Int { shots.count { ship(at: $0) != nil } }
     }
 
     public let options: BatalhaNavalOptions
     /// O mar da pessoa e o do computador. A interface não pode mostrar os navios do segundo antes do fim.
-    public private(set) var seas: [Sea]
+    public internal(set) var seas: [Sea]
     public private(set) var isPlacing = true
-    public private(set) var turn = BatalhaNavalRules.person
+    public internal(set) var turn = BatalhaNavalRules.person
     /// Tiros que faltam nesta vez.
     public private(set) var shotsLeft = 1
-    private var random: SeededGenerator
+    var random: SeededGenerator
 
     init(options: BatalhaNavalOptions, random: SeededGenerator) {
         self.options = options
@@ -173,8 +185,9 @@ public struct BatalhaNavalState: Codable, Equatable, Sendable {
 
     /// O que quem atira neste mar vê.
     public func marks(on side: Int) -> [SeaMark] {
-        var marks = Array(repeating: SeaMark.unknown, count: BatalhaNavalRules.size.count)
         let sea = seas[side]
+        if let veil = sea.veil { return veil.marks }
+        var marks = Array(repeating: SeaMark.unknown, count: BatalhaNavalRules.size.count)
         for shot in sea.shots {
             let ship = sea.ship(at: shot)
             marks[shot.row * BatalhaNavalRules.side + shot.column] =
@@ -185,13 +198,19 @@ public struct BatalhaNavalState: Codable, Equatable, Sendable {
 
     /// Tamanhos dos navios que quem atira neste mar ainda procura.
     public func knownAfloat(on side: Int) -> [Int] {
-        seas[side].ships.filter { !options.announcesSunk || !seas[side].isSunk($0) }.map(\.length)
+        if let veil = seas[side].veil { return veil.lengths }
+        return seas[side].ships.filter { !options.announcesSunk || !seas[side].isSunk($0) }.map(\.length)
     }
 
     /// Se o navio `index` da pessoa pode ficar neste lugar, com os outros onde estão.
     public func canPlace(_ index: Int, _ ship: Ship) -> Bool {
-        guard isPlacing, seas[0].ships.indices.contains(index), seas[0].ships[index].length == ship.length else { return false }
-        var ships = seas[0].ships
+        canPlace(index, ship, on: 0)
+    }
+
+    private func canPlace(_ index: Int, _ ship: Ship, on side: Int) -> Bool {
+        guard isPlacing, seas[side].ships.indices.contains(index), seas[side].ships[index].length == ship.length,
+              seas[side].veil == nil else { return false }
+        var ships = seas[side].ships
         ships[index] = ship
         return options.harbor.isValid(ships)
     }
@@ -207,6 +226,12 @@ public struct BatalhaNavalState: Codable, Equatable, Sendable {
         case .place(let index, let ship):
             guard canPlace(index, ship), seas[0].ships[index] != ship else { return nil }
             next.seas[0].ships[index] = ship
+        case .placeOther(let index, let ship):
+            guard canPlace(index, ship, on: 1), seas[1].ships[index] != ship else { return nil }
+            next.seas[1].ships[index] = ship
+        case .shuffleOther:
+            guard isPlacing, seas[1].veil == nil else { return nil }
+            next.seas[1].ships = options.harbor.randomFleet(options.fleet.lengths, &next.random)
         case .shuffle:
             guard isPlacing else { return nil }
             next.seas[0].ships = options.harbor.randomFleet(options.fleet.lengths, &next.random)

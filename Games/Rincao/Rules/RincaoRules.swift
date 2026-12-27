@@ -331,7 +331,7 @@ extension RincaoState {
             }
             // Quem não entregou nada mostrou que não tinha.
             if table.keepsNews {
-                for watcher in table.seats {
+                for watcher in table.seats where !estimates[watcher].isEmpty {
                     for other in table.seats where other != seat && other != watcher {
                         var guess = estimates[watcher][other]
                         guess[good.rawValue] = 0

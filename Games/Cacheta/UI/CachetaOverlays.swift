@@ -124,7 +124,7 @@ struct CachetaOverlays: View {
         .placed(in: layout.badges[seat], alignment: [.leading, .leading, .center, .trailing][side])
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.names.seat(seat)): \(isAlive ? points(state.lives[seat]) : "fora da partida"), "
-            + "\(state.hands[seat].count) cartas")
+            + "\(quantity(state.hands[seat].count, "carta", "cartas"))")
     }
 }
 

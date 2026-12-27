@@ -100,7 +100,7 @@ public struct FourState: Codable, Equatable, Sendable {
     public private(set) var position: FourPosition
     public let opponent: Opponent
     /// Cor da pessoa contra o computador, já sorteada. Entre duas pessoas é sempre a verde.
-    public let humanColor: FourColor
+    public internal(set) var humanColor: FourColor
     private(set) var previousKeys: [UInt64] = []
     public private(set) var lastMove: FourMove?
     public private(set) var ending: Ending?

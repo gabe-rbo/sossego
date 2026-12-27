@@ -1,7 +1,9 @@
 import BuracoRules
 import CardCore
+import SuiteUI
 
 /// Como chamar cada lugar e cada lado. O jogador humano é sempre o lugar 0.
+@MainActor
 struct BuracoNames {
     let table: BuracoOptions.Table
 
@@ -9,6 +11,7 @@ struct BuracoNames {
 
     func seat(_ seat: Int) -> String {
         if seat == 0 { return "Você" }
+        if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "Adversário" }
         return ["Você", "À esquerda", "Parceiro", "À direita"][seat]
     }
@@ -16,19 +19,20 @@ struct BuracoNames {
     /// "Vez do parceiro", para o título e o aviso de quem joga.
     func turn(of seat: Int) -> String {
         if seat == 0 { return "Sua vez" }
+        if let name = RoomNames.name(seat) { return "Vez de \(name)" }
         if table == .duel { return "Vez do adversário" }
         return ["Sua vez", "Vez de quem está à esquerda", "Vez do parceiro", "Vez de quem está à direita"][seat]
     }
 
-    static func cards(_ count: Int) -> String { count == 1 ? "1 carta" : "\(count) cartas" }
+    nonisolated static func cards(_ count: Int) -> String { count == 1 ? "1 carta" : "\(count) cartas" }
 
     func team(_ team: Int) -> String {
-        if table == .duel { return team == 0 ? "Você" : "Adversário" }
+        if table == .duel { return team == 0 ? "Você" : RoomNames.opponent ?? "Adversário" }
         return team == 0 ? "Nós" : "Eles"
     }
 
     func melds(of team: Int) -> String {
-        if table == .duel { return team == 0 ? "Seus jogos" : "Jogos do adversário" }
+        if table == .duel { return team == 0 ? "Seus jogos" : RoomNames.opponent.map { "Jogos de \($0)" } ?? "Jogos do adversário" }
         return team == 0 ? "Nossos jogos" : "Jogos deles"
     }
 }

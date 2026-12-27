@@ -131,28 +131,28 @@ public struct GamaoState: Codable, Equatable, Sendable {
 
     public let scoring: GamaoRules.Scoring
     public let opponent: Opponent
-    public private(set) var board = GamaoBoard.start
-    public private(set) var turn = GamaoPlayer.light
-    public private(set) var phase = Phase.moving
+    public internal(set) var board = GamaoBoard.start
+    public internal(set) var turn = GamaoPlayer.light
+    public internal(set) var phase = Phase.moving
     /// Os dois dados na mesa, na ordem em que caíram. Vazio antes de rolar.
-    public private(set) var dice: [Int] = []
+    public internal(set) var dice: [Int] = []
     /// Os que ainda não foram usados. Dados iguais valem quatro.
-    public private(set) var remaining: [Int] = []
+    public internal(set) var remaining: [Int] = []
     /// Passos desta vez ou, antes de rolar, da vez anterior.
-    public private(set) var trace: [Trace] = []
-    public private(set) var cube = 1
+    public internal(set) var trace: [Trace] = []
+    public internal(set) var cube = 1
     /// Quem pode dobrar, ou `nil` se os dois podem.
-    public private(set) var cubeOwner: GamaoPlayer?
+    public internal(set) var cubeOwner: GamaoPlayer?
     /// Pontos das claras e das escuras.
-    public private(set) var score = [0, 0]
+    public internal(set) var score = [0, 0]
     /// Este é o jogo sem dobrar da regra de Crawford, ou ela já passou.
-    public private(set) var isCrawford = false
+    public internal(set) var isCrawford = false
     private var hadCrawford = false
     /// Como acabou o último jogo.
-    public private(set) var lastEnd: GameEnd?
+    public internal(set) var lastEnd: GameEnd?
     /// O jogo acabou de começar e os dados decidiram quem sai.
-    public private(set) var isOpening = false
-    private var random: SeededGenerator
+    public internal(set) var isOpening = false
+    var random: SeededGenerator
 
     init(scoring: GamaoRules.Scoring, opponent: Opponent, random: SeededGenerator) {
         self.scoring = scoring

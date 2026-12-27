@@ -21,7 +21,7 @@ struct FourSidePanel: View {
 
     private func player(_ color: FourColor) -> some View {
         let isTurn = state.ending == nil && state.position.colorToMove == color
-        let role: String? = state.opponent.level.map { color == state.humanColor ? "Você" : $0.name }
+        let role: String? = state.opponent.level.map { color == state.humanColor ? "Você" : RoomNames.opponent ?? $0.name }
         return HStack(spacing: 10) {
             FourPieceView(color: color).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 1) {

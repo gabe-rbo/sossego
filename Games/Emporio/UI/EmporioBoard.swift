@@ -60,7 +60,7 @@ struct EmporioBoard: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            EmporioScene(table: table, played: state.lastPlayed, layout: layout, till: till).equatable()
+            EmporioScene(table: table, played: state.lastPlayed, layout: layout, till: till, names: emporioSeats).equatable()
             marks
             flashes
             accessibility
@@ -100,7 +100,7 @@ struct EmporioBoard: View {
         guard new.cursor == old.cursor + 1 else { return }
         let before = old.state.seen(by: 0), after = new.state.seen(by: 0), seat = before.turn
         if let last = new.state.lastPlayed[seat] {
-            AccessibilityNotification.Announcement("\(emporioSeats[seat]): \(emporioAction(last))").post()
+            AccessibilityNotification.Announcement("\(emporioSeats[seat]) \(emporioAction(last, startsSentence: false))").post()
         }
         guard !reduceMotion else { return }
         fresh = (0..<12).filter { after.market[$0] != nil && after.market[$0] != before.market[$0] }
@@ -432,7 +432,7 @@ struct EmporioBoard: View {
         let over = hover ?? opened ?? cursor
         if case .card(let id) = over { return table.quote(id) }
         if case .deck(let tier) = over {
-            return "Monte \(ofTier(tier)): \(table.deckCounts[tier]) produtos. Dá para encomendar sem ver."
+            return "Monte \(ofTier(tier)): \(quantity(table.deckCounts[tier], "produto", "produtos")). Dá para encomendar sem ver."
         }
         if !basket.isEmpty { return "" }
         if let guest = state.lastPlayed[0]?.guest {
@@ -441,7 +441,7 @@ struct EmporioBoard: View {
         }
         if canAct {
             if table.shops.count > 1, let last = state.lastPlayed[table.shops.count - 1] {
-                return "Sua vez. \(emporioSeats[last.seat]): \(emporioAction(last))"
+                return "Sua vez. \(emporioSeats[last.seat]) \(emporioAction(last, startsSentence: false))"
             }
             return "Sua vez: clique nas mercadorias ou num produto."
         }
@@ -546,9 +546,10 @@ struct EmporioBoard: View {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Image(systemName: "crown.fill").opacity(winners.contains(seat) ? 1 : 0)
                         .accessibilityLabel(winners.contains(seat) ? "venceu" : "")
-                    Text(emporioSeats[seat]).fontWeight(.bold).frame(width: 74, alignment: .leading)
+                    Text(emporioSeats[seat]).fontWeight(.bold).lineLimit(1)
+                        .frame(width: RoomCenter.shared.isActive ? 118 : 74, alignment: .leading)
                     Text("\(shop.fame) de fama").fontWeight(.bold).frame(width: 74, alignment: .leading)
-                    Text("\(shop.cards.count) produtos").frame(width: 70, alignment: .leading)
+                    Text(quantity(shop.cards.count, "produto", "produtos")).frame(width: 70, alignment: .leading)
                     Text(shop.guests.isEmpty ? "sem fregueses"
                          : shop.guests.map { EmporioGuest.all[$0].name }.joined(separator: ", "))
                         .lineLimit(2)
@@ -595,7 +596,7 @@ struct EmporioBoard: View {
         return "\(emporioSeats[seat]): \(shop.fame) de fama. Caixa: \(shop.goods.total == 0 ? "vazio" : EmporioArt.list(shop.goods)). "
             + "Prateleira rende: \(shop.yield.total == 0 ? "nada" : EmporioArt.list(shop.yield)). "
             + "Encomendas: \(orders.isEmpty ? "nenhuma" : orders.joined(separator: ", ")). "
-            + (state.lastPlayed[seat].map(emporioAction) ?? "")
+            + (state.lastPlayed[seat].map { emporioAction($0) } ?? "")
     }
 
     @ViewBuilder private var accessibility: some View {
@@ -619,7 +620,7 @@ struct EmporioBoard: View {
                     }
             }
             if case .deck(let tier) = spot {
-                element(layout.deck(tier), "Monte \(ofTier(tier)): \(table.deckCounts[tier]) produtos")
+                element(layout.deck(tier), "Monte \(ofTier(tier)): \(quantity(table.deckCounts[tier], "produto", "produtos"))")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction(named: "Encomendar sem ver") { order(spot) }
             }

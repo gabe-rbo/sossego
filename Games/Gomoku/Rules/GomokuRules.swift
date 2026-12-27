@@ -107,7 +107,7 @@ public struct GomokuState: Codable, Equatable, Sendable {
     public let exactlyFive: Bool
     public let opponent: Opponent
     /// Lugar da pessoa contra o computador, já sorteado. Entre duas pessoas é sempre o primeiro.
-    public let humanSeat: Seat
+    public internal(set) var humanSeat: Seat
     public private(set) var phase: Phase
     /// Quem joga com as pretas. Na abertura com troca só vale depois da escolha.
     public private(set) var blackSeat = Seat(0)

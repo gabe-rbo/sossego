@@ -29,7 +29,7 @@ struct GamaoSidePanel: View {
             GamaoChecker(player: player).frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.name).font(.headline).underline(isTurn)
-                Text(player == .dark ? state.opponent.level?.name ?? pips : pips)
+                Text(player == .dark ? RoomNames.opponent ?? state.opponent.level?.name ?? pips : pips)
                     .font(.callout).foregroundStyle(.secondary)
                 if player == .dark, state.opponent.level != nil {
                     Text(pips).font(.callout).foregroundStyle(.secondary)
@@ -98,7 +98,7 @@ struct GamaoScoreStrip: View {
         HStack(spacing: 6) {
             GamaoChecker(player: player).frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 0) {
-                Text("\(player.name): \(state.score[player.seat.index])").font(.callout.weight(.semibold).monospacedDigit())
+                Text("\(player == .dark ? RoomNames.opponent ?? player.name : player.name): \(state.score[player.seat.index])").font(.callout.weight(.semibold).monospacedDigit())
                 Text(GamaoText.pips(state.board.pips(player))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
         }

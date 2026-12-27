@@ -60,6 +60,8 @@ struct BatalhaNavalPlacement: View {
                     Button("Começar a batalha", systemImage: "flag.fill") { session.play(.start) }
                         .buttonStyle(.glassProminent)
                 }
+                // Em uma sala, quem já está pronto espera o outro.
+                .disabled(!session.acceptsInput)
                 .controlSize(.large)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -205,7 +207,7 @@ struct BatalhaNavalPlacement: View {
     // MARK: Navios
 
     private func grab(at point: GridPoint, isDrag: Bool) -> Held? {
-        guard let index = ships.firstIndex(where: { $0.points.contains(point) }) else { return nil }
+        guard session.acceptsInput, let index = ships.firstIndex(where: { $0.points.contains(point) }) else { return nil }
         let ship = ships[index]
         return Held(index: index, offset: ship.points.firstIndex(of: point)!, ship: ship, fits: true,
                     isDrag: isDrag, start: point)

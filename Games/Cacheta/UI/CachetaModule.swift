@@ -67,6 +67,10 @@ private struct CachetaScreen: View {
 
     private func result(_ state: CachetaRules.State, _: GameOutcome) -> GameResult {
         let rounds = state.handNumber == 1 ? "uma rodada" : "\(state.handNumber) rodadas"
+        let last = state.lives.indices.filter(state.isAlive)
+        if last.count == 1, last != [0], let name = RoomNames.name(last[0]) {
+            return GameResult("\(name) venceu", "Ficou com \(points(state.lives[last[0]])) depois de \(rounds).", symbol: "flag.fill")
+        }
         return state.isAlive(0)
             ? GameResult("Você venceu", "Sobrou só você depois de \(rounds), com \(points(state.lives[0])).", symbol: "crown.fill")
             : GameResult("Você saiu da partida", "Seus pontos acabaram depois de \(rounds).", symbol: "flag.fill")

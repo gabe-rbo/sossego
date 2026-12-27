@@ -64,7 +64,7 @@ private struct DamasScreen: View {
     private func caption(_ state: DamasState) -> String {
         if let ending = state.ending { return (ending.winner == nil ? "Empate · " : "") + explanation(ending, state) }
         let isHuman = state.position.sideToMove == state.humanColor
-        if state.computerSeat != nil, !isHuman { return "O computador está pensando" }
+        if state.computerSeat != nil, !isHuman { return RoomNames.opponentTurn }
         let turn = state.computerSeat == nil ? "Vez das \(state.position.sideToMove.name.lowercased())" : "Sua vez"
         let mustCapture = state.position.rules.mandatoryCapture && state.legalMoves.first?.isCapture == true
         return mustCapture ? "\(turn) · captura obrigatória" : turn

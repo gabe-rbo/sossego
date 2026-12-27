@@ -38,7 +38,8 @@ struct CanteiroFacts {
         guard state.options.opponent.level != nil else { return state.turn }
         let table = state.options.table
         let order = (0..<state.colorCount).map { (state.turn + $0) % state.colorCount }
-        return order.first { table.seat(of: $0) == 0 && !state.stuck.contains($0) } ?? 0
+        let mine = order.filter { table.seat(of: $0) == state.personSeat }
+        return mine.first { !state.stuck.contains($0) } ?? mine.min() ?? 0
     }
 
     private static func corners(of color: Int, in state: CanteiroState, cells: [Int?]) -> Set<GridPoint> {

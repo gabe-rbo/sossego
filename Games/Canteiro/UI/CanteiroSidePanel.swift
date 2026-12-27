@@ -3,6 +3,15 @@ import SuiteCore
 import SuiteUI
 import SwiftUI
 
+@MainActor
+extension CanteiroState {
+    /// Em uma sala, a pessoa deste lugar.
+    func roomName(ofSeat seat: Int) -> String? {
+        let count = options.table.seatCount
+        return RoomNames.name((seat - personSeat + count) % count)
+    }
+}
+
 /// Os jardineiros, um aviso curto e os botões de girar e virar.
 struct CanteiroSidePanel: View {
     let facts: CanteiroFacts
@@ -52,15 +61,16 @@ struct CanteiroSidePanel: View {
             return table == .pairs ? "Dupla \(table.team(of: seat) + 1)"
                 : table == .twoColors ? "Pessoa \(seat + 1)" : "Pessoa"
         }
-        if seat == 0 { return "Você" }
-        return level.name
+        if seat == state.personSeat { return "Você" }
+        return state.roomName(ofSeat: seat) ?? level.name
     }
 
     /// O que vai ao lado do nome: quem parou e, nas duplas, quem joga com você.
     private func tag(_ color: Int) -> String? {
         if !state.isOver, state.stuck.contains(color), !state.hand(of: color).isEmpty { return "parou" }
         let table = state.options.table, seat = table.seat(of: color)
-        let isPartner = state.options.opponent.level != nil && table == .pairs && seat != 0 && table.team(of: seat) == 0
+        let isPartner = state.options.opponent.level != nil && table == .pairs && seat != state.personSeat
+            && table.team(of: seat) == table.team(of: state.personSeat)
         return isPartner ? "parceiro" : nil
     }
 
@@ -68,7 +78,7 @@ struct CanteiroSidePanel: View {
         let hand = state.hand(of: color)
         if state.isOver {
             let score = state.score(ofColor: color)
-            return score > 0 ? "+\(score) pontos" : score == 0 ? "0 pontos" : "−\(-score) pontos"
+            return (score > 0 ? "+" : score < 0 ? "−" : "") + quantity(abs(score), "ponto", "pontos")
         }
         if hand.isEmpty { return "plantou tudo" }
         return "faltam \(hand.reduce(0) { $0 + $1.size })"
@@ -85,7 +95,10 @@ struct CanteiroSidePanel: View {
                     if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 8)) }
                     if let tag = tag(color) { Text(tag).font(.caption).foregroundStyle(.secondary) }
                 }
-                Text("\(owner(color)) · \(status(color))")
+                HStack(spacing: 0) {
+                    Text(owner(color))
+                    Text(" · \(status(color))").layoutPriority(1)
+                }
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

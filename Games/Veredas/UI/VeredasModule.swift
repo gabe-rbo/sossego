@@ -53,7 +53,7 @@ private struct VeredasScreen: View {
             board: { state in
                 VeredasTableView(
                     state: state,
-                    canPlay: session.acceptsInput && VeredasNames(options: state.options).isHuman(state.turn),
+                    canPlay: session.acceptsInput && VeredasNames(state).isHuman(state.turn),
                     play: { session.play($0) })
                     .id(session.match?.seed)
             },
@@ -62,20 +62,20 @@ private struct VeredasScreen: View {
 
     private func caption(_ state: VeredasRules.State) -> String {
         guard state.current != nil else { return "Fim da partida" }
-        let names = VeredasNames(options: state.options)
+        let names = VeredasNames(state)
         let turn = names.isHuman(state.turn) && state.options.opponent.level != nil ? "Sua vez" : "Vez de \(names.name(state.turn))"
-        return "\(turn) · " + (state.remaining == 0 ? "última peça" : "faltam \(state.remaining) peças")
+        return "\(turn) · " + (state.remaining == 0 ? "última peça" : state.remaining == 1 ? "falta 1 peça" : "faltam \(state.remaining) peças")
     }
 
     private func result(_ state: VeredasRules.State, _: GameOutcome) -> GameResult {
-        let names = VeredasNames(options: state.options), winners = state.winners
+        let names = VeredasNames(state), winners = state.winners
         let ranking = state.table.scores.indices.sorted { state.table.scores[$0] > state.table.scores[$1] }
             .map { "\(names.name($0)) \(state.table.scores[$0])" }.joined(separator: ", ")
         if winners.count > 1 { return GameResult("Empate", "\(ranking).", symbol: "equal.circle.fill") }
         guard state.options.opponent.level != nil else {
             return GameResult("\(names.name(winners[0])) venceu", "\(ranking).", symbol: "crown.fill")
         }
-        return winners[0] == 0
+        return winners[0] == state.personSeat
             ? GameResult("Você venceu", "\(ranking).", symbol: "crown.fill")
             : GameResult("\(names.name(winners[0])) venceu", "\(ranking).", symbol: "flag.fill")
     }

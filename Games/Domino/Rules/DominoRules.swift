@@ -115,20 +115,20 @@ public struct DominoState: Codable, Equatable, Sendable {
     public let options: DominoOptions
     public internal(set) var hands: [[DominoTile]] = []
     /// A próxima peça a comprar é a última.
-    private(set) var stock: [DominoTile] = []
-    public private(set) var line = DominoLine()
-    public private(set) var turn = 0
-    public private(set) var phase = Phase.play
-    public private(set) var events: [DominoEvent] = []
-    public private(set) var roundNumber = 0
+    var stock: [DominoTile] = []
+    public internal(set) var line = DominoLine()
+    public internal(set) var turn = 0
+    public internal(set) var phase = Phase.play
+    public internal(set) var events: [DominoEvent] = []
+    public internal(set) var roundNumber = 0
     /// A peça que abre a rodada, quando não é escolha de quem sai.
-    public private(set) var openingTile: DominoTile?
+    public internal(set) var openingTile: DominoTile?
     /// A abertura foi obrigada pela maior carroça, o que diz algo sobre as mãos.
-    public private(set) var openedByRule = false
+    public internal(set) var openedByRule = false
     /// Pontos dos lugares pares e dos ímpares.
-    public private(set) var scores = [0, 0]
-    public private(set) var result: DominoResult?
-    private var random: SeededGenerator
+    public internal(set) var scores = [0, 0]
+    public internal(set) var result: DominoResult?
+    var random: SeededGenerator
 
     init(options: DominoOptions, random: SeededGenerator) {
         self.options = options

@@ -103,7 +103,7 @@ public struct RincaoTable: Codable, Equatable, Sendable {
     /// Por quantos de cada bem o armazém dá um.
     var rates: [SIMD8<Float>]
 
-    public let first: Int
+    public internal(set) var first: Int
     public internal(set) var turn: Int
     public internal(set) var phase = Phase.foundRanch
     public internal(set) var hasRolled = false

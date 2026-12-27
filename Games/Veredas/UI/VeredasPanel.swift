@@ -14,7 +14,7 @@ struct VeredasPanel: View {
 
     @State private var showsRemaining = false
 
-    private var names: VeredasNames { VeredasNames(options: state.options) }
+    private var names: VeredasNames { VeredasNames(state) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -68,7 +68,7 @@ struct VeredasPanel: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(names.name(player)): \(points(state.table.scores[player])), "
-                    + "\(state.table.flags[player]) bandeirinhas na mão" + (isTurn ? ", na vez" : ""))
+                    + "\(quantity(state.table.flags[player], "bandeirinha", "bandeirinhas")) na mão" + (isTurn ? ", na vez" : ""))
             }
         }
     }

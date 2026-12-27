@@ -94,6 +94,7 @@ private struct GoScreen: View {
 }
 
 /// Frases e números usados em mais de um lugar.
+@MainActor
 enum GoText {
     /// Meios pontos escritos como "7,5".
     static func number(_ half: Int) -> String { half % 2 == 0 ? "\(half / 2)" : "\(half / 2),5" }
@@ -101,7 +102,7 @@ enum GoText {
 
     static func turn(_ state: GoState) -> String {
         guard state.computerSeat != nil else { return "Vez das \(state.turn.name.lowercased())" }
-        return state.turn == state.humanColor ? "Sua vez" : "Pensando…"
+        return state.turn == state.humanColor ? "Sua vez" : RoomNames.opponent.map { "Vez de \($0)" } ?? "Pensando…"
     }
 
     static func passed(_ color: GoColor) -> String { "As \(color.name.lowercased()) passaram" }

@@ -28,8 +28,8 @@ public enum FuxicoModule: GameModule {
     public static func makeArtwork() -> some View { FuxicoArtwork() }
 }
 
-/// Os lugares 1 a 3 são do computador.
-let fuxicoNames = ["Você", "Nair", "Bené", "Zefa"]
+/// Os lugares 1 a 3 são do computador ou, em uma sala, de quem entrou.
+@MainActor var fuxicoNames: [String] { RoomNames.atTable(["Você", "Nair", "Bené", "Zefa"]) }
 
 private struct FuxicoScreen: View {
     @State private var session: GameSession<FuxicoRules>
@@ -59,11 +59,16 @@ private struct FuxicoScreen: View {
             optionsForm: { FuxicoOptionsForm(options: $0) })
     }
 
+    /// O nível só interessa quando a vez é do computador.
+    private func level(_ state: FuxicoState) -> String {
+        RoomNames.name(state.table.turn) == nil ? " · \(state.options.level.name)" : ""
+    }
+
     private func caption(_ state: FuxicoState) -> String {
         if state.table.isOver { return "Fim de jogo" }
         let round = "Rodada \(state.table.round)"
         return state.table.turn == 0 ? "Sua vez · \(round)"
-            : "Vez de \(fuxicoNames[state.table.turn]) · \(round) · \(state.options.level.name)"
+            : "Vez de \(fuxicoNames[state.table.turn]) · \(round)" + level(state)
     }
 
     private func result(_ state: FuxicoState, _: GameOutcome) -> GameResult {

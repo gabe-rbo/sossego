@@ -1,11 +1,14 @@
 import ConchavoRules
 import SuiteCore
+import SuiteUI
 import SwiftUI
 
-let conchavoNames = ["Você", "Caju", "Umbu", "Pequi", "Jatobá", "Seriguela"]
+@MainActor var conchavoNames: [String] {
+    RoomNames.atTable(["Você", "Caju", "Umbu", "Pequi", "Jatobá", "Seriguela"])
+}
 
-func name(_ seat: Int) -> String { conchavoNames[seat] }
-func of(_ seat: Int) -> String { seat == 0 ? "de você" : "de \(name(seat))" }
+@MainActor func name(_ seat: Int) -> String { conchavoNames[seat] }
+@MainActor func of(_ seat: Int) -> String { seat == 0 ? "de você" : "de \(name(seat))" }
 func coins(_ count: Int) -> String { count == 1 ? "1 moeda" : "\(count) moedas" }
 
 extension Role {
@@ -69,6 +72,7 @@ extension Action {
     }
 }
 
+@MainActor
 extension ConchavoEvent {
     var text: String {
         switch self {
@@ -114,4 +118,4 @@ extension ConchavoEvent {
     }
 }
 
-private func whom(_ seat: Int) -> String { seat == 0 ? "você" : ConchavoUI.name(seat) }
+@MainActor private func whom(_ seat: Int) -> String { seat == 0 ? "você" : ConchavoUI.name(seat) }

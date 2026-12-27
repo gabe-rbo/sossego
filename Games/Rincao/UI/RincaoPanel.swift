@@ -137,8 +137,8 @@ private struct PlayerRow: View {
     }
 
     private var description: String {
-        var text = "\(RincaoText.name(seat)), \(RincaoText.points(points)), \(table.handSizes[seat]) bens, \(table.cardCounts[seat]) cartas, "
-            + "\(table.sieves[seat]) peneiras, estrada de \(table.roadLengths[seat])"
+        var text = "\(RincaoText.name(seat)), \(RincaoText.points(points)), \(quantity(table.handSizes[seat], "bem", "bens")), \(quantity(table.cardCounts[seat], "carta", "cartas")), "
+            + "\(quantity(table.sieves[seat], "peneira", "peneiras")), estrada de \(table.roadLengths[seat])"
         if table.longRoadHolder == seat { text += ", maior estrada" }
         if table.sieveHolder == seat { text += ", mais peneiras" }
         if countsGoods, table.handSizes[seat] > 0 { text += ". Deve ter \(RincaoText.list(view.expected(of: seat)))" }

@@ -4,7 +4,7 @@ import SuiteCore
 import SuiteTestSupport
 import Testing
 
-private func moves(_ state: FuxicoState) -> [FuxicoRules.Move] {
+func moves(_ state: FuxicoState) -> [FuxicoRules.Move] {
     var all: [FuxicoRules.Move] = []
     FuxicoPosition(table: state.table, taste: .init(), roundsAhead: 0).forEachMove { move, _ in all.append(move) }
     return all

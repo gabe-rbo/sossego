@@ -60,7 +60,8 @@ private struct ConchavoScreen: View {
             game: ConchavoModule.info.id, store: store,
             computer: .players(pause: .milliseconds(220)) { state, options in
                 // Fora da partida, a pessoa decide se quer ver o resto.
-                guard state.isAlive(0) else { return [:] }
+                // Em uma sala, a mesa não espera por quem saiu.
+                guard state.isAlive(0) || RoomCenter.shared.isActive else { return [:] }
                 let player = PacedComputer(player: ConchavoComputer(level: options.level))
                 return Dictionary(uniqueKeysWithValues: (1..<options.players).map {
                     (Seat($0), player as any ComputerPlayer<ConchavoRules>)

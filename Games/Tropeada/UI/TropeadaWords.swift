@@ -1,8 +1,10 @@
+import SuiteUI
 import TropeadaRules
 
-/// Os lugares 1 a 3 são do computador.
-let tropeadaSeats = ["Você", "Bento", "Rita", "Tião"]
+/// Os lugares 1 a 3 são do computador ou, em uma sala, de quem entrou.
+@MainActor var tropeadaSeats: [String] { RoomNames.atTable(["Você", "Bento", "Rita", "Tião"]) }
 
+@MainActor
 enum TropeadaWords {
     static func towns(_ from: Int, _ to: Int) -> String {
         "\(TropeadaMap.towns[from].name) – \(TropeadaMap.towns[to].name)"

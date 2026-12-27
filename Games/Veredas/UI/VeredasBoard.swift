@@ -44,7 +44,7 @@ struct VeredasBoard: View {
         }
         .clipShape(.rect(cornerRadius: 12))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Paisagem com \(state.land.tiles.count) peças")
+        .accessibilityLabel("Paisagem com \(quantity(state.land.tiles.count, "peça", "peças"))")
         .accessibilityValue(draft.map { "Peça na linha \($0.point.row), coluna \($0.point.column)" } ?? "")
     }
 

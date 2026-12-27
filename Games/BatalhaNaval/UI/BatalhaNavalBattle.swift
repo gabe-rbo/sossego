@@ -4,7 +4,7 @@ import SuiteUI
 import SwiftUI
 
 extension BatalhaNavalState {
-    /// O único caminho da tela até os navios do computador: antes do fim, só os que já foram avisados como afundados.
+    /// O único caminho da tela até os navios do adversário: antes do fim, só os que já foram avisados como afundados.
     var visibleEnemyShips: [Ship] {
         if winner != nil { return seas[1].ships }
         return options.announcesSunk ? seas[1].ships.filter(seas[1].isSunk) : []
@@ -31,7 +31,7 @@ struct BatalhaNavalBattle: View {
             let marks = state.marks(on: 1)
             HStack(alignment: .top, spacing: gap) {
                 VStack(spacing: 6) {
-                    header("Mar do adversário", detail: shotsDetail)
+                    header(RoomNames.opponent.map { "Mar de \($0)" } ?? "Mar do adversário", detail: shotsDetail)
                     BatalhaNavalSeaFrame(cell: big) { enemySea(marks, cell: big) }
                     report(side: 1)
                 }
@@ -44,10 +44,10 @@ struct BatalhaNavalBattle: View {
                         BatalhaNavalFleetList(title: "Sua frota", lengths: state.options.fleet.lengths,
                                               afloat: state.seas[0].ships.filter { !state.seas[0].isSunk($0) }.map(\.length))
                         if state.options.announcesSunk {
-                            BatalhaNavalFleetList(title: "Frota dele", lengths: state.options.fleet.lengths,
+                            BatalhaNavalFleetList(title: RoomNames.opponent.map { "Frota de \($0)" } ?? "Frota dele", lengths: state.options.fleet.lengths,
                                                   afloat: state.knownAfloat(on: 1))
                         } else {
-                            Text("Os afundados dele não são avisados.")
+                            Text("Os afundados não são avisados.")
                                 .font(.caption).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -82,11 +82,11 @@ struct BatalhaNavalBattle: View {
     /// O que o último tiro neste mar deu.
     private func report(side: Int) -> some View {
         let shot = state.seas[side].shots.last
-        var word = side == 1 ? "Atire em uma casa" : "Ele ainda não atirou"
+        var word = side == 1 ? "Atire em uma casa" : "\(RoomNames.opponent ?? "Ele") ainda não atirou"
         var detail = " "
         var isHit = false
         if let shot {
-            detail = (side == 1 ? "Seu tiro em " : "Computador em ") + BatalhaNavalStyle.name(shot)
+            detail = (side == 1 ? "Seu tiro em " : "\(RoomNames.opponent ?? "Computador") em ") + BatalhaNavalStyle.name(shot)
             let ships = side == 1 ? state.visibleEnemyShips : state.seas[0].ships
             isHit = state.marks(on: side)[BatalhaNavalRules.size.index(shot)] != .miss
             if let ship = ships.first(where: { $0.points.contains(shot) && state.seas[side].isSunk($0) }) {

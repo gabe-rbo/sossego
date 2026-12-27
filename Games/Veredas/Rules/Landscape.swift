@@ -236,6 +236,8 @@ public struct Landscape: Equatable, Sendable {
         regions[a].ipes += regions[b].ipes
         regions[a].tiles |= regions[b].tiles
         regions[a].flags += regions[b].flags
+        // Só a raiz conta. Zerado, o que sobra é igual ao de uma paisagem refeita a partir do arquivo.
+        regions[b].flags = 0
         return a
     }
 

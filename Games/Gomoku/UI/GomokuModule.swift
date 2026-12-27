@@ -56,7 +56,7 @@ private struct GomokuScreen: View {
         if let opening = GomokuText.opening(state) { return opening }
         let color = state.colorToMove.name.lowercased()
         if state.computerSeat == nil { return "Vez das \(color)" }
-        return seat == state.humanSeat ? "Sua vez, com as \(color)" : "O computador está pensando"
+        return seat == state.humanSeat ? "Sua vez, com as \(color)" : RoomNames.opponentTurn
     }
 
     private func result(_ state: GomokuState, _: GameOutcome) -> GameResult {
@@ -70,7 +70,7 @@ private struct GomokuScreen: View {
         }
         return winner == state.humanSeat
             ? GameResult("Você venceu", "Você alinhou cinco pedras.", symbol: "crown.fill")
-            : GameResult("Você perdeu", "O computador alinhou cinco pedras.", symbol: "flag.fill")
+            : GameResult("Você perdeu", "\(RoomNames.opponent ?? "O computador") alinhou cinco pedras.", symbol: "flag.fill")
     }
 }
 
@@ -85,7 +85,9 @@ struct GomokuOptionsForm: View {
         OpponentPicker($options.opponent)
         if options.opponent.level != nil {
             Picker("Quem começa", selection: $options.starter) {
-                ForEach(GomokuRules.Starter.allCases, id: \.self) { Text($0.name).tag($0) }
+                ForEach(GomokuRules.Starter.allCases, id: \.self) {
+                    Text($0 == .computer && RoomCenter.shared.isActive ? "Quem entrar" : $0.name).tag($0)
+                }
             }
         }
     }

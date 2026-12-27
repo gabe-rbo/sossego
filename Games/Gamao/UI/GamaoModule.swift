@@ -73,7 +73,7 @@ private struct GamaoScreen: View {
 
     private func caption(_ state: GamaoState) -> String {
         var parts = [GamaoText.match(state)]
-        if let level = state.opponent.level { parts.append(level.name) }
+        if let name = RoomNames.opponent { parts.append("contra \(name)") } else if let level = state.opponent.level { parts.append(level.name) }
         return parts.joined(separator: " · ")
     }
 

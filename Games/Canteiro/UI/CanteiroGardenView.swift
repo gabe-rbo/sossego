@@ -55,7 +55,7 @@ struct CanteiroGardenView: View, Equatable {
 
         // O último canteiro de cada adversário, com um pesponto por dentro.
         let table = state.options.table
-        let mine = state.options.opponent.level == nil ? table.seat(of: facts.color) : 0
+        let mine = state.options.opponent.level == nil ? table.seat(of: facts.color) : state.personSeat
         for color in 0..<state.colorCount where table.seat(of: color) != mine {
             guard let last = state.planted.last(where: { $0.color == color }) else { continue }
             context.stroke(CanteiroStyle.outline(last.move.cells, cell: cell, inset: max(2, cell * 0.17)),

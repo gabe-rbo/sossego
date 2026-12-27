@@ -64,12 +64,13 @@ private struct TropeadaScreen: View {
         if state.isOver { return "Fim de jogo" }
         let table = state.seen(by: 0)
         let who = table.turn == 0 ? "Sua vez" : "Vez de \(tropeadaSeats[table.turn])"
-        return "\(table.turnsLeft == nil ? "" : "Última volta · ")\(who) · \(state.options.level.name)"
+        return "\(table.turnsLeft == nil ? "" : "Última volta · ")\(who)"
+            + (RoomCenter.shared.isActive ? "" : " · \(state.options.level.name)")
     }
 
     private func result(_ state: TropeadaState, _: GameOutcome) -> GameResult {
         let winners = state.winners ?? [], scores = state.scores ?? []
-        let mine = "Você fez \(scores.first?.total ?? 0) pontos"
+        let mine = "Você fez \(quantity(scores.first?.total ?? 0, "ponto", "pontos"))"
         if winners == [0] { return GameResult("Você venceu", mine, symbol: "crown.fill") }
         if winners.count > 1 {
             return GameResult(winners.contains(0) ? "Vitória dividida" : "Dividiram", mine, symbol: "equal.circle.fill")

@@ -52,6 +52,8 @@ public enum CopasRules: MultiplayerRules {
         public internal(set) var scores = [0, 0, 0, 0]
         public internal(set) var handNumber = 1
         public internal(set) var results: [HandResult] = []
+        /// Em uma sala, quem escolhe primeiro o que passar, contado a partir de quem olha. `nil` é o lugar 0.
+        var firstToPass: Int?
 
         init(options: CopasOptions, random: SeededGenerator) {
             self.options = options
@@ -150,7 +152,7 @@ public enum CopasRules: MultiplayerRules {
     public static func seatToMove(in state: State) -> Seat? {
         if state.isMatchOver { return nil }
         return switch state.phase {
-        case .pass: Seat(state.passed.firstIndex { $0 == nil }!)
+        case .pass: Seat((0..<4).map { ((state.firstToPass ?? 0) + $0) % 4 }.first { state.passed[$0] == nil }!)
         case .play: Seat(state.turn)
         // Entre uma rodada e outra, quem manda seguir é o jogador.
         case .over: Seat(0)

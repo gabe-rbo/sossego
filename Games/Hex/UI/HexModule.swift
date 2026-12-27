@@ -54,14 +54,14 @@ private struct HexScreen: View {
     private func caption(_ state: HexState) -> String {
         if let winner = state.winner {
             guard state.computerSeat != nil else { return "Vitória do \(winner.name)" }
-            return winner == state.humanColor ? "Você venceu" : "O computador venceu"
+            return winner == state.humanColor ? "Você venceu" : "\(RoomNames.opponent ?? "O computador") venceu"
         }
         guard state.computerSeat != nil else {
             return "Vez do \(state.colorToMove.name)" + (state.canSwap ? " · pode trocar a pedra" : "")
         }
-        guard state.colorToMove == state.humanColor else { return "O computador está pensando" }
+        guard state.colorToMove == state.humanColor else { return RoomNames.opponentTurn }
         // Depois de uma troca na vez da pessoa, quem trocou foi o computador.
-        if state.hasSwapped, state.moveCount == 2 { return "O computador trocou: ficou com a sua pedra" }
+        if state.hasSwapped, state.moveCount == 2 { return "\(RoomNames.opponent ?? "O computador") trocou: ficou com a sua pedra" }
         if state.canSwap { return "Sua vez (\(state.humanColor.name)) · você pode trocar a pedra" }
         return "Sua vez · " + (state.humanColor == .red ? "Vermelho, cima e baixo" : "Azul, esquerda e direita")
     }
@@ -74,7 +74,7 @@ private struct HexScreen: View {
         }
         return winner == state.humanColor
             ? GameResult("Você venceu", "Você ligou \(edges).", symbol: "crown.fill")
-            : GameResult("Você perdeu", "O computador ligou \(edges).", symbol: "flag.fill")
+            : GameResult("Você perdeu", "\(RoomNames.opponent ?? "O computador") ligou \(edges).", symbol: "flag.fill")
     }
 
     @ViewBuilder private func optionsForm(_ options: Binding<HexRules.Options>) -> some View {
@@ -85,7 +85,9 @@ private struct HexScreen: View {
         OpponentPicker(options.opponent)
         if options.wrappedValue.opponent.level != nil {
             Picker("Quem começa", selection: options.starter) {
-                ForEach(HexRules.Starter.allCases, id: \.self) { Text($0.name).tag($0) }
+                ForEach(HexRules.Starter.allCases, id: \.self) {
+                    Text($0 == .computer && RoomCenter.shared.isActive ? "Quem entrar" : $0.name).tag($0)
+                }
             }
         }
     }

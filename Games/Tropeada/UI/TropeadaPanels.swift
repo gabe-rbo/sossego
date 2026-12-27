@@ -67,8 +67,8 @@ struct TropeadaPlayers: View {
 
     private func spoken(_ seat: Int) -> String {
         let player = table.players[seat]
-        var text = "\(tropeadaSeats[seat]), \(TropeadaArt.signNames[seat]): \(totals.map { "\($0[seat]) pontos no total" } ?? "\(player.points) pontos de trilhas"), "
-            + "\(player.mules) mulas, \(player.handCount) cartas, \(player.orderCount) encomendas."
+        var text = "\(tropeadaSeats[seat]), \(TropeadaArt.signNames[seat]): \(totals.map { "\(quantity($0[seat], "ponto", "pontos")) no total" } ?? "\(quantity(player.points, "ponto", "pontos")) de trilhas"), "
+            + "\(quantity(player.mules, "mula", "mulas")), \(quantity(player.handCount, "carta", "cartas")), \(quantity(player.orderCount, "encomenda", "encomendas"))."
         if !table.isOver, table.turn == seat { text += " É a vez." }
         if let action = action(seat) { text += " Por último, \(action)." }
         return text
@@ -134,7 +134,7 @@ struct TropeadaMarket: View {
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { hover($0 ? 5 : nil) }
-        .accessibilityLabel("Monte de cargas: \(table.deckCount) cartas")
+        .accessibilityLabel("Monte de cargas: \(quantity(table.deckCount, "carta", "cartas"))")
     }
 
     private func ring(_ slot: Int) -> some View {

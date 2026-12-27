@@ -121,7 +121,7 @@ struct ConchavoTableView: View {
     @ViewBuilder private func choices(_ fit: TableFit) -> some View {
         // Sem espaço, as teclas ficam só na ajuda.
         let showsKeys = fit != .narrow
-        if isOut, !isFinishing {
+        if isOut, !isFinishing, !RoomCenter.shared.isActive {
             Button("Ver o resto") { end(slowly: true) }.buttonStyle(.glass)
             Button("Pular para o fim") { end(slowly: false) }.buttonStyle(.glassProminent)
         } else if canPlay {
@@ -295,7 +295,7 @@ struct ConchavoTableView: View {
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-        if isOut, !isFinishing, press.key == .return || press.key == .space {
+        if isOut, !isFinishing, !RoomCenter.shared.isActive, press.key == .return || press.key == .space {
             end(slowly: false)
             return .handled
         }

@@ -54,7 +54,7 @@ private struct QuatroEmLinhaScreen: View {
         if state.ending != nil { return "Fim de jogo" }
         let color = state.position.colorToMove
         if state.computerSeat == nil { return "Vez das \(color.name.lowercased())" }
-        return color == state.humanColor ? "Sua vez, com as \(color.name.lowercased())" : "O computador está pensando"
+        return color == state.humanColor ? "Sua vez, com as \(color.name.lowercased())" : RoomNames.opponentTurn
     }
 
     private func result(_ state: FourState, _: GameOutcome) -> GameResult {
@@ -73,7 +73,7 @@ private struct QuatroEmLinhaScreen: View {
             message = "As \(maker.name.lowercased()) fecharam uma \(line)" + (isInverted ? " e, nesta regra, perdem." : ".")
             return GameResult("Vitória das \(winner.name.lowercased())", message, symbol: "crown.fill")
         }
-        message = (maker == state.humanColor ? "Você fechou uma \(line)" : "O computador fechou uma \(line)")
+        message = (maker == state.humanColor ? "Você fechou uma \(line)" : "\(RoomNames.opponent ?? "O computador") fechou uma \(line)")
             + (isInverted ? ", e nesta regra isso perde." : ".")
         return winner == state.humanColor
             ? GameResult("Você venceu", message, symbol: "crown.fill")

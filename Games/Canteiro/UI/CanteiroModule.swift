@@ -66,6 +66,8 @@ private struct CanteiroScreen: View {
         if state.isOver { return "Fim de jogo" }
         let name = CanteiroFlower.all[state.turn].name
         guard let level = state.options.opponent.level else { return "Vez de \(name)" }
+        let seat = state.options.table.seat(of: state.turn)
+        if seat != state.personSeat, let person = state.roomName(ofSeat: seat) { return "Vez de \(person) · \(name)" }
         return state.computerSeats.contains(state.options.table.seat(of: state.turn))
             ? "\(name) está plantando · \(level.name)" : "Sua vez · \(name)"
     }
@@ -73,15 +75,18 @@ private struct CanteiroScreen: View {
     private func result(_ state: CanteiroState, _: GameOutcome) -> GameResult {
         let table = state.options.table
         let isPersons = state.options.opponent.level == nil
+        let mySide = table.team(of: state.personSeat)
         // Em duplas e com duas cores, o placar é por lado.
         let sides = table == .four ? 4 : 2
         func colors(of side: Int) -> String {
             (0..<state.colorCount).filter { table.team(of: table.seat(of: $0)) == side }
                 .map { CanteiroFlower.all[$0].name }.joined(separator: " e ")
         }
+        /// O nome da pessoa, na sala, ou as flores.
+        func rival(_ side: Int) -> String { (table == .pairs ? nil : state.roomName(ofSeat: side)) ?? colors(of: side) }
         func signed(_ value: Int) -> String { value < 0 ? "−\(-value)" : "\(value)" }
         let scores = (0..<sides).map { side in
-            let name = !isPersons && side == 0 ? (table == .pairs ? "Sua dupla" : "Você") : colors(of: side)
+            let name = !isPersons && side == mySide ? (table == .pairs ? "Sua dupla" : "Você") : rival(side)
             return "\(name) \(signed(state.score(ofSeat: side)))"
         }
         // Linhas curtas, para os botões do aviso caberem na janela pequena.
@@ -90,16 +95,16 @@ private struct CanteiroScreen: View {
             : scores.joined(separator: "\n")
         let winners = Set((state.winners ?? []).map(table.team(of:))).sorted()
         if winners.count == sides { return GameResult("Empate", message, symbol: "equal.circle.fill") }
-        let names = winners.map(colors(of:)).joined(separator: ", ")
+        let names = winners.map(isPersons ? colors(of:) : rival).joined(separator: ", ")
         if isPersons {
             return winners.count == 1
                 ? GameResult("Vitória de \(names)", message, symbol: "crown.fill")
                 : GameResult("Empate na frente", message, symbol: "equal.circle.fill")
         }
-        if winners == [0] {
+        if winners == [mySide] {
             return GameResult(table == .pairs ? "Sua dupla venceu" : "Você venceu", message, symbol: "crown.fill")
         }
-        if winners.contains(0) { return GameResult("Empate na frente", message, symbol: "equal.circle.fill") }
+        if winners.contains(mySide) { return GameResult("Empate na frente", message, symbol: "equal.circle.fill") }
         let title = winners.count > 1 || table == .twoColors ? "Você perdeu"
             : table == .pairs ? "Sua dupla perdeu" : "\(names) venceu"
         return GameResult(title, message, symbol: "flag.fill")

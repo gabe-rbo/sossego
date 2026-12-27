@@ -77,6 +77,8 @@ extension TrucoRules {
         /// O "mão": quem abre a primeira vaza.
         public internal(set) var starter: Int
         public internal(set) var result: HandResult?
+        /// Em uma sala, os lugares de pessoas, em ordem. `nil` quando só o lugar 0 é de alguém.
+        var people: [Int]?
 
         init(options: TrucoOptions, random: SeededGenerator, starter: Int) {
             self.options = options
@@ -105,8 +107,14 @@ extension TrucoRules {
         /// Quanto ela passa a valer se o aumento pedido for aceito.
         public var pendingStake: Int? { phase == .answer ? options.ladder.values[step + 1] : nil }
 
-        /// Quem fala pelo lado. No lado 0 é sempre o jogador humano; no outro, o próximo a jogar.
+        /// Quem fala pelo lado. No lado 0 é sempre o jogador humano; no outro, o próximo a jogar. Em uma sala vale o
+        /// mesmo para os dois lados: a próxima pessoa da dupla ou, se não há nenhuma, o próximo a jogar.
         func speaker(for team: Int, after seat: Int) -> Int {
+            if let people {
+                let mates = (1...options.seatCount).map { (seat + $0) % options.seatCount }
+                    .filter { options.team(of: $0) == team }
+                return mates.first(where: people.contains) ?? mates[0]
+            }
             if team == 0 { return 0 }
             let next = (seat + 1) % options.seatCount
             return options.team(of: next) == team ? next : (next + 1) % options.seatCount

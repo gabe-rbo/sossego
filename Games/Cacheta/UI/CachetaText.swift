@@ -1,12 +1,14 @@
 import CardCore
 import CachetaRules
+import SuiteUI
 
 /// Como chamar cada lugar. A mesa gira no sentido do relógio; contra um só, ele fica em frente.
+@MainActor
 struct CachetaNames {
     let players: Int
 
     /// 1 à esquerda, 2 em frente e 3 à direita.
-    static func side(_ seat: Int, players: Int) -> Int {
+    nonisolated static func side(_ seat: Int, players: Int) -> Int {
         switch (players, seat) {
         case (2, 1): 2
         case (3, 2): 3
@@ -16,13 +18,18 @@ struct CachetaNames {
 
     private func pick(_ seat: Int, _ names: [String]) -> String { names[Self.side(seat, players: players)] }
 
-    func seat(_ seat: Int) -> String { players == 2 && seat == 1 ? "Adversário" : pick(seat, ["Você", "À esquerda", "Em frente", "À direita"]) }
+    func seat(_ seat: Int) -> String {
+        if seat != 0, let name = RoomNames.name(seat) { return name }
+        return players == 2 && seat == 1 ? "Adversário" : pick(seat, ["Você", "À esquerda", "Em frente", "À direita"])
+    }
     func subject(_ seat: Int) -> String {
-        players == 2 && seat == 1 ? "O adversário"
+        if seat != 0, let name = RoomNames.name(seat) { return name }
+        return players == 2 && seat == 1 ? "O adversário"
             : pick(seat, ["Você", "Quem está à esquerda", "Quem está em frente", "Quem está à direita"])
     }
     func turn(_ seat: Int) -> String {
-        players == 2 && seat == 1 ? "Vez do adversário"
+        if seat != 0, let name = RoomNames.name(seat) { return "Vez de \(name)" }
+        return players == 2 && seat == 1 ? "Vez do adversário"
             : pick(seat, ["Sua vez", "Vez de quem está à esquerda", "Vez de quem está em frente", "Vez de quem está à direita"])
     }
 }
@@ -42,13 +49,14 @@ enum HandOrder: String, CaseIterable {
     }
 }
 
+@MainActor
 extension CachetaRules.State {
     var names: CachetaNames { CachetaNames(players: seatCount) }
 
     /// A carta que o jogador acabou de comprar ou pegar.
     var drawn: Card? { phase == .discard && turn == 0 ? hands[0].last : nil }
 
-    func hand(in order: HandOrder) -> [Card] {
+    nonisolated func hand(in order: HandOrder) -> [Card] {
         switch order {
         case .suit: return hands[0].sortedForHand()
         case .rank:
@@ -68,6 +76,8 @@ extension CachetaRules.State {
             let how = result.win?.usesTen == true ? " com dez cartas" : ""
             let losers = hands.indices.filter { $0 != winner && !hands[$0].isEmpty }
             let who = losers.count == 1 ? names.subject(losers[0]) : "Cada um dos outros"
+            // Em uma sala, a partida segue depois que a pessoa sai.
+            if winner != 0, hands[0].isEmpty { return "\(names.subject(winner)) bateu\(how)." }
             return winner == 0 ? "Você bateu\(how)! \(who) perde \(points(result.cost))."
                 : "\(names.subject(winner)) bateu\(how). Você perde \(points(result.cost))."
         case .claim:
