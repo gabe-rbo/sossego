@@ -26,7 +26,7 @@ struct MahjongMetrics {
         let rows = CGFloat((spots.map(\.y).max() ?? 0) + 2 - minY) / 2
         top = spots.map(\.z).max() ?? 0
         let layers = CGFloat(top + 1)
-        let (ratio, thickness): (CGFloat, CGFloat) = (1.3, 0.12)
+        let (ratio, thickness): (CGFloat, CGFloat) = (1.3, 0.08)
         // A folga de 8 pontos é do contorno da peça escolhida.
         let width = max(8, min(
             (size.width - 8) / (columns + layers * thickness),
@@ -84,7 +84,8 @@ enum MahjongPaint {
         context.fill(shape, with: .color(paper))
         context.stroke(shape, with: .color(edge), lineWidth: 1)
 
-        let size = rect.width * 0.74
+        // A margem cobre o avanço de duas camadas (duas vezes a espessura), para peça alta não cortar a figura vizinha.
+        let size = rect.width * 0.68
         MahjongFace(index: figure, rect: CGRect(x: rect.midX - size / 2, y: rect.midY - size / 2, width: size, height: size),
                     paper: paper)
             .draw(in: &context)
@@ -94,7 +95,7 @@ enum MahjongPaint {
     static func shadow(under tiles: [Int], _ metrics: MahjongMetrics, context: inout GraphicsContext) {
         var path = Path()
         for index in tiles {
-            path.addRect(metrics.face(index).offsetBy(dx: metrics.depth * 2.2, dy: metrics.depth * 2.2))
+            path.addRect(metrics.face(index).offsetBy(dx: metrics.depth * 2.6, dy: metrics.depth * 2.6))
         }
         context.fill(path, with: .color(.black.opacity(0.2)))
     }
