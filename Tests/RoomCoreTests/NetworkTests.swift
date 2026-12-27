@@ -33,8 +33,17 @@ import Testing
         }
     }
 
+    @Test func aRoomOpensOnlyWhenItCanBeFound() async throws {
+        let host = try await HostRoom.open(name: "Davi", game: "conta", rulesVersion: 1, seatCount: 2)
+        defer { host.close() }
+        #expect(host.isAnnounced && host.failure == nil)
+        let ana = GuestRoom(code: host.code, name: "Ana")
+        defer { ana.leave() }
+        try await wait { host.guestCount == 1 && ana.info != nil }
+    }
+
     private func wait(_ condition: () -> Bool) async throws {
-        for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<4000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         #expect(condition())
     }
 }

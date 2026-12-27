@@ -152,6 +152,10 @@ final class NetworkLink: RoomLink {
 final class RoomListener {
     var onLink: ((NetworkLink) -> Void)?
     var onFailure: ((String) -> Void)?
+    /// A sala já pode ser achada pelos outros Macs.
+    var onAnnounced: (() -> Void)?
+    private(set) var isAnnounced = false
+    private var hasFailed = false
     private let listener: NWListener
     /// Conexões ainda sem código conferido. O limite impede tentar códigos aos montes.
     private var opening = 0
@@ -165,15 +169,34 @@ final class RoomListener {
         listener.stateUpdateHandler = { [weak self] state in
             MainActor.assumeIsolated {
                 switch state {
-                case .failed(let error), .waiting(let error): self?.onFailure?(roomFailureText(error))
+                case .failed(let error), .waiting(let error):
+                    self?.hasFailed = true
+                    self?.onFailure?(roomFailureText(error))
                 default: break
                 }
+            }
+        }
+        listener.serviceRegistrationUpdateHandler = { [weak self] change in
+            MainActor.assumeIsolated {
+                guard let self, case .add = change, !self.isAnnounced else { return }
+                self.isAnnounced = true
+                self.onAnnounced?()
             }
         }
         listener.newConnectionHandler = { [weak self] connection in
             MainActor.assumeIsolated { self?.accept(connection) }
         }
         listener.start(queue: .main)
+    }
+
+    /// Espera o anúncio sair. Com o Mac sobrecarregado, isso já levou mais de vinte segundos.
+    /// Devolve `false` se o prazo passou; uma falha encerra a espera e chega por `onFailure`.
+    func waitUntilAnnounced(for timeout: Duration = .seconds(30)) async -> Bool {
+        let end = ContinuousClock.now + timeout
+        while !isAnnounced, !hasFailed, !Task.isCancelled, ContinuousClock.now < end {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        return isAnnounced || hasFailed
     }
 
     private func accept(_ connection: NWConnection) {
@@ -195,6 +218,7 @@ final class RoomListener {
 
     func stop() {
         listener.stateUpdateHandler = nil
+        listener.serviceRegistrationUpdateHandler = nil
         listener.newConnectionHandler = nil
         listener.cancel()
     }
@@ -208,7 +232,7 @@ enum RoomFinder {
         case network(String)
     }
 
-    static func connect(code: RoomCode, timeout: Duration = .seconds(12)) async throws -> NetworkLink {
+    static func connect(code: RoomCode, timeout: Duration = .seconds(20)) async throws -> NetworkLink {
         let parameters = NWParameters()
         parameters.includePeerToPeer = false
         let browser = NWBrowser(for: .bonjourWithTXTRecord(type: RoomProtocol.service, domain: nil), using: parameters)

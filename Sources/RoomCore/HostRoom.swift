@@ -40,10 +40,15 @@ public final class HostRoom {
         let listener = try RoomListener(key: key, salt: salt)
         listener.onLink = { [weak room] in room?.accept($0) }
         listener.onFailure = { [weak room] in room?.failure = $0 }
+        listener.onAnnounced = { [weak room] in room?.failure = nil }
         room.listener = listener
         // O Mac não pode dormir nem frear o app enquanto os outros dependem dele.
         room.activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiated, reason: "Sala aberta para outros jogadores")
+        // O código só aparece quando já funciona: quem o digitasse antes não acharia a sala.
+        if await !listener.waitUntilAnnounced() {
+            room.failure = "A rede está demorando a mostrar esta sala. Quem tentar entrar agora pode não a encontrar."
+        }
         return room
     }
 
@@ -60,6 +65,7 @@ public final class HostRoom {
     }
 
     public var host: RoomPerson { info.seats[0]! }
+    var isAnnounced: Bool { listener?.isAnnounced == true }
     public var guestCount: Int { info.seats.dropFirst().count { $0 != nil } }
 
     // MARK: Lugares
