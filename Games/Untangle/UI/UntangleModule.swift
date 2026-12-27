@@ -12,13 +12,14 @@ public enum UntangleModule: GameModule {
         rules: [
             "Cada ponto está ligado a alguns outros. As ligações são sempre retas e acompanham os pontos.",
             "Vence quem deixa o desenho **sem nenhum cruzamento**. Qualquer desenho assim vale.",
-            "Uma ligação também está embaraçada se passa **por baixo de um ponto** que não é dela.",
+            "Uma ligação também está embaraçada se passa **por baixo de um ponto** que não é dela. Dois pontos ligados também não podem ficar encostados.",
+            "Um anel vermelho marca os pontos nessas duas situações.",
             "Ligações livres ficam verdes e mais grossas.",
             "Sempre há resposta: o grafo nasce de um desenho sem cruzamentos.",
         ],
         controls: [
             "Arraste um ponto para outro lugar. Enquanto ele se move, as ligações dele ficam azuis.",
-            "No teclado, as setas escolhem um ponto. **Espaço** pega o ponto, as setas o levam e **Espaço** solta. Com **Shift**, o passo é menor.",
+            "No teclado, as setas escolhem um ponto, e **N** passa por todos, um a um. **Espaço** pega o ponto, as setas o levam e **Espaço** solta. Com **Shift**, o passo é menor.",
             "**Esc** devolve o ponto que está no ar.",
             "**Dica** (tecla **H**) mostra um ponto e um bom lugar para ele. Peça outra vez para aplicá-la.",
         ])
@@ -60,11 +61,12 @@ private struct UntangleScreen: View {
     private func caption(_ state: UntangleState) -> String {
         let count = state.tangles.count
         let rest = switch count {
-        case 0: "sem cruzamentos"
+        case 0: "Sem cruzamentos"
         case 1: "1 cruzamento"
         default: "\(count) cruzamentos"
         }
+        // O que muda vem antes: em janelas estreitas o fim do subtítulo é cortado.
         let options = session.options
-        return "\(options.size.title), \(options.difficulty.title.lowercased()) · \(rest)"
+        return "\(rest) · \(options.size.title), \(options.difficulty.title.lowercased())"
     }
 }

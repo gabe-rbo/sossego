@@ -127,8 +127,11 @@ struct UntangleBoardView: View {
             guard held != nil else { return .ignored }
             cancel()
         default:
-            guard press.characters.lowercased() == "h" else { return .ignored }
-            if press.phase == .down { requestHint() }
+            switch press.characters.lowercased() {
+            case "h": if press.phase == .down { requestHint() }
+            case "n": cycle(by: press.modifiers.contains(.shift) ? -1 : 1)
+            default: return .ignored
+            }
         }
         return .handled
     }
@@ -136,6 +139,17 @@ struct UntangleBoardView: View {
     /// O ponto mais alto e, entre iguais, o mais à esquerda.
     private var first: Int? {
         state.points.indices.min { (state.points[$0].y, state.points[$0].x) < (state.points[$1].y, state.points[$1].x) }
+    }
+
+    /// Passa por todos os pontos, de cima para baixo. As setas nem sempre alcançam todos.
+    private func cycle(by step: Int) {
+        guard session.acceptsInput, held == nil, grip == nil else { return }
+        let order = state.points.indices.sorted { (state.points[$0].y, state.points[$0].x) < (state.points[$1].y, state.points[$1].x) }
+        guard let place = order.firstIndex(where: { $0 == selected }) else {
+            selected = step > 0 ? order.first : order.last
+            return
+        }
+        selected = order[(place + step + order.count) % order.count]
     }
 
     /// Leva o ponto que está no ar ou escolhe o próximo naquela direção.
