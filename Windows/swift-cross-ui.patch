@@ -97,6 +97,20 @@ index 4edf251..b2483d3 100644
              }
              .map { index, _ in
                  index
+diff --git a/Sources/SwiftCrossUI/Layout/ViewLayoutResult.swift b/Sources/SwiftCrossUI/Layout/ViewLayoutResult.swift
+index c45bb42..9702a78 100644
+--- a/Sources/SwiftCrossUI/Layout/ViewLayoutResult.swift
++++ b/Sources/SwiftCrossUI/Layout/ViewLayoutResult.swift
+@@ -32,7 +32,9 @@ public struct ViewLayoutResult {
+         preferencesOverlay: PreferenceValues? = nil
+     ) {
+         self.size = size
++        // A view wrapping a single child has its own spacing whenever the child does.
+         self.participateInStackLayoutsWhenEmpty = participateInStackLayoutsWhenEmpty
++            || (childResults.count == 1 && childResults[0].participateInStackLayoutsWhenEmpty)
+ 
+         preferences = PreferenceValues(
+             merging: childResults.map(\.preferences)
 diff --git a/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift b/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift
 index ec66e53..5ce6af8 100644
 --- a/Sources/SwiftCrossUI/ViewGraph/ViewGraphNode.swift
@@ -217,21 +231,25 @@ index 7112387..e99a92b 100644
          _ = children.child0.commit()
          backend.setSize(of: widget, to: layout.size.vector)
      }
-diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
-index 333cec8..6a5162d 100644
---- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
-+++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
-@@ -163,7 +163,8 @@ struct StrictFrameView<Child: View>: TypeSafeView {
- 
+diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/BackgroundModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/BackgroundModifier.swift
+index dd99bd4..8f44d3b 100644
+--- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/BackgroundModifier.swift
++++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/BackgroundModifier.swift
+@@ -82,7 +82,8 @@ struct BackgroundModifier<Background: View, Foreground: View>: TypeSafeView {
+         //   the background modifier.
          return ViewLayoutResult(
              size: frameSize,
--            childResults: [childResult]
-+            childResults: [childResult],
-+            participateInStackLayoutsWhenEmpty: childResult.participatesInStackLayouts
+-            childResults: [backgroundResult, foregroundResult]
++            childResults: [backgroundResult, foregroundResult],
++            participateInStackLayoutsWhenEmpty: foregroundResult.participateInStackLayoutsWhenEmpty
          )
      }
  
-@@ -293,17 +294,20 @@ struct FlexibleFrameView<Child: View>: TypeSafeView {
+diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
+index 333cec8..afbdf3a 100644
+--- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
++++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/FrameModifier.swift
+@@ -293,12 +293,14 @@ struct FlexibleFrameView<Child: View>: TypeSafeView {
          let childSize = childResult.size
  
          var frameSize = clampSize(childSize)
@@ -250,10 +268,17 @@ index 333cec8..6a5162d 100644
          }
  
          return ViewLayoutResult(
-             size: frameSize,
--            childResults: [childResult]
-+            childResults: [childResult],
-+            participateInStackLayoutsWhenEmpty: childResult.participatesInStackLayouts
+diff --git a/Sources/SwiftCrossUI/Views/Modifiers/Layout/OverlayModifier.swift b/Sources/SwiftCrossUI/Views/Modifiers/Layout/OverlayModifier.swift
+index e98f56f..a0c60a9 100644
+--- a/Sources/SwiftCrossUI/Views/Modifiers/Layout/OverlayModifier.swift
++++ b/Sources/SwiftCrossUI/Views/Modifiers/Layout/OverlayModifier.swift
+@@ -76,7 +76,8 @@ struct OverlayModifier<Content: View, Overlay: View>: TypeSafeView {
+ 
+         return ViewLayoutResult(
+             size: size,
+-            childResults: [contentResult, overlayResult]
++            childResults: [contentResult, overlayResult],
++            participateInStackLayoutsWhenEmpty: contentResult.participateInStackLayoutsWhenEmpty
          )
      }
  
