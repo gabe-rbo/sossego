@@ -26,6 +26,21 @@ struct PantryDrawing {
         CGSize(width: unit * CGFloat(PantryMaze.size.columns), height: unit * CGFloat(PantryMaze.size.rows))
     }
 
+    /// As cores dos bichos, resolvidas uma vez por quadro e não a cada preenchimento.
+    struct Inks {
+        let mouse, pink, scared, light, dark: GraphicsContext.Shading
+        let coats: [GraphicsContext.Shading]
+
+        init(_ context: GraphicsContext) {
+            mouse = context.resolve(.color(PantryDrawing.mouse))
+            pink = context.resolve(.color(PantryDrawing.pink))
+            scared = context.resolve(.color(PantryDrawing.scared))
+            light = context.resolve(.color(Theme.cell))
+            dark = context.resolve(.color(Theme.block))
+            coats = PantryDrawing.coats.map { context.resolve(.color($0)) }
+        }
+    }
+
     private func rect(_ point: GridPoint) -> CGRect {
         CGRect(x: CGFloat(point.column) * unit, y: CGFloat(point.row) * unit, width: unit, height: unit)
     }
@@ -151,7 +166,10 @@ struct PantryDrawing {
     }
 
     /// O camundongo, de lado para onde vai.
-    func drawMouse(at center: CGPoint, heading: GridDirection, _ context: inout GraphicsContext) {
+    func drawMouse(
+        at center: CGPoint, heading: GridDirection, inks: Inks? = nil, _ context: inout GraphicsContext
+    ) {
+        let inks = inks ?? Inks(context)
         var drawing = context
         drawing.translateBy(x: center.x, y: center.y)
         switch heading {
@@ -160,7 +178,7 @@ struct PantryDrawing {
         case .down: drawing.rotate(by: .degrees(90))
         case .up: drawing.rotate(by: .degrees(-90))
         }
-        let body = drawing.resolve(.color(Self.mouse)), pink = drawing.resolve(.color(Self.pink))
+        let body = inks.mouse, pink = inks.pink
         var tail = Path()
         tail.move(to: CGPoint(x: -unit * 0.3, y: 0))
         tail.addCurve(to: CGPoint(x: -unit * 0.66, y: unit * 0.16),
@@ -179,16 +197,17 @@ struct PantryDrawing {
             drawing.fill(oval(unit * 0.08, side * unit * 0.26, unit * 0.16, unit * 0.16), with: pink)
         }
         drawing.fill(oval(unit * 0.46, 0, unit * 0.12, unit * 0.12), with: pink)
-        drawing.fill(oval(unit * 0.24, -unit * 0.08, unit * 0.09, unit * 0.09), with: .color(Theme.block))
+        drawing.fill(oval(unit * 0.24, -unit * 0.08, unit * 0.09, unit * 0.09), with: inks.dark)
     }
 
     /// Um gato de frente. Cada um tem a sua pelagem e a sua marca.
     func drawCat(
-        kind: PantryCat.Kind, at center: CGPoint, isScared: Bool, isNapping: Bool,
+        kind: PantryCat.Kind, at center: CGPoint, isScared: Bool, isNapping: Bool, inks: Inks? = nil,
         _ context: inout GraphicsContext
     ) {
-        let coat = context.resolve(.color(isScared ? Self.scared : Self.coats[kind.rawValue]))
-        let light = context.resolve(.color(Theme.cell)), dark = context.resolve(.color(Theme.block))
+        let inks = inks ?? Inks(context)
+        let coat = isScared ? inks.scared : inks.coats[kind.rawValue]
+        let light = inks.light, dark = inks.dark
         let x = center.x, y = center.y
         var head = oval(x, y + unit * 0.06, unit * 0.82, unit * 0.72)
         for side in [-1.0, 1.0] {
@@ -242,7 +261,8 @@ struct PantryDrawing {
     /// Os bichos, adiantados a fração do próximo passo.
     func drawCreatures(_ state: PantryState, progress: Double, _ context: inout GraphicsContext) {
         let mouseAhead = state.mouse.isMoving && state.ready == 0 ? Double(PantryRules.mouseSpeed) * progress : 0
-        drawMouse(at: point(state.mouse, ahead: mouseAhead), heading: state.mouse.heading, &context)
+        let inks = Inks(context)
+        drawMouse(at: point(state.mouse, ahead: mouseAhead), heading: state.mouse.heading, inks: inks, &context)
         for cat in state.cats {
             var center = point(cat.walker, ahead: state.ready == 0
                 ? Double(PantryRules.speed(of: cat, in: state)) * progress : 0)
@@ -250,7 +270,7 @@ struct PantryDrawing {
             if cat.waiting > 0 { center.x += CGFloat(cat.kind.rawValue * 2 - 3) * unit * 0.55 }
             // Perto do fim, o susto pisca.
             let isScared = cat.scared > 0 && (cat.scared > 90 || cat.scared / 10 % 2 == 0)
-            drawCat(kind: cat.kind, at: center, isScared: isScared, isNapping: cat.nap > 0, &context)
+            drawCat(kind: cat.kind, at: center, isScared: isScared, isNapping: cat.nap > 0, inks: inks, &context)
         }
     }
 }
