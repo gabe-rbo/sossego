@@ -51,6 +51,9 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Truco ★ | Cartas |
 | Copas ★ | Cartas |
 | Cacheta ★ | Cartas |
+| Mau-mau | Cartas |
+| Blackjack | Cartas |
+| Pôquer (Texas hold'em) | Cartas |
 | Conchavo, inspirado em Coup ★ | Cartas |
 | Correio Elegante, inspirado em Love Letter ★ | Cartas |
 | Quermesse, inspirada em Balatro ★ | Cartas |
@@ -198,7 +201,7 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 | --- | --- | --- | --- |
 | Pife | M | Cacheta ★ ✓ | D |
 | Gin rummy | D | Escopa | M |
-| Mau-mau | F | Cribbage | D |
+| Mau-mau ✓ | F | Cribbage | D |
 
 ## Tabuleiro
 
