@@ -42,7 +42,9 @@ enum GalaxiesGenerator {
         guard case .unique(let owners) = GalaxiesSolver.solutions(of: draft.board),
               GalaxiesRules.status(of: GalaxiesState(board: draft.board, owners: owners)!).isFinished
         else { return nil }
-        return draft.board
+        // Um passo pode ocupar muitas casas: com poucos passos, a partida acabaria logo depois de começar.
+        let steps = GalaxiesSolver.deduce(from: GalaxiesState(board: draft.board), upTo: options.difficulty).steps
+        return steps.count >= size.columns - 2 ? draft.board : nil
     }
 }
 
@@ -70,8 +72,12 @@ private struct Draft {
            let left = GalaxiesSolver.undecided(constraints, upTo: previous) {
             tooEasy = max(0, (board.size.count + 5) / 6 - left.count)
         }
-        flaws = open.count + spareLoners + tooEasy
-        weakSpots = !open.isEmpty ? open : tooEasy > 0 ? constraints.cells : loners
+        // As casas dos pontos já vêm ocupadas. Ao menos duas em cada cinco precisam ficar para o jogador,
+        // senão a partida começa quase pronta.
+        let free = GalaxiesState(board: board).owners.count { $0 == nil }
+        let tooFull = max(0, (board.size.count * 2 + 4) / 5 - free)
+        flaws = open.count + spareLoners + tooEasy + tooFull
+        weakSpots = !open.isEmpty ? open : tooEasy + tooFull > 0 ? constraints.cells : loners
     }
 }
 
