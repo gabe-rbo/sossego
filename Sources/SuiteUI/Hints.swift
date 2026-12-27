@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Dicas em dois tempos: o primeiro pedido mostra e explica, o segundo joga.
 ///
-/// Procura fora da thread principal e esquece a resposta se a posição mudou enquanto isso.
+/// Procura fora da thread principal e larga a busca se a posição mudou enquanto isso. Uma busca longa deve olhar
+/// `Task.isCancelled` de vez em quando.
 @MainActor @Observable
 public final class HintAssistant<R: GameRules, Hint: PuzzleHint> where Hint.Move == R.Move {
     public private(set) var hint: Hint?
@@ -25,7 +26,7 @@ public final class HintAssistant<R: GameRules, Hint: PuzzleHint> where Hint.Move
         }
         guard search == nil else { return }
         search = Task { [find] in
-            let found = await Task.detached(priority: .userInitiated) { find(state) }.value
+            let found = await offMain { find(state) }
             guard !Task.isCancelled, session.state == state else { return }
             search = nil
             hint = found
@@ -85,5 +86,6 @@ private struct HintsModifier<R: GameRules, Hint: PuzzleHint>: ViewModifier where
             .frame(height: 56)
         }
         .onChange(of: assistant.state) { assistant.clear() }
+        .onDisappear { assistant.clear() }
     }
 }

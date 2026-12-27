@@ -2,6 +2,7 @@ import Foundation
 import SuiteCore
 @testable import SuiteUI
 import SwiftUI
+import Synchronization
 import Testing
 
 /// Some 1 a 3 até chegar a 21. Joga um lugar por vez.
@@ -369,5 +370,47 @@ private enum Bounce: RealtimeRules {
     @Test func namesAndSignsAgreeWithTheNumber() {
         #expect(quantity(0, "ponto", "pontos") == "0 pontos" && quantity(1, "ponto", "pontos") == "1 ponto")
         #expect(quantity(-1, "ponto", "pontos") == "−1 ponto" && tally(-60) == "−60" && tally(.min).hasPrefix("−9"))
+    }
+}
+
+@MainActor @Suite struct HintTests {
+    private struct Step: PuzzleHint {
+        let move: Int
+        let explanation = "Some 1."
+    }
+
+    /// Conta as buscas largadas no meio.
+    private final class Abandoned: Sendable {
+        let count = Mutex(0)
+    }
+
+    @Test func abandonedSearchesStop() async throws {
+        let session = GameSession<Count>(
+            game: "conta", store: SaveStore(directory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)))
+        session.open()
+        for _ in 0..<1000 where !session.acceptsInput { try await Task.sleep(for: .milliseconds(5)) }
+        let abandoned = Abandoned()
+        let assistant = HintAssistant<Count, Step>(session: session) { state in
+            let end = ContinuousClock.now + .seconds(state == 0 ? 20 : 0)
+            while ContinuousClock.now < end {
+                if Task.isCancelled {
+                    abandoned.count.withLock { $0 += 1 }
+                    return nil
+                }
+                usleep(500)
+            }
+            return Step(move: 1)
+        }
+        assistant.request()
+        try await Task.sleep(for: .milliseconds(50))
+        assistant.clear()
+        for _ in 0..<400 where abandoned.count.withLock({ $0 }) == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(abandoned.count.withLock { $0 } == 1 && assistant.hint == nil)
+
+        // A busca largada não impede a próxima.
+        #expect(session.play(1))
+        assistant.request()
+        for _ in 0..<400 where assistant.hint == nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(assistant.hint?.move == 1)
     }
 }
