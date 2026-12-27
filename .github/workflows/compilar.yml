@@ -47,5 +47,5 @@ jobs:
             jogo="$(basename "$pasta")"
             GAMES="$jogo" scripts/jogos build -c release --target "${jogo}UI" > saida.txt 2>&1 && continue
             echo "::error::$jogo não compila"
-            grep -E '^/.*error:' saida.txt | sort -u || tail -20 saida.txt
+            grep -E '^/.*error:' saida.txt || tail -20 saida.txt
           done
