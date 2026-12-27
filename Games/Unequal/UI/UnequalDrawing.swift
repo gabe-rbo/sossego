@@ -100,7 +100,7 @@ struct UnequalPainter {
             let x = frame.minX + cell * (0.06 + 0.88 * (CGFloat((digit - 1) % columns) + 0.5) / CGFloat(columns))
             let y = frame.minY + cell * (0.06 + 0.88 * (CGFloat((digit - 1) / columns) + 0.5) / CGFloat(rows))
             context.draw(
-                Text(verbatim: "\(digit)").font(.system(size: max(8, cell * 0.24), weight: .medium, design: .rounded))
+                Text(verbatim: "\(digit)").font(.system(size: max(10, cell * 0.24), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.ink.opacity(0.75)),
                 at: CGPoint(x: x, y: y))
         }
