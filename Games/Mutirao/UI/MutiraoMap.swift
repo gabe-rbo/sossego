@@ -35,21 +35,13 @@ struct MutiraoMap: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Metade do tamanho de uma cidade.
-    private var radius: CGFloat { min(12, max(7.5, min(size.width / 54, size.height / 44))) }
-    private var margin: CGSize { CGSize(width: radius * 2.6, height: radius * 1.9) }
-
-    private func point(_ city: City) -> CGPoint {
-        CGPoint(x: margin.width + (size.width - 2 * margin.width) * city.position.x,
-                y: margin.height + (size.height - 2 * margin.height - radius) * city.position.y)
-    }
-
     var body: some View {
-        let fresh = state.fresh, next = Set(state.threatLayers.prefix(state.nextLayers).joined()), names = names, pawns = pawns(names)
+        let fresh = state.fresh, next = Set(state.threatLayers.prefix(state.nextLayers).joined())
+        let layout = LayoutCache.layout(for: size), pawns = layout.pawns(state.places), radius = layout.radius
         ZStack(alignment: .topLeading) {
-            background.accessibilityHidden(true)
+            background(layout, pawns).accessibilityHidden(true)
             ForEach(City.all, id: \.self) { city in
-                let place = point(city), side = radius * 4.4
+                let place = layout.points[city.rawValue], side = radius * 4.4
                 Button { choose(city) } label: {
                     CityMark(
                         city: city, state: state, radius: radius, isOpen: open.contains(city), isSelected: selected == city,
@@ -63,135 +55,62 @@ struct MutiraoMap: View {
                 .accessibilityHint(open.contains(city) ? "Dá para ir agora" : "")
                 .help(label(city))
             }
-            labels(names).accessibilityHidden(true).allowsHitTesting(false)
+            names(layout).accessibilityHidden(true).allowsHitTesting(false)
             ForEach(state.places.indices, id: \.self) { seat in
-                let spot = pawns[seat], side = radius * 1.9
+                let side = layout.pawnSide
                 RoleBadge(role: state.roles[seat], size: side, isMine: seat == state.hero)
-                    .offset(x: spot.x - side / 2, y: spot.y - side / 2)
+                    .offset(x: pawns[seat].x - side / 2, y: pawns[seat].y - side / 2)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                    .zIndex(seat == state.hero ? 1 : 0)
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: state.places)
         }
+        .frame(width: layout.width, height: layout.height)
         .frame(width: size.width, height: size.height)
+        .background(MutiraoStyle.sea)
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
     }
 
-    private var fontSize: CGFloat { max(10, radius * 0.86) }
-
-    /// No mapa baixo os nomes compostos encurtam: "P. Alegre".
-    private func shownName(_ city: City) -> String {
-        let parts = city.name.split(separator: " ")
-        guard size.height < size.width * 0.75, size.height < 400, parts.count == 2 else { return city.name }
-        return "\(parts[0].prefix(1)). \(parts[1])"
-    }
-
-    /// Onde fica o nome de cada cidade: embaixo dela, ou em outro lado quando ali cobriria uma vizinha. Só depende do tamanho do mapa.
-    private var names: [CGRect] {
-        let points = City.all.map(point), height = fontSize * 1.15
-        // A cidade e a fileira de casos embaixo dela.
-        let marks = points.map { CGRect(x: $0.x - radius * 0.9, y: $0.y - radius * 0.9, width: radius * 1.8, height: radius * 2.4) }
-        let choices = points.indices.map { index in
-            let place = points[index], width = CGFloat(shownName(City.all[index]).count) * fontSize * 0.57 + 2, left = -width - radius, right = radius
-            let spots: [(CGFloat, CGFloat)] = [
-                (-width / 2, radius * 1.5), (-width / 2, -radius - height), (right, -height / 2), (left, -height / 2),
-                (right, radius * 0.5), (left, radius * 0.5), (right, -radius - height * 0.4), (left, -radius - height * 0.4),
-                (-width * 0.2, radius * 1.5), (-width * 0.8, radius * 1.5), (-width * 0.2, -radius - height), (-width * 0.8, -radius - height),
-            ]
-            return spots.map { CGRect(x: place.x + $0.0, y: place.y + $0.1, width: width, height: height) }
-        }
-        func shared(_ a: CGRect, _ b: CGRect) -> CGFloat {
-            max(0, min(a.maxX, b.maxX) - max(a.minX, b.minX)) * max(0, min(a.maxY, b.maxY) - max(a.minY, b.minY))
-        }
-        func distance(_ a: CGRect, _ b: CGPoint) -> CGFloat {
-            hypot(max(0, a.minX - b.x, b.x - a.maxX), max(0, a.minY - b.y, b.y - a.maxY))
-        }
-        let area = CGRect(origin: .zero, size: size)
-        // O que cada lugar cobre das cidades não muda, e pesa mais que um nome tocar outro; entre os nomes, cada um se ajeita algumas vezes.
-        let fixed = choices.enumerated().map { city, spots in
-            spots.enumerated().map { index, spot -> CGFloat in
-                // Mais perto de outra cidade que da sua, o nome engana.
-                let own = distance(spot, points[city]), isNearer = points.indices.contains { $0 != city && distance(spot, points[$0]) < own }
-                return marks.reduce(index == 0 ? 0 : 3 + CGFloat(index)) { $0 + shared($1, spot) * 2 } + (spot.width * spot.height - shared(area, spot)) * 4 + (isNearer ? 80 : 0)
-            }
-        }
-        var found = choices.map { $0[0] }
-        for _ in 0..<10 {
-            var isSettled = true
-            for index in found.indices {
-                var best = found[index], least = CGFloat.infinity
-                for (spot, cost) in zip(choices[index], fixed[index]) {
-                    var cost = cost
-                    for other in found.indices where other != index { cost += shared(found[other], spot) }
-                    if cost < least { (best, least) = (spot, cost) }
-                }
-                if best != found[index] { (found[index], isSettled) = (best, false) }
-            }
-            if isSettled { break }
-        }
-        return found
-    }
-
-    /// O centro da peça de cada lugar. As de uma mesma cidade ficam juntas, em cima dela ou no lado que cobre menos nomes.
-    private func pawns(_ names: [CGRect]) -> [CGPoint] {
-        var spots = Array(repeating: CGPoint.zero, count: state.players)
-        let side = radius * 1.9, step = radius * 1.75
-        for city in Set(state.places) {
-            let seats = state.places.indices.filter { state.places[$0] == city }, center = point(city)
-            // Três ou quatro juntas formam duas fileiras.
-            let columns = min(2, seats.count), rows = (seats.count + 1) / 2
-            let width = step * CGFloat(columns - 1) + side, height = step * CGFloat(rows - 1) + side, beside = width / 2 + radius * 0.6
-            var best = CGRect.zero, least = CGFloat.infinity
-            for (x, y) in [(0, -1.5), (beside, -1), (-beside, -1), (beside + radius * 0.5, 0), (-beside - radius * 0.5, 0), (beside, 1), (-beside, 1)] as [(CGFloat, CGFloat)] {
-                var group = CGRect(x: center.x + x - width / 2, y: center.y + y * radius + (y < 0 ? side / 2 - height : y > 0 ? -side / 2 : -height / 2), width: width, height: height)
-                group.origin.x = min(max(0, group.minX), size.width - width)
-                group.origin.y = max(0, group.minY)
-                var covered = names.reduce(0) { sum, name in
-                    let shared = name.intersection(group)
-                    return shared.isNull ? sum : sum + shared.width * shared.height
-                }
-                // Outra cidade embaixo da peça também atrapalha, e o posto fica à esquerda.
-                covered += City.all.reduce(0) { $1 != city && group.contains(point($1)) ? $0 + radius * radius : $0 }
-                if x < 0, state.hasPost(city) { covered += radius * radius }
-                if covered < least - 1 { (best, least) = (group, covered) }
-            }
-            for (index, seat) in seats.enumerated() {
-                spots[seat] = CGPoint(x: best.minX + side / 2 + step * CGFloat(index % columns), y: best.minY + side / 2 + step * CGFloat(index / columns))
-            }
-        }
-        return spots
-    }
-
-    /// Os nomes ficam por cima de todas as cidades, com um contorno da cor da terra.
-    private func labels(_ names: [CGRect]) -> some View {
+    /// Os nomes ficam por cima das ligações, com um contorno da cor da terra.
+    private func names(_ layout: MutiraoLayout) -> some View {
         ForEach(City.all, id: \.self) { city in
-            Text(shownName(city))
-                .font(.system(size: fontSize, weight: .semibold))
+            let box = layout.boxes[city.rawValue]
+            Text(layout.names[city.rawValue])
+                .font(.system(size: layout.fontSize, weight: .semibold))
                 .foregroundStyle(Theme.ink)
                 .fixedSize()
                 .shadow(color: MutiraoStyle.land, radius: 0.6)
                 .shadow(color: MutiraoStyle.land, radius: 0.6)
                 .shadow(color: MutiraoStyle.land, radius: 1)
-                .position(x: names[city.rawValue].midX, y: names[city.rawValue].midY)
+                .position(x: box.midX, y: box.midY)
         }
     }
 
-    private var background: some View {
-        let points = City.all.map(point), radius = radius, margin = margin
+    private func background(_ layout: MutiraoLayout, _ pawns: [(x: Double, y: Double)]) -> some View {
+        let points = layout.points.map { CGPoint(x: $0.x, y: $0.y) }, radius = layout.radius, margin = layout.margin
+        // A peça que ficou longe da cidade ganha um traço até ela.
+        let far = Set(state.places).compactMap { city -> (CGPoint, CGPoint)? in
+            let home = points[city.rawValue]
+            let near = state.places.indices.filter { state.places[$0] == city }.map { CGPoint(x: pawns[$0].x, y: pawns[$0].y) }
+                .min { hypot($0.x - home.x, $0.y - home.y) < hypot($1.x - home.x, $1.y - home.y) }!
+            return hypot(near.x - home.x, near.y - home.y) > radius * 2.8 ? (home, near) : nil
+        }
         return Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(MutiraoStyle.sea))
-            var area = CGRect(origin: .zero, size: size).insetBy(dx: margin.width, dy: margin.height)
-            area.size.height -= radius
+            let area = CGRect(x: margin.x, y: margin.y, width: size.width - 2 * margin.x, height: size.height - 2 * margin.y - radius)
             let land = MutiraoLand(inset: 0).path(in: area)
             context.fill(land, with: .color(MutiraoStyle.land))
             context.stroke(land, with: .color(MutiraoStyle.shore), lineWidth: 1.5)
-            var roads = Path()
+            var roads = Path(), leads = Path()
             for link in Atlas.links {
                 roads.move(to: points[link.0.rawValue])
                 roads.addLine(to: points[link.1.rawValue])
             }
             context.stroke(roads, with: .color(MutiraoStyle.road), lineWidth: 1.5)
+            for (home, pawn) in far {
+                leads.move(to: home)
+                leads.addLine(to: pawn)
+            }
+            context.stroke(leads, with: .color(Theme.ink), lineWidth: 1.5)
         }
     }
 
@@ -203,6 +122,19 @@ struct MutiraoMap: View {
         if state.hasPost(city) { parts.append("posto") }
         let here = state.places.indices.filter { state.places[$0] == city }.map(state.name)
         return (parts + here).joined(separator: ", ")
+    }
+}
+
+/// O último mapa medido. O tamanho anda em passos, para a janela não medir tudo de novo a cada ponto que muda.
+@MainActor private enum LayoutCache {
+    private static var last: MutiraoLayout?
+
+    static func layout(for size: CGSize) -> MutiraoLayout {
+        let width = max(240, (size.width / 6).rounded(.down) * 6), height = max(150, (size.height / 6).rounded(.down) * 6)
+        if let last, last.width == width, last.height == height { return last }
+        let layout = MutiraoLayout(width: width, height: height) { textSize($0, size: 10, weight: .semibold).width }
+        last = layout
+        return layout
     }
 }
 
@@ -228,25 +160,25 @@ private struct CityMark: View {
             Mark(disease: city.disease).fill(MutiraoStyle.color(city.disease)).frame(width: radius * 1.6, height: radius * 1.6)
             if isSelected { Circle().stroke(Theme.selection, lineWidth: 3).frame(width: radius * 3.2, height: radius * 3.2) }
             if state.hasPost(city) {
-                Image(systemName: "house.fill").font(.system(size: radius * 0.9)).foregroundStyle(MutiraoStyle.post)
-                    .padding(1)
-                    .background(MutiraoStyle.panel, in: .rect(cornerRadius: 3))
-                    .offset(x: -radius * 1.4, y: -radius * 0.5)
+                Image(systemName: "house.fill").font(.system(size: radius * (city.disease == .purple || city.disease == .green ? 0.95 : 0.75), weight: .bold))
+                    .foregroundStyle(MutiraoStyle.panel)
+                    .offset(y: city.disease == .yellow ? radius * 0.2 : 0)
             }
             cases.offset(y: radius * 1.16)
         }
     }
 
+    /// Cabem sempre na largura da cidade: quando são muitos, ficam uns sobre os outros.
     private var cases: some View {
-        HStack(spacing: 1) {
-            ForEach(Disease.allCases, id: \.self) { disease in
-                ForEach(0..<state.cases(disease, in: city), id: \.self) { _ in
-                    Mark(disease: disease).fill(MutiraoStyle.color(disease))
-                        .overlay { Mark(disease: disease).stroke(MutiraoStyle.panel, lineWidth: 0.8) }
-                        .frame(width: radius * 0.72, height: radius * 0.72)
-                }
+        let all = Disease.allCases.flatMap { Array(repeating: $0, count: state.cases($0, in: city)) }
+        let side = radius * 0.72, step = min(radius * 0.74, (radius * 2.2 - side) / CGFloat(max(1, all.count - 1)))
+        return HStack(spacing: step - side) {
+            ForEach(Array(all.enumerated()), id: \.offset) { _, disease in
+                Mark(disease: disease).fill(MutiraoStyle.color(disease))
+                    .overlay { Mark(disease: disease).stroke(MutiraoStyle.panel, lineWidth: 0.8) }
+                    .frame(width: side, height: side)
             }
         }
-        .frame(height: radius * 0.72)
+        .frame(height: side)
     }
 }

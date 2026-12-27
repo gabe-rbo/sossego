@@ -9,7 +9,7 @@ public enum MutiraoModule: GameModule {
     public static let info = GameInfo(
         id: "mutirao",
         title: "Mutirão",
-        tagline: "Todos do mesmo lado: ache quatro curas antes que as doenças tomem o país.",
+        tagline: "Ache quatro curas antes que as doenças tomem o país.",
         family: .board,
         rules: [
             "Todo mundo joga junto. Vocês **vencem** ao achar as quatro curas. **Perdem** com 8 surtos, com mais de 24 casos de uma doença ou se faltar carta para comprar.",

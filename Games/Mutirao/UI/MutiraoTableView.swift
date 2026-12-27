@@ -61,13 +61,13 @@ struct MutiraoTableView: View {
     }
 
     private func table(_ size: CGSize) -> some View {
-        let isNarrow = size.width < 640
+        let isNarrow = size.width < 690
         return Group {
             if isNarrow {
                 VStack(spacing: 6) {
-                    status(isTight: true)
+                    status
                     if showsHands { ScrollView { hands }.frame(maxHeight: .infinity) } else {
-                        MutiraoMap(state: state, size: CGSize(width: size.width, height: max(150, size.height - 200)), open: open, selected: selected, choose: choose)
+                        MutiraoMap(state: state, size: CGSize(width: size.width, height: max(150, size.height - 186)), open: open, selected: selected, choose: choose)
                         ViewThatFits(in: .vertical) {
                             stage(isTight: true)
                             ScrollView { stage(isTight: true) }
@@ -76,8 +76,12 @@ struct MutiraoTableView: View {
                     }
                     HStack(spacing: 4) {
                         if isDiscarding, mode == .none { Spacer() } else {
-                            ScrollView(.horizontal) { HStack(spacing: 4) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: true) } } }
-                                .scrollIndicators(.never)
+                            ViewThatFits(in: .horizontal) {
+                                hand(isBig: true)
+                                hand(isBig: false)
+                                ScrollView(.horizontal) { hand(isBig: false) }.scrollIndicators(.never)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         iconButton(showsHands ? "map" : "person.3.fill", showsHands ? "Mapa (M)" : "Cartas de todos (M)") { showsHands.toggle() }
                     }
@@ -87,7 +91,7 @@ struct MutiraoTableView: View {
                 let side: CGFloat = size.width > 900 ? 320 : 276
                 HStack(spacing: 12) {
                     VStack(spacing: 8) {
-                        status(isTight: size.width < 900)
+                        status
                         MutiraoMap(state: state, size: CGSize(width: size.width - side - 12, height: size.height - 34), open: open, selected: selected, choose: choose)
                     }
                     // O que há para fazer fica sempre à vista: primeiro some a história, depois as mãos passam a rolar.
@@ -115,8 +119,19 @@ struct MutiraoTableView: View {
 
     // MARK: Placar
 
-    private func status(isTight: Bool) -> some View {
-        HStack(spacing: isTight ? 5 : 8) {
+    /// Com os nomes de cada número, se couberem; senão, cada vez mais junto.
+    private var status: some View {
+        ViewThatFits(in: .horizontal) {
+            status(hasTitles: true, spacing: 8, padding: 6)
+            status(hasTitles: false, spacing: 5, padding: 6)
+            status(hasTitles: false, spacing: 2, padding: 3)
+        }
+        .font(.system(size: 12, weight: .semibold, design: .rounded))
+        .frame(height: 26)
+    }
+
+    private func status(hasTitles: Bool, spacing: CGFloat, padding: CGFloat) -> some View {
+        HStack(spacing: spacing) {
             ForEach(Disease.allCases, id: \.self) { disease in
                 let remedy = state.remedies[disease.rawValue], total = state.total(disease)
                 HStack(spacing: 3) {
@@ -126,49 +141,53 @@ struct MutiraoTableView: View {
                         Image(systemName: remedy == .erased ? "checkmark.seal.fill" : "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Theme.done)
                     }
                 }
-                .modifier(Tag())
+                .modifier(Tag(padding: padding))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(disease.name): \(quantity(total, "caso", "casos")), \(remedy == .none ? "sem cura" : remedy == .found ? "com cura" : "acabou")")
                 .help("\(disease.name.capitalizedFirst): \(total) de \(MutiraoRules.State.casesPerDisease) casos, \(remedy == .none ? "sem cura" : remedy == .found ? "com cura" : "acabou de vez"). Passar de \(MutiraoRules.State.casesPerDisease) perde a partida.")
             }
             Spacer(minLength: 0)
-            meter("burst.fill", "\(state.outbreaks)/\(MutiraoRules.State.maxOutbreaks)", isTight ? nil : "surtos", state.outbreaks >= 6,
+            meter(padding, "burst.fill", "\(state.outbreaks)/\(MutiraoRules.State.maxOutbreaks)", hasTitles ? "surtos" : nil, state.outbreaks >= 6,
                   "Surtos: \(state.outbreaks). Com \(MutiraoRules.State.maxOutbreaks), a partida está perdida.")
             Button { showsThreats = true } label: {
-                meter("aqi.medium", "\(state.isCalm ? 0 : state.rate)", isTight ? nil : "por vez", false,
+                meter(padding, "aqi.medium", "\(state.isCalm ? 0 : state.rate)", hasTitles ? "por vez" : nil, false,
                       "Contágio: \(state.rate) cidades por vez. Clique para ver quais podem sair (I).")
             }
             .buttonStyle(.plain)
             .popover(isPresented: $showsThreats) { ThreatList(state: state) }
-            meter("exclamationmark.triangle.fill", "\(state.epidemics)/\(state.options.epidemics)", isTight ? nil : "epidemias", false,
+            meter(padding, "exclamationmark.triangle.fill", "\(state.epidemics)/\(state.options.epidemics)", hasTitles ? "epidemias" : nil, false,
                   "Epidemias: \(state.epidemics) de \(state.options.epidemics) já vieram.")
-            meter("rectangle.stack.fill", "\(state.cardsLeft)", isTight ? nil : "cartas", state.cardsLeft < 10,
+            meter(padding, "rectangle.stack.fill", "\(state.cardsLeft)", hasTitles ? "cartas" : nil, state.cardsLeft < 10,
                   "Cartas no monte: \(state.cardsLeft). Se faltar carta para comprar, a partida está perdida.")
         }
-        .font(.system(size: 12, weight: .semibold, design: .rounded))
-        .frame(height: 26)
     }
 
-    private func meter(_ symbol: String, _ value: String, _ title: String?, _ isBad: Bool, _ help: String) -> some View {
+    private func meter(_ padding: CGFloat, _ symbol: String, _ value: String, _ title: String?, _ isBad: Bool, _ help: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol).font(.system(size: 11))
             Text(value).monospacedDigit()
-            if let title { Text(title).fontWeight(.regular).foregroundStyle(.secondary).lineLimit(1) }
+            if let title { Text(title).fontWeight(.regular).lineLimit(1) }
         }
         .foregroundStyle(isBad ? MutiraoStyle.danger : Theme.ink)
-        .modifier(Tag())
+        .modifier(Tag(padding: padding))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(help)
         .help(help)
     }
 
     private struct Tag: ViewModifier {
+        let padding: CGFloat
+
         func body(content: Content) -> some View {
-            content.fixedSize().padding(.horizontal, 6).frame(height: 24).background(MutiraoStyle.panel, in: .rect(cornerRadius: 7, style: .continuous))
+            content.fixedSize().padding(.horizontal, padding).frame(height: 24).background(MutiraoStyle.panel, in: .rect(cornerRadius: 7, style: .continuous))
         }
     }
 
     // MARK: Mãos
+
+    private func hand(isBig: Bool) -> some View {
+        HStack(spacing: isBig ? 4 : 3) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: isBig) } }
+    }
 
     private var hands: some View {
         VStack(spacing: 6) {
@@ -178,10 +197,10 @@ struct MutiraoTableView: View {
                         RoleBadge(role: state.roles[seat], size: 19, isMine: seat == me)
                         Text(state.name(seat)).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                         if state.name(seat) != state.roles[seat].name {
-                            Text(state.roles[seat].name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            Text(state.roles[seat].name).font(.system(size: 11)).foregroundStyle(Theme.faintInk).lineLimit(1)
                         }
                         Spacer(minLength: 0)
-                        Text(state.places[seat].name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(state.places[seat].name).font(.system(size: 11)).foregroundStyle(Theme.faintInk).lineLimit(1)
                     }
                     .help(state.roles[seat].power)
                     .accessibilityElement(children: .ignore)
@@ -233,10 +252,10 @@ struct MutiraoTableView: View {
             if isTight {
                 VStack(spacing: 0) {
                     ForEach(Array(news.suffix(canPlay ? 1 : 4).enumerated()), id: \.offset) { _, event in
-                        Text(state.text(event)).foregroundStyle(isBad(event) ? MutiraoStyle.danger : Theme.ink.opacity(0.7)).lineLimit(2)
+                        Text(state.text(event)).foregroundStyle(isBad(event) ? MutiraoStyle.danger : Theme.ink).lineLimit(2)
                     }
                 }
-                .font(.caption)
+                .font(.system(size: 11))
                 .multilineTextAlignment(.center)
             }
         }
@@ -509,7 +528,7 @@ private struct ThreatList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             Text("Contágio").font(.headline)
-            Text(state.isCalm ? "O próximo contágio não acontece: a noite é tranquila." : "A cada vez, \(state.rate) cidades adoecem. Saem do primeiro grupo até ele acabar, em ordem sorteada.").font(.callout).foregroundStyle(.secondary)
+            Text(state.isCalm ? "O próximo contágio não acontece: a noite é tranquila." : "A cada vez, \(state.rate) cidades adoecem. Saem do primeiro grupo até ele acabar, em ordem sorteada.").font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {

@@ -1,6 +1,6 @@
 # Mutirão
 
-_Todos do mesmo lado: ache quatro curas antes que as doenças tomem o país._
+_Ache quatro curas antes que as doenças tomem o país._
 
 Um jogo cooperativo para 2 a 4. Quatro doenças se espalham por 48 cidades do Brasil, e o grupo inteiro ganha ou perde junto. O computador joga pelos parceiros que faltarem, ou você joga por todos.
 

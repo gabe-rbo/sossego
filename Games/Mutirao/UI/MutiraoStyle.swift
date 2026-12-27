@@ -9,7 +9,7 @@ enum MutiraoStyle {
     static let road = Color(light: 0xB3A88C, dark: 0x5E6965)
     static let panel = Color(light: 0xFBFAF5, dark: 0x233039)
     static let paper = Color(light: 0xFFFFFF, dark: 0x30404A)
-    static let danger = Color(light: 0xD0342C, dark: 0xFF7A6B)
+    static let danger = Color(light: 0xC22D25, dark: 0xFF7A6B)
     static let post = Color(light: 0x2A3037, dark: 0xF1F3F4)
     static let aid = Color(light: 0x5B5F66, dark: 0xCDD2D7)
 
@@ -52,14 +52,14 @@ struct CardChip: View {
     var isOn = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: isBig ? 7 : 5, style: .continuous), size: CGFloat = isBig ? 12 : 10.5
+        let shape = RoundedRectangle(cornerRadius: isBig ? 7 : 5, style: .continuous), size: CGFloat = isBig ? 12 : 11
         HStack(spacing: 3) {
             if let disease = card.disease {
                 Mark(disease: disease).fill(MutiraoStyle.color(disease)).frame(width: size - 2, height: size - 2)
             } else if let aid = card.aid {
                 Image(systemName: aid.symbol).font(.system(size: size - 1)).foregroundStyle(MutiraoStyle.aid)
             }
-            Text(card.name).font(.system(size: size, weight: isBig ? .semibold : .medium)).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(Theme.ink)
+            Text(card.name).font(.system(size: size, weight: isBig ? .semibold : .medium)).fixedSize().foregroundStyle(Theme.ink)
         }
         .padding(.horizontal, isBig ? 6 : 4)
         .frame(height: isBig ? 26 : 18)
@@ -92,7 +92,7 @@ struct KeyMark: View {
     init(_ key: String) { self.key = key }
 
     var body: some View {
-        Text(key).font(.caption).opacity(0.65).accessibilityHidden(true)
+        Text(key).font(.system(size: 10.5)).opacity(0.8).accessibilityHidden(true)
     }
 }
 
