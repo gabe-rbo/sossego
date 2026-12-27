@@ -17,8 +17,11 @@ struct SnakeBoard: View {
             let size = state.size
             let cell = max(1, min(proxy.size.width / CGFloat(size.columns), proxy.size.height / CGFloat(size.rows), 44)
                 .rounded(.down))
-            Canvas { context, _ in
-                SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
+            ZStack {
+                SnakeField(size: size, wraps: state.wraps, cell: cell).equatable()
+                Canvas { context, _ in
+                    SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
+                }
             }
             .frame(width: cell * CGFloat(size.columns), height: cell * CGFloat(size.rows))
             .contentShape(.rect)

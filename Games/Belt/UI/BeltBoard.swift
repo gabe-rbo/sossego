@@ -14,11 +14,13 @@ struct BeltBoard: View {
 
     @FocusState private var isFocused: Bool
     @State private var held: Set<Key> = []
+    @State private var isPressing = false
 
     var body: some View {
         GeometryReader { proxy in
             let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height, 32))
             ZStack {
+                BeltSky(unit: unit).equatable()
                 Canvas { context, _ in
                     BeltDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
                 }
@@ -29,7 +31,8 @@ struct BeltBoard: View {
                     onAim: { session.send(.aim(Vector($0.x / unit, $0.y / unit))) },
                     onButtons: { thrust, fire in
                         isFocused = true
-                        if session.isPaused, thrust || fire { session.resume() }
+                        isPressing = thrust || fire
+                        if session.isPaused, isPressing { session.resume() }
                         session.send(.mouse(thrust: thrust, fire: fire))
                     })
             }
@@ -47,6 +50,8 @@ struct BeltBoard: View {
                 held = []
             } else {
                 sendHeld()
+                // Um botão solto durante a pausa não chegou à partida.
+                if !isPressing { session.send(.mouse(thrust: false, fire: false)) }
                 Task { isFocused = true }
             }
         }

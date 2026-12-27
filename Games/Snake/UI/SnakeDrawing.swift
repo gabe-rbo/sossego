@@ -37,28 +37,11 @@ struct SnakeDrawing {
         return min(1, (CGFloat(state.sinceStep) + progress) / CGFloat(state.interval))
     }
 
+    /// Só o que se move; o campo fica em outro `Canvas`, que não é refeito a cada quadro.
     func draw(_ context: inout GraphicsContext) {
-        drawField(&context)
         drawFood(&context)
         drawSnake(&context)
         if state.countdown > 0, state.end == nil { drawReady(&context) }
-    }
-
-    private func drawField(_ context: inout GraphicsContext) {
-        let shape = Path(roundedRect: board, cornerRadius: cell * 0.35)
-        context.fill(shape, with: .color(Theme.cell))
-        var checker = Path()
-        for point in state.size.points where (point.row + point.column).isMultiple(of: 2) {
-            checker.addRect(CGRect(x: CGFloat(point.column) * cell, y: CGFloat(point.row) * cell,
-                                   width: cell, height: cell))
-        }
-        context.drawLayer { layer in
-            layer.clip(to: shape)
-            layer.fill(checker, with: .color(Theme.line.opacity(0.16)))
-        }
-        // Parede inteira é sólida; borda aberta é tracejada.
-        context.stroke(shape, with: .color(state.wraps ? Theme.faintInk : Theme.block),
-                       style: StrokeStyle(lineWidth: state.wraps ? 2 : 4, dash: state.wraps ? [6, 8] : []))
     }
 
     private func drawFood(_ context: inout GraphicsContext) {
@@ -158,5 +141,40 @@ struct SnakeDrawing {
                           width: size.width + 28, height: size.height + 16)
         context.fill(Path(roundedRect: back, cornerRadius: back.height / 2), with: .color(Theme.backdrop))
         context.draw(text, at: middle)
+    }
+}
+
+/// O campo quadriculado e a borda. Só muda com o tamanho ou com a regra das paredes.
+struct SnakeField: View, Equatable {
+    let size: GridSize
+    let wraps: Bool
+    let cell: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.size == b.size && a.wraps == b.wraps && a.cell == b.cell
+    }
+
+    var body: some View {
+        Canvas { context, _ in draw(&context) }.id(colorScheme)
+    }
+
+    private func draw(_ context: inout GraphicsContext) {
+        let board = CGRect(x: 0, y: 0, width: cell * CGFloat(size.columns), height: cell * CGFloat(size.rows))
+        let shape = Path(roundedRect: board, cornerRadius: cell * 0.35)
+        context.fill(shape, with: .color(Theme.cell))
+        var checker = Path()
+        for point in size.points where (point.row + point.column).isMultiple(of: 2) {
+            checker.addRect(CGRect(x: CGFloat(point.column) * cell, y: CGFloat(point.row) * cell,
+                                   width: cell, height: cell))
+        }
+        context.drawLayer { layer in
+            layer.clip(to: shape)
+            layer.fill(checker, with: .color(Theme.line.opacity(0.16)))
+        }
+        // Parede inteira é sólida; borda aberta é tracejada.
+        context.stroke(shape, with: .color(wraps ? Theme.faintInk : Theme.block),
+                       style: StrokeStyle(lineWidth: wraps ? 2 : 4, dash: wraps ? [6, 8] : []))
     }
 }

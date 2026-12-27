@@ -47,11 +47,16 @@ public enum BeltRules: RealtimeRules {
         case .keys(let keys):
             guard (-1...1).contains(keys.turn), keys != state.keys else { return false }
             if keys.turn != 0 { state.aim = nil }
+            // Atira já: um toque pode começar e terminar entre dois passos.
+            let pressed = keys.fire && !state.keys.fire
             state.keys = keys
+            if pressed { shoot(&state) }
         case .mouse(let thrust, let fire):
             let mouse = ShipControls(thrust: thrust, fire: fire)
             guard mouse != state.mouse else { return false }
+            let pressed = fire && !state.mouse.fire
             state.mouse = mouse
+            if pressed { shoot(&state) }
         case .aim(let point):
             guard point.x.isFinite, point.y.isFinite else { return false }
             state.aim = point
@@ -154,13 +159,16 @@ public enum BeltRules: RealtimeRules {
         if speed > maxSpeed { state.ship.velocity = state.ship.velocity * (maxSpeed / speed) }
         state.ship.position = wrapped(state.ship.position + state.ship.velocity)
 
-        if state.keys.fire || state.mouse.fire, state.reload == 0, state.shots.count < maxShots {
-            let heading = unit(state.ship.angle)
-            state.shots.append(Shot(
-                position: wrapped(state.ship.position + heading * 0.7),
-                velocity: heading * shotSpeed + state.ship.velocity, ticksLeft: shotTicks))
-            state.reload = reloadTicks
-        }
+        if state.keys.fire || state.mouse.fire { shoot(&state) }
+    }
+
+    private static func shoot(_ state: inout BeltState) {
+        guard state.isShipPresent, state.reload == 0, state.shots.count < maxShots else { return }
+        let heading = unit(state.ship.angle)
+        state.shots.append(Shot(
+            position: wrapped(state.ship.position + heading * 0.7),
+            velocity: heading * shotSpeed + state.ship.velocity, ticksLeft: shotTicks))
+        state.reload = reloadTicks
     }
 
     private static func collideShip(_ state: inout BeltState) {

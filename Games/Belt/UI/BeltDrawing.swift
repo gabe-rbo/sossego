@@ -15,14 +15,6 @@ struct BeltDrawing {
     static let hull = Color(light: 0x2F6FB0, dark: 0x7FB8F0)
     static let flame = Color(light: 0xD9861A, dark: 0xF2B04E)
 
-    /// Poeira do fundo: sorteada uma vez, sempre igual.
-    private static let dust: [Vector] = {
-        var random = SeededGenerator(seed: 1)
-        return (0..<60).map { _ in
-            Vector(Double(random.int(below: 3200)) / 100, Double(random.int(below: 2200)) / 100)
-        }
-    }()
-
     private func point(_ position: Vector) -> CGPoint { CGPoint(x: position.x * unit, y: position.y * unit) }
 
     private func circle(_ center: CGPoint, _ radius: CGFloat) -> Path {
@@ -47,12 +39,8 @@ struct BeltDrawing {
     }
 
     func draw(_ context: inout GraphicsContext) {
-        let shape = Path(roundedRect: board, cornerRadius: unit * 0.6)
-        context.fill(shape, with: .color(Theme.cell))
-        context.stroke(shape, with: .color(Theme.line), lineWidth: 1)
         var inside = context
-        inside.clip(to: shape)
-        drawDust(&inside)
+        inside.clip(to: Path(roundedRect: board, cornerRadius: unit * 0.6))
         drawRocks(&inside)
         drawShots(&inside)
         drawDrone(&inside)
@@ -66,14 +54,6 @@ struct BeltDrawing {
         drawRocks(&context)
         drawShots(&context)
         drawShip(&context)
-    }
-
-    private func drawDust(_ context: inout GraphicsContext) {
-        var dust = Path()
-        for (index, position) in Self.dust.enumerated() {
-            dust.addPath(circle(point(position), index % 5 == 0 ? 1.6 : 1))
-        }
-        context.fill(dust, with: .color(Theme.faintInk.opacity(0.45)))
     }
 
     private func drawRocks(_ context: inout GraphicsContext) {
@@ -189,5 +169,38 @@ struct BeltDrawing {
         let ready = 1 - Double(state.jumpReload) / 240
         let bar = CGRect(x: unit * 0.55, y: unit * 1.4, width: unit * 3 * ready, height: max(2, unit * 0.15))
         context.fill(Path(roundedRect: bar, cornerRadius: bar.height / 2), with: .color(Theme.faintInk))
+    }
+}
+
+/// O céu atrás de tudo. Só muda com o tamanho da janela.
+struct BeltSky: View, Equatable {
+    let unit: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.unit == b.unit }
+
+    /// Poeira do fundo: sorteada uma vez, sempre igual.
+    private static let dust: [CGPoint] = {
+        var random = SeededGenerator(seed: 1)
+        return (0..<60).map { _ in
+            CGPoint(x: Double(random.int(below: 3200)) / 100, y: Double(random.int(below: 2200)) / 100)
+        }
+    }()
+
+    var body: some View {
+        Canvas { context, size in
+            let shape = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: unit * 0.6)
+            context.fill(shape, with: .color(Theme.cell))
+            var dust = Path()
+            for (index, position) in Self.dust.enumerated() {
+                let radius: CGFloat = index % 5 == 0 ? 1.6 : 1
+                dust.addEllipse(in: CGRect(x: position.x * unit - radius, y: position.y * unit - radius,
+                                           width: radius * 2, height: radius * 2))
+            }
+            context.fill(dust, with: .color(Theme.faintInk.opacity(0.45)))
+            context.stroke(shape, with: .color(Theme.line), lineWidth: 1)
+        }
+        .id(colorScheme)
     }
 }

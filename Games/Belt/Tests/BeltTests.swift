@@ -82,6 +82,13 @@ private func run(_ state: inout BeltState, _ ticks: Int) {
         }
     }
 
+    @Test func aTapShorterThanATickStillFires() {
+        var state = empty()
+        _ = Rules.apply(.mouse(thrust: false, fire: true), to: &state)
+        _ = Rules.apply(.mouse(thrust: false, fire: false), to: &state)
+        #expect(state.shots.count == 1)
+    }
+
     @Test func crashingCostsALifeAndTheShipReturnsWhenItIsSafe() {
         var state = empty([Rock(position: Vector(16, 11), velocity: .zero, size: 1),
                            Rock(position: Vector(19, 11), velocity: .zero, size: 3)])
