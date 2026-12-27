@@ -33,6 +33,10 @@ a aparência do jogo.
 | Mapa de quatro cores (Map) | Lógica |
 | Cercas (Palisade) | Lógica |
 | Setas em sequência (Signpost) | Lógica |
+| Trilhos (Tracks) | Lógica |
+| Retângulos (Rectangles) | Lógica |
+| Barracas (Tents) | Lógica |
+| Binário (Unruly) | Lógica |
 | Torres (Towers) | Lógica |
 | Contas cercadas (Keen) | Lógica |
 | Desigualdades (Unequal) | Lógica |
@@ -92,7 +96,7 @@ Compartilham o solucionador de quadrado latino.
 | --- | --- | --- | --- |
 | Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) ✓ | D |
 | Desigualdades (Unequal) ✓ | D | Contas cercadas (Keen) ✓ | D |
-| Regiões numeradas (Filling) | D | Binário (Unruly) | M |
+| Regiões numeradas (Filling) | D | Binário (Unruly) ✓ | M |
 | Nonograma (Pattern) | D | Mosaico (Mosaic) | M |
 
 ### L2. Marcar casas
@@ -101,7 +105,7 @@ Mesma estrutura do Akari.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Barracas (Tents) | M | Ímãs (Magnets) | D |
+| Barracas (Tents) ✓ | M | Ímãs (Magnets) | D |
 | Repetidos (Singles) | D | Alcance (Range) | D |
 | Monstros e espelhos (Undead) | D | Dominó escondido (Dominosa) | D |
 | Campo minado sem chute (Mines) ★ ✓ | D | Caixa preta (Black Box) | M |
@@ -113,8 +117,8 @@ Compartilham a interação por arestas e a checagem de conectividade.
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
 | Laço (Loopy) ✓ | XD | Pérolas (Pearl) ✓ | XD |
-| Trilhos (Tracks) | D | Diagonais (Slant) ✓ | D |
-| Pontes (Bridges) ✓ | D | Retângulos (Rectangles) | D |
+| Trilhos (Tracks) ✓ | D | Diagonais (Slant) ✓ | D |
+| Pontes (Bridges) ✓ | D | Retângulos (Rectangles) ✓ | D |
 | Galáxias (Galaxies) ✓ | XD | Cercas (Palisade) ✓ | D |
 | Mapa de quatro cores (Map) ✓ | D | Setas em sequência (Signpost) ✓ | D |
 
