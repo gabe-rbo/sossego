@@ -72,6 +72,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Gomoku | Tabuleiro |
 | Damas chinesas | Tabuleiro |
 | Ludo | Tabuleiro |
+| Shogi | Tabuleiro |
 | Veredas, inspirado em Carcassonne ★ | Tabuleiro |
 | Sumiço no Casarão, inspirado em Detetive | Tabuleiro |
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
@@ -226,7 +227,7 @@ Compartilham um motor de busca alfa-beta genérico.
 | Gamão ★ ✓ | D | Dominó, de dois ou em duplas ★ ✓ | D |
 | Hex ★ ✓ | D | Go ★ ✓ | XD |
 | Batalha naval ★ ✓ | M | Ludo ✓ | F |
-| Xadrez chinês (xiangqi) | XD | Shogi | XD |
+| Xadrez chinês (xiangqi) | XD | Shogi ✓ | XD |
 
 ### T3. Jogos de mesa modernos
 
