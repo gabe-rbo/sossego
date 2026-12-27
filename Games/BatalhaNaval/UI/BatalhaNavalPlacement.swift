@@ -53,7 +53,7 @@ struct BatalhaNavalPlacement: View {
                 }
                 .font(.callout)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.85)
                 HStack(spacing: 12) {
                     Button("Sortear", systemImage: "shuffle") { session.play(.shuffle) }
                         .buttonStyle(.glass)

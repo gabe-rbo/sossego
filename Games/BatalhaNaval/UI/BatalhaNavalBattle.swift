@@ -102,7 +102,6 @@ struct BatalhaNavalBattle: View {
             Text(detail).font(.caption).foregroundStyle(.secondary)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity)
         .frame(height: 36)
         .padding(.leading, BatalhaNavalSeaFrame<EmptyView>.margin)
