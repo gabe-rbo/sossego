@@ -366,7 +366,7 @@ enum RoomFinder {
         for await event in events {
             switch event {
             case .found(let place):
-                guard tried.insert(place).inserted, let salt = place.salt.flatMap({ Data(base64Encoded: $0) }) else { continue }
+                guard tried.insert(place).inserted, let salt = place.salt.flatMap(saltData) else { continue }
                 guard place.version == String(RoomProtocol.version) else {
                     failure = .otherVersion
                     continue
@@ -382,6 +382,12 @@ enum RoomFinder {
             }
         }
         throw CancellationError()
+    }
+
+    /// O Windows tira os `=` do fim do que o Mac anuncia; aqui eles voltam.
+    static func saltData(_ text: String) -> Data? {
+        let letters = text.prefix { $0 != "=" }
+        return Data(base64Encoded: letters + String(repeating: "=", count: (4 - letters.count % 4) % 4))
     }
 
     static func open(_ place: Place, key: Data) async throws(NetworkLink.Failure) -> NetworkLink {

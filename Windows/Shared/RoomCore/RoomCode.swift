@@ -44,7 +44,8 @@ public struct RoomCode: Hashable, Sendable, CustomStringConvertible {
         Data(Secrets.stretch(Array(characters.utf8), salt: Array(salt), rounds: rounds))
     }
 
+    /// O anúncio do Windows perde os `=` do fim do texto em Base64. Com um tamanho múltiplo de três, não há nenhum.
     static func randomSalt() -> Data {
-        Data(Secrets.random(16))
+        Data(Secrets.random(18))
     }
 }

@@ -79,4 +79,14 @@ private func bytes(_ hex: String) -> [UInt8] {
         var host = SecureChannel(.host, key: key)
         #expect(throws: SecureChannel.Failure.broken) { _ = try pass([23, 3, 3, 0, 1, 9], to: &host, size: 10) }
     }
+
+    /// O anúncio do Windows perde os `=` do fim: a sala precisa ser achada mesmo assim, dos dois lados.
+    @Test @MainActor func theSaltSurvivesTheAnnouncement() {
+        #expect(!RoomCode.randomSalt().base64EncodedString().contains("="))
+        for size in 1...18 {
+            let salt = Data(0..<UInt8(size)), text = salt.base64EncodedString()
+            #expect(RoomFinder.saltData(text) == salt)
+            #expect(RoomFinder.saltData(String(text.prefix { $0 != "=" })) == salt)
+        }
+    }
 }
