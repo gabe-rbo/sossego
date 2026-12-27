@@ -46,10 +46,10 @@ struct NoteCard: View {
                         .frame(height: width * (showsPower ? 0.4 : 0.55))
                     if showsPower {
                         Text(guest.name)
-                            .font(.system(size: width * 0.115, weight: .bold, design: .rounded))
+                            .font(.system(size: max(10, width * 0.115), weight: .bold, design: .rounded))
                             .foregroundStyle(CorreioStyle.color(guest))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.9)
                         Text(guest.power)
                             .font(.system(size: max(10, width * 0.085)))
                             .multilineTextAlignment(.center)

@@ -120,7 +120,7 @@ struct CorreioTableView: View {
                     ForEach(Guest.allCases.dropFirst(), id: \.self) { guest in
                         Button { guess(guest, target) } label: { NoteCard(guest: guest, width: 40) }
                             .buttonStyle(.plain)
-                            .opacity(state.seenCount(of: guest) == guest.copies ? 0.35 : 1)
+                            .available(state.seenCount(of: guest) < guest.copies)
                             .accessibilityLabel("Chutar \(guest.withArticle)")
                             .help(guest.name)
                     }
@@ -137,7 +137,7 @@ struct CorreioTableView: View {
     private func choice(_ title: String, _ key: String?) -> some View {
         HStack(spacing: 7) {
             Text(title).lineLimit(1)
-            if let key { Text(key).font(.caption).opacity(0.65).accessibilityHidden(true) }
+            if let key { Text(key).font(.caption).opacity(0.85).accessibilityHidden(true) }
         }
     }
 
@@ -180,7 +180,7 @@ struct CorreioTableView: View {
                                 }
                             }
                             .overlay(alignment: .topTrailing) { if isEnabled { KeyMark("\(index + 1)").padding(7) } }
-                            .opacity(!canPlay || state.phase != .play || isEnabled ? 1 : 0.5)
+                            .available(!canPlay || state.phase != .play || isEnabled)
                     }
                     .buttonStyle(.plain)
                     .disabled(!isEnabled)

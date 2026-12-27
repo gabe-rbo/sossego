@@ -91,7 +91,7 @@ struct CorreioSeatView: View {
                     : isRoundOver && state.roundWinners.contains(seat) ? CorreioStyle.heart
                     : isTurn ? Theme.selection : .clear, lineWidth: 2)
         }
-        .opacity(isIn ? 1 : 0.6)
+        .available(isIn)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -137,7 +137,7 @@ struct GuestList: View {
                     }
                     .lineLimit(1)
                 }
-                .opacity(seen == guest.copies ? 0.45 : 1)
+                .available(seen < guest.copies)
                 .help(guest.power)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(guest.rawValue), \(guest.name): \(guest.summary). \(seen) de \(guest.copies) já saíram")
@@ -173,7 +173,7 @@ struct GuestStrip: View {
                         }
                     }
                     .foregroundStyle(CorreioStyle.color(guest))
-                    .opacity(seen == guest.copies ? 0.4 : 1)
+                    .available(seen < guest.copies)
                     .frame(maxWidth: .infinity)
                     .help("\(guest.name): \(guest.power)")
                 }
