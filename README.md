@@ -1,13 +1,13 @@
 # Sossego
 
-**77 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**81 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 30 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 33 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -52,7 +52,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Retângulos](Games/Rectangles/README.md) | Corte o papel em retângulos do tamanho certo. |
 | [Setas em Sequência](Games/Signpost/README.md) | Siga as setas e numere todas as casas. |
 | [Sudoku](Games/Sudoku/README.md) | Cada número uma vez em cada linha, coluna e bloco. |
-| [Torres](Games/Towers/README.md) | Levante uma cidade que mostre o número certo de torres de cada lado. |
+| [Torres](Games/Towers/README.md) | Mostre o número certo de torres de cada lado da cidade. |
 | [Trilhos](Games/Tracks/README.md) | Uma linha de trem só, da entrada à saída. |
 
 ### Paciências
@@ -61,6 +61,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | --- | --- |
 | [Klondike](Games/Klondike/README.md) | A paciência clássica, com sete colunas e quatro fundações. |
 | [Paciência FreeCell](Games/FreeCell/README.md) | Todas as cartas à vista e células livres para manobrar. |
+| [Paciência Mahjong](Games/Mahjong/README.md) | Tire os pares de peças livres até limpar a mesa. |
 | [Paciência Spider](Games/Spider/README.md) | Dois baralhos, dez colunas e sequências do rei ao ás. |
 
 ### Cartas
@@ -70,12 +71,12 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Blackjack](Games/Blackjack/README.md) 📶 | Chegue a 21 sem estourar e saia da mesa com mais fichas. |
 | [Buraco](Games/Buraco/README.md) 📶 | Monte canastras, pegue o morto e bata antes dos adversários. |
 | [Cacheta](Games/Cacheta/README.md) 📶 | Nove cartas, três jogos e um curinga que muda a cada rodada. |
-| [Conchavo](Games/Conchavo/README.md) 📶 | Diga que tem os aliados certos, mesmo sem ter, e seja o último de pé. |
+| [Conchavo](Games/Conchavo/README.md) 📶 | Finja ter os aliados certos e seja o último de pé. |
 | [Copas](Games/Copas/README.md) 📶 | Fuja das copas e da dama de espadas, ou leve todas. |
 | [Correio Elegante](Games/Correio/README.md) 📶 | Descubra quem guarda qual carta e proteja o seu amor secreto. |
 | [Mau-mau](Games/MauMau/README.md) 📶 | Livre-se das cartas antes dos outros, e não esqueça de avisar. |
 | [Pôquer](Games/Poquer/README.md) 📶 | Texas hold'em: aposte, blefe e fique com todas as fichas. |
-| [Quermesse](Games/Fair/README.md) | Mãos de pôquer em fila: a ordem das cartas e das prendas faz a conta. |
+| [Quermesse](Games/Fair/README.md) | Mãos de pôquer em fila: a ordem das cartas faz a conta. |
 | [Truco](Games/Truco/README.md) 📶 | Mineiro ou paulista: três cartas, muito blefe. |
 
 ### Tabuleiro
@@ -83,27 +84,30 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | Jogo | |
 | --- | --- |
 | [Batalha Naval](Games/BatalhaNaval/README.md) 📶 | Esconda a sua frota e afunde a do adversário, tiro a tiro. |
-| [Canteiro](Games/Canteiro/README.md) 📶 | Plante canteiros de flores que só se tocam pela quina e ocupe o jardim. |
-| [Contenda](Games/Contenda/README.md) 📶 | Junte tropas, cruze as divisas e cumpra seu objetivo antes dos outros. |
-| [Damas](Games/Damas/README.md) 📶 | Capture tudo. Brasileira, internacional, russa ou do seu jeito. |
+| [Canteiro](Games/Canteiro/README.md) 📶 | Plante flores que só se tocam pela quina e ocupe o jardim. |
+| [Contenda](Games/Contenda/README.md) 📶 | Junte tropas, cruze divisas e cumpra seu objetivo primeiro. |
+| [Damas](Games/Damas/README.md) 📶 | Capture tudo, na regra brasileira, na russa ou na sua. |
+| [Damas chinesas](Games/DamasChinesas/README.md) 📶 | Atravesse a estrela pulando de peça em peça. |
 | [Dominó](Games/Domino/README.md) 📶 | Em duplas ou um contra um: encaixe, tranque e bata. |
-| [Empório](Games/Emporio/README.md) 📶 | Junte mercadorias, encha a prateleira e faça a fama do seu secos e molhados. |
+| [Empório](Games/Emporio/README.md) 📶 | Encha a prateleira e faça a fama do seu secos e molhados. |
 | [Favo](Games/Honeycomb/README.md) | Encaixe hexágonos e faça a paisagem crescer, sem pressa. |
-| [Fuxico](Games/Fuxico/README.md) 📶 | Junte retalhos franzidos dos cestos e costure a colcha mais caprichada. |
+| [Fuxico](Games/Fuxico/README.md) 📶 | Junte retalhos dos cestos e costure a colcha mais bonita. |
 | [Gamão](Games/Gamao/README.md) 📶 | Leve as 15 peças para casa e retire antes do adversário. |
 | [Go](Games/Go/README.md) 📶 | Cerque mais território que o adversário, pedra por pedra. |
 | [Gomoku](Games/Gomoku/README.md) 📶 | Alinhe cinco pedras antes do adversário. |
 | [Hex](Games/Hex/README.md) 📶 | Ligue as suas bordas antes que o adversário ligue as dele. |
 | [Ilhéu](Games/Islet/README.md) | Erga uma vila numa ilha, onde cada obra vale pela vizinhança. |
+| [Ludo](Games/Ludo/README.md) 📶 | Dê a volta no tabuleiro sem ser mandado de volta. |
 | [Mancala](Games/Mancala/README.md) 📶 | Semeie de casa em casa e encha o seu armazém. |
-| [Mutirão](Games/Mutirao/README.md) 📶 | Todos do mesmo lado: ache quatro curas antes que as doenças tomem o país. |
-| [Quatro em linha](Games/QuatroEmLinha/README.md) 📶 | Solte as peças nas colunas e feche uma linha de quatro antes do adversário. |
+| [Mutirão](Games/Mutirao/README.md) 📶 | Ache quatro curas antes que as doenças tomem o país. |
+| [Quatro em linha](Games/QuatroEmLinha/README.md) 📶 | Solte as peças nas colunas e feche uma linha de quatro. |
 | [Reversi](Games/Reversi/README.md) 📶 | Cerque as peças do adversário e vire o tabuleiro a seu favor. |
-| [Rincão](Games/Rincao/README.md) 📶 | Abra estradas, erga ranchos e vilas, e negocie com os vizinhos do vale. |
-| [Sumiço no Casarão](Games/Casarao/README.md) 📶 | Descubra quem levou a coruja de prata, com o quê e onde a escondeu. |
-| [Trilha](Games/Trilha/README.md) 📶 | Alinhe três peças, tire as do adversário e não deixe que ele se mexa. |
-| [Tropeada](Games/Tropeada/README.md) 📶 | Junte cargas, abra trilhas com a sua tropa de mulas e entregue as encomendas entre as vilas. |
-| [Veredas](Games/Veredas/README.md) 📶 | Monte a paisagem peça por peça e dispute trilhas, matas e campos. |
+| [Rincão](Games/Rincao/README.md) 📶 | Abra estradas, erga ranchos e negocie com os vizinhos. |
+| [Shogi](Games/Shogi/README.md) 📶 | O xadrez japonês, com peças que mudam de lado. |
+| [Sumiço no Casarão](Games/Casarao/README.md) 📶 | Quem levou a coruja de prata, com o quê, e onde a escondeu? |
+| [Trilha](Games/Trilha/README.md) 📶 | Alinhe três peças, tire as do adversário e prenda o resto. |
+| [Tropeada](Games/Tropeada/README.md) 📶 | Abra trilhas com a sua tropa de mulas e entregue encomendas. |
+| [Veredas](Games/Veredas/README.md) 📶 | Monte a paisagem e dispute trilhas, matas e campos. |
 | [Xadrez](Games/Chess/README.md) 📶 | O clássico dos tabuleiros, contra o computador ou a dois. |
 
 ### Ação e estratégia
@@ -113,7 +117,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Alvará](Games/Alvara/README.md) | Faça de um povoado uma metrópole. |
 | [Arraial](Games/Arraial/README.md) | Erga torres na estrada e segure as criaturas da mata. |
 | [Azulejaria](Games/Azulejaria/README.md) | Monte uma fábrica de azulejos que trabalha sozinha. |
-| [Bondes](Games/Bondes/README.md) | Trace linhas de bonde e acompanhe a cidade que não para de crescer. |
+| [Bondes](Games/Bondes/README.md) | Trace linhas de bonde para uma cidade que não para de crescer. |
 | [Cerco](Games/Invasion/README.md) | Segure as fileiras de insetos que descem. |
 | [Cinturão](Games/Belt/README.md) | Pilote a nave e abra caminho entre as pedras. |
 | [Cobrinha](Games/Snake/README.md) | Coma, cresça e não bata em si mesma. |
@@ -122,14 +126,14 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Quebra-muro](Games/Bricks/README.md) | Rebata a bola e derrube o muro. |
 | [Quintal](Games/Quintal/README.md) | Monte um labirinto de torres e canse os bichos no caminho. |
 | [Torreão](Games/Turret/README.md) | Assente pedras numa torre que dá a volta. |
-| [Vaivém](Games/Vaivem/README.md) | Abra ruas entre casas e comércios antes que os pedidos se acumulem. |
-| [Xepa](Games/Xepa/README.md) | Fim de feira: as verduras passadas atacam. Fuja, revide e cresça. |
+| [Vaivém](Games/Vaivem/README.md) | Ligue casas e comércios antes que os pedidos se acumulem. |
+| [Xepa](Games/Xepa/README.md) | As verduras passadas atacam. Fuja, revide e cresça. |
 
 ### Aventura
 
 | Jogo | |
 | --- | --- |
-| [A Coroa Partida](Games/Coroa/README.md) | Um RPG clássico: vilas, masmorras, lutas por turnos e um rei para acordar. |
+| [A Coroa Partida](Games/Coroa/README.md) | RPG clássico: masmorras, turnos e um rei para acordar. |
 
 ### Clássicos
 

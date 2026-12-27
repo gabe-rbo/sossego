@@ -213,6 +213,22 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
   melodias conhecidas. A origem de cada som está em `docs/SONS.md`.
 - Textos em português do Brasil. Sem anúncios, contas, compras ou música que comece sozinha.
 
+### Legível, sem sobreposição e em harmonia
+
+- Nenhum texto fica abaixo de 10 pontos na tela, já contando `minimumScaleFactor` (nunca menor que 0,75) e letras
+  proporcionais a uma casa: `max(10, casa * 0.2)`. Frases têm pelo menos 11 pontos. Só ícones podem ser menores.
+- Texto tem contraste de 4,5 para 1 com o fundo, no claro e no escuro. As cores de `Theme` já têm sobre
+  `cell` e `backdrop`; sobre o feltro, use `Theme.quietInk`.
+- O que está indisponível continua legível: `.buttonStyle(.drawn)` nos botões desenhados à mão e `.available(_:)`
+  no resto, em vez de `.opacity(0.4)`.
+- Texto não passa por cima de peça, linha, carta nem de outro texto. Meça com `textSize` e teste onde cada nome cai,
+  como em `Games/Contenda/Rules/MapLabels.swift`. Se não couber inteiro, mostre só ao apontar.
+- Avisos, contagens e barras têm lugar reservado fora do campo de jogo, que existe mesmo sem aviso para nada pular.
+- Botões empilhados têm a mesma largura e alinham com o que está em cima e embaixo.
+- A frase da biblioteca (`tagline`) cabe em duas linhas do menor cartão.
+- Olhe fotos da tela em 760 × 560, no tamanho comum e em tela cheia, no claro e no escuro, no começo e no fim da
+  partida, com nomes compridos e números grandes. `LegibilityTests` pega parte disso; o resto só se vê olhando.
+
 ### Jogar em sala
 
 Um jogo de turnos para duas ou mais pessoas pode ser jogado por vários Macs no mesmo Wi-Fi. O Mac que abre a sala guarda
