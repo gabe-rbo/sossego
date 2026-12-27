@@ -12,10 +12,10 @@ Todo jogo com adversário pode ser jogado contra o computador em cinco níveis, 
 Os nomes em português são sugestões. Entre parênteses está o nome na coleção de Simon Tatham, que é
 licenciada sob MIT. Aqui tudo é escrito do zero.
 
-Os jogos com ★ foram pedidos pelo Gabe. Quando o original é comercial, a coluna "Inspirado em" diz de onde vem
-a mecânica. O nosso terá nome, arte, textos, mapas e fases próprios, porque a suíte pode vir a ser distribuída.
-Antes de distribuir, vale uma revisão jurídica, sobretudo de Tetris e Pac-Man, cujos donos defendem também
-a aparência do jogo.
+Os jogos com ★ foram pedidos para a primeira versão. Quando o original é comercial, a coluna "Inspirado em"
+diz de onde vem a mecânica. O nosso terá nome, arte, textos, mapas e fases próprios, porque a suíte pode vir
+a ser distribuída. Antes de distribuir, vale uma revisão jurídica, sobretudo dos blocos que caem e do
+labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 
 ## Já feitos
 
@@ -80,8 +80,8 @@ a aparência do jogo.
 | Bondes, inspirado em Mini Metro ★ | Ação e estratégia |
 | Vaivém, inspirado em Mini Motorways ★ | Ação e estratégia |
 | Azulejaria, inspirada em shapez | Ação e estratégia |
-| Torreão, inspirado em Tetris ★ | Ação e estratégia |
-| Despensa, inspirada em Pac-Man ★ | Ação e estratégia |
+| Torreão, blocos que caem ★ | Ação e estratégia |
+| Despensa, labirinto com perseguidores ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
 | Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
 | Cinturão, inspirado em Asteroids ★ | Ação e estratégia |
@@ -174,7 +174,7 @@ O próximo da fila. Um só módulo, com um campo para cada regra e variantes pro
 | Tranca | D |
 | Canastra | D |
 
-O Gabe joga **fechado, em dupla e um contra um**: essa é a variante inicial, nos dois formatos. O resto se
+A variante inicial é o buraco **fechado, em dupla e um contra um**. O resto se
 personaliza: valor do 2, morto, batida, trinca de reis e de ases, lixo e pontuação.
 
 ### C2. Vazas
@@ -244,8 +244,8 @@ Em tempo real, sobre `RealtimeRules`, salvo quando indicado.
 | Breakout ★ ✓ | Rebater a bola e quebrar blocos | F |
 | Asteroids ★ ✓ | Nave em campo de pedras | M |
 | Space Invaders ★ ✓ | Defender-se de fileiras que descem | M |
-| Tetris ★ ✓ | Encaixar blocos que caem | M |
-| Pac-Man ★ ✓ | Labirinto com perseguidores | M |
+| Blocos que caem ★ ✓ | Encaixar peças e fechar linhas | M |
+| Labirinto com perseguidores ★ ✓ | Comer tudo sem ser pego | M |
 
 ### A2. Defesa e sobrevivência
 
@@ -289,32 +289,3 @@ lista é o primeiro passo.
 | Juntar números até 2048 ★ ✓ | F | Memória | F |
 | Caixas no depósito | D | Torre de Hanói | F |
 | Quebra-cabeça de peças | D | Tangram | D |
-
-## Divisão em trabalhos paralelos
-
-Cada linha é uma conversa separada. Nenhuma edita os mesmos arquivos de outra.
-
-| Ordem | Trabalho | Modelo principal |
-| --- | --- | --- |
-| 1 | C1 Buraco | Opus nas regras e adversários, Sonnet na tela |
-| 1 | T2 Hex, gamão, dominó e batalha naval | Opus nos adversários, Sonnet nas telas |
-| 1 | L1 Números, começando pelo Sudoku | Opus nos solucionadores, Sonnet nas telas |
-| 1 | A1 Arcade leve | Sonnet |
-| 2 | A2 Defesa de torres e sobrevivência | Opus no equilíbrio e na simulação, Sonnet nas telas |
-| 2 | C2 Truco, copas e outras vazas; cacheta | Opus nos adversários, Sonnet nas telas |
-| 2 | P1 Spider, FreeCell e outras paciências | Sonnet; Opus no solucionador do FreeCell |
-| 2 | L2 Campo minado e outros de marcar | Opus nos solucionadores, Sonnet nas telas |
-| 3 | A3 Redes de transporte | Opus na simulação, Sonnet nas telas |
-| 3 | T3 Mesa: Carcassonne, Coup, Azul e Splendor | Opus nos adversários, Sonnet nas telas |
-| 3 | T1 Damas, reversi e outros de busca | Opus no motor comum, Sonnet nos jogos |
-| 3 | L4 Mover e girar; 2048 e clássicos | Sonnet; Opus em Rede e Inércia |
-| 4 | A4 Construção e combinação | Sonnet; Opus no de pôquer |
-| 4 | T3 Mesa: Catan, Ticket to Ride, Blokus e Love Letter | Opus nos adversários, Sonnet nas telas |
-| 4 | L3 Laços e regiões | Opus |
-| 4 | P2 Paciências e C3 Combinar | Sonnet; Opus nos adversários |
-| 5 | Go, xiangqi e shogi | Opus |
-| 5 | Palavras | Haiku prepara as listas, Sonnet faz os jogos |
-
-Quatro trabalhos ao mesmo tempo já é bastante para um MacBook com 8 GB, porque só duas compilações rodam
-juntas. O código que uma família divide, como o solucionador de quadrado latino ou o motor de busca, fica em
-`Kits/`, sem mexer no que é de todos.

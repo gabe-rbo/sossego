@@ -7,12 +7,14 @@
 #   scripts/jogos run                   monta e abre o app
 #   scripts/jogos app                   monta dist/Sossego.app; com GAMES ou SCRATCH, monta na pasta de compilação
 #   scripts/jogos entregar              testa e monta dist/Sossego.app com o que está gravado no git
+#   scripts/jogos pacote                faz Sossego-mac.zip e o .sha256 dele, ao lado do app já montado
 #   scripts/jogos new Nome              cria a pasta de um jogo a partir do modelo
 #
 # Variáveis:
 #   GAMES=Klondike,Chess   compila só esses jogos, os kits que eles usam e o código comum
 #   SCRATCH=.build-nome    pasta de compilação própria, para vários trabalhos ao mesmo tempo
 #   JOBS=3                 limite de processos de compilação
+#   VERSION=0.1.0          versão escrita no app montado; sem ela, vale a de Resources/Info.plist
 #   TEST_LIMIT=300         segundos que os testes de cada jogo podem levar antes de serem interrompidos
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -89,11 +91,23 @@ build_app() {
     cp "$bin/SuiteApp" "$app/Contents/MacOS/Sossego"
     cp Resources/Info.plist "$app/Contents/Info.plist"
     [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$app/Contents/Resources/"
+    [ -z "${VERSION:-}" ] || plutil -replace CFBundleShortVersionString -string "$VERSION" "$app/Contents/Info.plist"
     plutil -lint -s "$app/Contents/Info.plist"
     # Assinatura local: o app roda neste Mac e não depende de conta de desenvolvedor.
     codesign --force --options runtime --timestamp=none --sign - "$app"
     codesign --verify --strict "$app"
     case "$app" in /*) echo "Pronto: $app" ;; *) echo "Pronto: $PWD/$app" ;; esac
+}
+
+# Os nomes são fixos: o endereço do download e o instalador dependem deles.
+package() {
+    [ -d "$APP" ] || { echo "Monte o app antes, com scripts/jogos app ou entregar." >&2; return 1; }
+    codesign --verify --strict "$APP"
+    cd "$(dirname "$APP")"
+    rm -f Sossego-mac.zip Sossego-mac.zip.sha256
+    ditto -c -k --keepParent "$(basename "$APP")" Sossego-mac.zip
+    shasum -a 256 Sossego-mac.zip > Sossego-mac.zip.sha256
+    echo "Pronto: $PWD/Sossego-mac.zip"
 }
 
 # Parte de uma cópia do último commit: o que está pela metade na pasta não entra nem atrapalha.
@@ -190,6 +204,7 @@ case "$command" in
     app) build_app ;;
     run) build_app; open -n "$APP" 8>&- 9>&- ;;
     entregar) deliver ;;
+    pacote) package ;;
     new) new_game "$@" ;;
-    *) sed -n '2,17p' "$0"; exit 1 ;;
+    *) sed -n '2,19p' "$0"; exit 1 ;;
 esac
