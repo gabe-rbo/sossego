@@ -1,0 +1,136 @@
+import GameCatalog
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+struct LibraryView: View {
+    let store: SaveStore
+
+    private enum Shelf: Hashable {
+        case all
+        case family(GameFamily)
+    }
+
+    @State private var shelf: Shelf? = .all
+    @State private var path: [String] = []
+    @State private var search = ""
+    /// Jogos com partida em andamento, do mais recente para o mais antigo.
+    @State private var inProgress: [String] = []
+
+    private var families: [GameFamily] {
+        GameFamily.allCases.filter { family in GameCatalog.games.contains { $0.info.family == family } }
+    }
+
+    private var shown: [AnyGameModule] {
+        GameCatalog.games.filter { game in
+            if case .family(let family) = shelf, game.info.family != family { return false }
+            return search.isEmpty || game.info.title.localizedStandardContains(search)
+        }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $shelf) {
+                Label("Todos os jogos", systemImage: "square.grid.2x2").tag(Shelf.all)
+                Section("Famílias") {
+                    ForEach(families) { family in
+                        Label(family.title, systemImage: family.symbol).tag(Shelf.family(family))
+                    }
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 260)
+        } detail: {
+            NavigationStack(path: $path) {
+                shelfView
+                    .navigationDestination(for: String.self) { id in
+                        if let game = GameCatalog.game(id) { game.makeScreen(store).id(id) }
+                    }
+            }
+        }
+        .onChange(of: shelf) { path = [] }
+        .onChange(of: path) { refresh() }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() {
+        // A tela que fecha grava em `onDisappear`; espera essa volta do ciclo antes de ler o disco.
+        Task { inProgress = store.savedGames().filter { GameCatalog.game($0) != nil } }
+    }
+
+    private var shelfView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                let started = inProgress.compactMap(GameCatalog.game).filter { game in
+                    shown.contains { $0.id == game.id }
+                }
+                if !started.isEmpty { section("Continuar", started) }
+                if !shown.isEmpty { section(title, shown) }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(Theme.backdrop)
+        .overlay {
+            if shown.isEmpty { ContentUnavailableView.search(text: search) }
+        }
+        .navigationTitle("Sossego")
+        .searchable(text: $search, prompt: "Buscar jogo")
+    }
+
+    private var title: String {
+        if case .family(let family) = shelf { return family.title }
+        return "Todos os jogos"
+    }
+
+    private func section(_ title: String, _ games: [AnyGameModule]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 280), spacing: 18)],
+                      alignment: .leading, spacing: 18) {
+                ForEach(games) { game in GameTile(game: game) { path = [game.id] } }
+            }
+        }
+    }
+}
+
+private struct GameTile: View {
+    let game: AnyGameModule
+    let open: () -> Void
+
+    @State private var isHovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 0) {
+                game.makeArtwork()
+                    .frame(maxWidth: .infinity)
+                    .aspectRatio(1.5, contentMode: .fit)
+                    .clipped()
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(game.info.title).font(.headline)
+                    Text(game.info.tagline)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2, reservesSpace: true)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .background(Theme.cell)
+            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(.primary.opacity(isHovering ? 0.22 : 0.08), lineWidth: 1)
+            }
+            .contentShape(.rect(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .shadow(color: .black.opacity(isHovering ? 0.14 : 0.05), radius: isHovering ? 12 : 4, y: isHovering ? 5 : 2)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isHovering)
+        .onHover { isHovering = $0 }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Abre o jogo")
+    }
+}

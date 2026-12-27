@@ -1,0 +1,174 @@
+# Como adicionar um jogo
+
+Cada jogo é uma pasta em `Games/`. Nada fora dela precisa mudar: o app descobre as pastas durante a
+compilação, então várias pessoas podem trabalhar ao mesmo tempo sem conflito.
+
+## 1. Criar
+
+```bash
+scripts/jogos new Torres
+```
+
+O nome usa só letras e números, sem acento, e começa com maiúscula. O comando copia um jogo pequeno
+que já funciona (apagar lâmpadas em uma grade). Mantenha os nomes dos tipos e troque `Options`, `State`,
+`Move`, a tela e os testes pelos do seu jogo:
+
+| Pasta | O que contém | Depende de |
+| --- | --- | --- |
+| `Games/Torres/Rules/` | Regras, gerador, solucionador, adversário | `SuiteCore`, `CardCore` |
+| `Games/Torres/UI/` | Tela, textos e ilustração | tudo acima, `SuiteUI`, `CardUI` |
+| `Games/Torres/Tests/` | Testes das regras | regras e `SuiteTestSupport` |
+
+O alvo da interface precisa declarar `public enum TorresModule: GameModule`. O `id` em `GameInfo` é o
+nome do arquivo salvo, então não mude depois de publicado.
+
+## 2. Escrever as regras
+
+Implemente `GameRules` em `Rules/`, sem importar interface (o script recusa).
+
+- `State` é a posição completa, um valor `Codable`. Se há sorteio durante a partida, guarde um
+  `SeededGenerator` dentro dele.
+- `Move` é um gesto inteiro. Pintar dez casas em um arrasto é uma jogada só, para desfazer de uma vez.
+- `applying` devolve `nil` para jogada ilegal e é a única autoridade sobre legalidade.
+- `status` sai das regras do jogo, nunca da comparação com uma solução guardada.
+- `newGame` depende só de `options` e `seed`. Use `SeededGenerator`, nunca `random()` ou `shuffled()`
+  da biblioteca padrão. Laços longos chamam `try Task.checkCancellation()`.
+- Mudou o formato ou o sentido de `State`, `Move` ou `Options`? Aumente `rulesVersion`. Partidas antigas
+  são descartadas, sem conversão.
+
+- Não deixe o resultado depender da ordem de um `Set` ou `Dictionary`: ela muda a cada execução. Fixe em um
+  teste o tabuleiro exato de uma semente, como `seedIsStableForever` no Akari.
+
+Desfazer, refazer, salvar, continuar e recomeçar vêm prontos.
+
+### Código dividido entre jogos parecidos
+
+Um solucionador de quadrado latino serve a vários jogos. Crie `Kits/LatinKit/Sources/` (e `Tests/`) e
+escreva `LatinKit` em `Games/<Jogo>/Kits.txt` de cada jogo que o usa, um kit por linha. O nome termina em
+`Kit`. Também não é preciso editar nenhum arquivo comum. Rode os testes dele com
+`scripts/jogos test LatinKit`.
+
+### Quebra-cabeças com solução única
+
+Copie a estrutura de `Games/Akari`. Um tabuleiro só é aceito se a unicidade foi **provada**. Se a busca
+estourar o limite de nós, o resultado é "não provado" e o tabuleiro é rejeitado. A dificuldade é a técnica
+mais fraca que resolve o tabuleiro sem adivinhar. Confira o solucionador contra uma força bruta
+independente, escrita nos testes, em milhares de tabuleiros pequenos.
+
+### Jogos com adversário
+
+Implemente `MultiplayerRules` e um `ComputerPlayer`, como em `Games/Chess`. O computador recebe só a
+`Observation` do lugar dele. Em jogos de cartas, ela não pode conter mãos alheias, a ordem do monte nem o
+gerador.
+
+Todo jogo contra o computador tem os cinco níveis de `ComputerLevel`, de Iniciante a Mestre. Na tela, use
+`OpponentPicker` (computador ou duas pessoas) ou `LevelPicker` (só o nível, como no buraco). Um nível mais
+alto joga melhor, nunca espia. Prove a escala com um torneio nos testes, como `eachLevelBeatsThePrevious`
+no xadrez. Em jogos de sorte, use mais partidas e troque os lugares com a mesma distribuição de cartas.
+
+Buscas verificam `Task.isCancelled`. Nos testes, limite por nós; no app, por tempo.
+
+### Regras personalizáveis
+
+Se o jogo tem várias formas de jogar, `Options` ganha **um campo por regra**, e não um campo "variante".
+As variantes conhecidas são valores prontos desse tipo. Na tela, `PresetPicker` escolhe uma delas e mostra
+"Personalizado" quando o jogador muda uma regra. Use `applying` para preservar o que não é regra, como o
+nível do computador e o número de jogadores:
+
+```swift
+PresetPicker(selection: options, presets: [("Fechado", .closed), ("Aberto", .open)],
+             applying: { current, preset in preset.with(level: current.level, players: current.players) })
+```
+
+As últimas opções escolhidas ficam guardadas por jogo. Teste cada regra ligada e desligada.
+
+### Jogos em tempo real
+
+Defesa de torres, arcade e afins implementam `RealtimeRules` no lugar de `GameRules`.
+
+- `tick` avança um passo fixo, 60 por segundo. Nunca consulte o relógio nem o tamanho da tela: velocidades e
+  posições são em casas e passos.
+- `apply` recebe a ação do jogador entre dois passos.
+- O mesmo começo com as mesmas ações nos mesmos passos dá o mesmo resultado. Prove isso em um teste, e
+  confira também que salvar no meio e continuar termina igual. `Tests/SuiteCoreTests` tem um exemplo.
+- Não há desfazer. O arquivo salvo é a posição, gravada a cada 10 segundos e ao pausar ou sair.
+- `State` é copiado a cada quadro: prefira vetores de `struct` pequenos. Centenas de inimigos cabem bem.
+
+Na tela, use `RealtimeSession` e `RealtimeScaffold`, que trazem relógio, pausa e velocidade (`speeds`). O jogo
+se pausa quando a janela perde o foco ou um menu abre, e aí não gasta nada. Desenhe tudo em um só `Canvas`,
+usando a fração do próximo passo para suavizar o movimento. Não crie uma view por inimigo.
+
+### Cartas
+
+`[Card].decks(2, jokersPerDeck: 2)` dá as 108 cartas do buraco, todas distintas. A carta não sabe se é
+curinga de jogo: no buraco o 2 também é, e isso pertence às regras.
+
+### Testes
+
+`checkRules` joga partidas ao acaso e confere determinismo, desfazer, refazer e salvar. A função `choose`
+que você passa precisa sortear uma jogada **legal**, ou devolver `nil` para parar; `invariant` é conferida em
+toda posição:
+
+```swift
+try checkRules(TorresRules.self, seed: 7,
+               choose: { state, random in random.element(of: TorresRules.legalMoves(in: state)) },
+               invariant: { state in #expect(state.cards.count == 52) })
+```
+
+Para montar posições específicas nos testes, dê a `State` um `public init` que recuse as impossíveis.
+
+### Peças prontas
+
+| Tipo | Para que serve |
+| --- | --- |
+| `GridPoint(linha, coluna)`, `GridDirection` | Casa e direção; `moved`, `path(to:)` |
+| `GridSize(rows:columns:)` | `points`, `contains`, `neighbors(of:)`, `index` e `point` |
+| `SeededGenerator` | `int(below:)`, `shuffled`, `element(of:)`, `chance(_:in:)` |
+| `Card`, `Suit`, `Rank` | Cartas; `[Card].decks(_:jokersPerDeck:)`, `sortedForHand()` |
+
+## 3. Escrever a tela
+
+Use `GameScaffold`, que já traz barra de ferramentas, menus, novo jogo, ajuda, espera e resultado.
+Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`board`) e as linhas do formulário
+(`optionsForm`, que pode faltar se o jogo não tem opções).
+
+- Tabuleiros retangulares: `GridBoard`, com desenho em `Canvas`, ponteiro, teclado e VoiceOver.
+- Cartas: `CardTable`, com arrasto, clique e animação. Copie `Games/Klondike`.
+- Dicas: faça a dica seguir `PuzzleHint` e use `HintAssistant` com `.hints(...)` no tabuleiro e
+  `.hintButton(...)` por fora de `GameScaffold`, como no Akari.
+- Pintar arrastando: junte as casas com `GridPoint.path(to:)` e jogue uma vez só no fim.
+- **Liquid Glass só em controles.** Use os botões padrão, `.buttonStyle(.glass)` ou `.glassEffect()`.
+  Casas, peças e cartas são opacas, como pede a orientação da Apple; isso também mantém o app leve.
+- Cores vêm de `Theme`, que já tem versão clara e escura. Informação nunca depende só de cor.
+- O app pode vir a ser distribuído. De um jogo comercial, aproveite só a mecânica: nome, desenho, textos,
+  personagens, fases e mapas são nossos. Não cite o nome original no app.
+- Desenhe tudo em código. Não use `Bundle.module` nem imagens de terceiros.
+- Textos em português do Brasil. Sem anúncios, contas, compras ou som que comece sozinho.
+
+## 4. Testar
+
+```bash
+scripts/jogos rules Torres
+```
+
+```bash
+GAMES=Torres scripts/jogos run
+```
+
+O primeiro compila e testa só as regras. O segundo abre o app só com o seu jogo. Antes de entregar, rode
+tudo com `scripts/jogos test`.
+
+Nunca use `swift build` direto: o SwiftPM guarda o manifesto em cache e ignora pastas novas sem avisar.
+Para trabalhar em paralelo na mesma pasta, dê um diretório próprio a cada um com `SCRATCH=.build-torres`.
+O script deixa no máximo duas compilações ao mesmo tempo.
+
+## Pronto quando
+
+- [ ] `checkRules` passa em muitas sementes, com uma invariante forte (por exemplo, as cartas se conservam).
+- [ ] Cada regra especial tem um teste.
+- [ ] Dá para jogar inteiro só com o mouse e só com o teclado.
+- [ ] Nos jogos em tempo real: pausa sozinho ao perder o foco e mantém 60 quadros por segundo com a tela cheia.
+- [ ] Desfazer volta até a última decisão do jogador, mesmo com o computador pensando.
+- [ ] Fechar no meio e abrir de novo continua a partida.
+- [ ] Fica bom no claro, no escuro e na menor janela.
+- [ ] Parado, o app usa perto de 0% de CPU.

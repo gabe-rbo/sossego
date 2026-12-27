@@ -1,0 +1,227 @@
+import AppKit
+import SuiteCore
+import SwiftUI
+
+/// Posição de cada célula na tela.
+public struct GridMetrics: Equatable, Sendable {
+    public let size: GridSize
+    /// Lado de uma célula, sempre em pontos inteiros para as linhas ficarem nítidas.
+    public let cell: CGFloat
+
+    public init(size: GridSize, fitting available: CGSize, maximumCell: CGFloat) {
+        self.size = size
+        let side = min(available.width / CGFloat(size.columns), available.height / CGFloat(size.rows))
+        cell = max(1, min(maximumCell, side).rounded(.down))
+    }
+
+    public var boardSize: CGSize {
+        CGSize(width: cell * CGFloat(size.columns), height: cell * CGFloat(size.rows))
+    }
+
+    public func rect(_ p: GridPoint) -> CGRect {
+        CGRect(x: CGFloat(p.column) * cell, y: CGFloat(p.row) * cell, width: cell, height: cell)
+    }
+
+    public func center(_ p: GridPoint) -> CGPoint {
+        CGPoint(x: (CGFloat(p.column) + 0.5) * cell, y: (CGFloat(p.row) + 0.5) * cell)
+    }
+
+    public func point(at location: CGPoint) -> GridPoint? {
+        let p = GridPoint(Int((location.y / cell).rounded(.down)), Int((location.x / cell).rounded(.down)))
+        return size.contains(p) ? p : nil
+    }
+}
+
+/// Um gesto do mouse ou trackpad sobre o tabuleiro.
+public struct GridPointerEvent: Equatable, Sendable {
+    public enum Phase: Sendable { case began, moved, ended }
+    public enum Button: Sendable {
+        case primary
+        /// Botão direito, toque com dois dedos ou Control com clique.
+        case secondary
+    }
+
+    public var phase: Phase
+    public var button: Button
+    /// `nil` quando o ponteiro sai do tabuleiro durante um arrasto.
+    public var cell: GridPoint?
+    public var location: CGPoint
+    /// Arestas, vértices e outros alvos finos podem ser calculados com `location`.
+    public var isShiftDown: Bool
+}
+
+/// Tabuleiro retangular desenhado em uma passada só, com ponteiro, teclado e VoiceOver.
+///
+/// Setas movem o cursor; as outras teclas chegam em `onKey` com a célula do cursor.
+public struct GridBoard<Overlay: View>: View {
+    public typealias Draw = (inout GraphicsContext, GridMetrics) -> Void
+
+    private let size: GridSize
+    private let maximumCell: CGFloat
+    private let label: (GridPoint) -> String
+    private let onPointer: (GridPointerEvent) -> Void
+    private let onKey: (GridPoint, KeyPress) -> Bool
+    private let draw: Draw
+    private let overlay: (GridMetrics) -> Overlay
+
+    @State private var cursor = GridPoint(0, 0)
+    @State private var isCursorVisible = false
+    @FocusState private var isFocused: Bool
+
+    /// - Parameters:
+    ///   - label: descrição da célula para o VoiceOver, incluindo o conteúdo.
+    ///   - onKey: devolva `true` se usou a tecla. Espaço é a ação principal do jogo.
+    ///   - overlay: peças que precisam de animação própria, posicionadas com `GridMetrics`.
+    public init(
+        size: GridSize,
+        maximumCell: CGFloat = 64,
+        label: @escaping (GridPoint) -> String,
+        onPointer: @escaping (GridPointerEvent) -> Void,
+        onKey: @escaping (GridPoint, KeyPress) -> Bool,
+        draw: @escaping Draw,
+        @ViewBuilder overlay: @escaping (GridMetrics) -> Overlay
+    ) {
+        self.size = size
+        self.maximumCell = maximumCell
+        self.label = label
+        self.onPointer = onPointer
+        self.onKey = onKey
+        self.draw = draw
+        self.overlay = overlay
+    }
+
+    public var body: some View {
+        GeometryReader { proxy in
+            let metrics = GridMetrics(size: size, fitting: proxy.size, maximumCell: maximumCell)
+            ZStack(alignment: .topLeading) {
+                Canvas { context, _ in draw(&context, metrics) }
+                    .accessibilityLabel("Tabuleiro")
+                    .accessibilityChildren { accessibleCells(metrics) }
+                overlay(metrics)
+                    .allowsHitTesting(false)
+                if isCursorVisible, isFocused {
+                    RoundedRectangle(cornerRadius: metrics.cell * 0.16)
+                        .strokeBorder(Theme.selection, lineWidth: 3)
+                        .frame(width: metrics.cell, height: metrics.cell)
+                        .offset(x: metrics.rect(cursor).minX, y: metrics.rect(cursor).minY)
+                        .allowsHitTesting(false)
+                }
+                PointerCatcher { phase, button, location, isShiftDown in
+                    let cell = metrics.point(at: location)
+                    if phase == .began {
+                        isFocused = true
+                        isCursorVisible = false
+                        if let cell { cursor = cell }
+                    }
+                    onPointer(GridPointerEvent(
+                        phase: phase, button: button, cell: cell, location: location, isShiftDown: isShiftDown))
+                }
+            }
+            .frame(width: metrics.boardSize.width, height: metrics.boardSize.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: [.down, .repeat], action: handleKey)
+        .onAppear { isFocused = true }
+        .onChange(of: size) { cursor = GridPoint(0, 0) }
+    }
+
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        let direction: GridDirection? = switch press.key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default: nil
+        }
+        if let direction {
+            // O primeiro toque só mostra onde o cursor está.
+            if isCursorVisible, size.contains(cursor.moved(direction)) { cursor = cursor.moved(direction) }
+            isCursorVisible = true
+            return .handled
+        }
+        guard onKey(cursor, press) else { return .ignored }
+        isCursorVisible = true
+        return .handled
+    }
+
+    private func accessibleCells(_ metrics: GridMetrics) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(size.points, id: \.self) { p in
+                Rectangle()
+                    .frame(width: metrics.cell, height: metrics.cell)
+                    .offset(x: metrics.rect(p).minX, y: metrics.rect(p).minY)
+                    .accessibilityLabel(label(p))
+                    .accessibilityAction { activate(p, .primary, metrics) }
+                    .accessibilityAction(named: "Ação secundária") { activate(p, .secondary, metrics) }
+            }
+        }
+    }
+
+    private func activate(_ p: GridPoint, _ button: GridPointerEvent.Button, _ metrics: GridMetrics) {
+        for phase in [GridPointerEvent.Phase.began, .ended] {
+            onPointer(GridPointerEvent(
+                phase: phase, button: button, cell: p, location: metrics.center(p), isShiftDown: false))
+        }
+    }
+}
+
+extension GridBoard where Overlay == EmptyView {
+    public init(
+        size: GridSize,
+        maximumCell: CGFloat = 64,
+        label: @escaping (GridPoint) -> String,
+        onPointer: @escaping (GridPointerEvent) -> Void,
+        onKey: @escaping (GridPoint, KeyPress) -> Bool,
+        draw: @escaping Draw
+    ) {
+        self.init(size: size, maximumCell: maximumCell, label: label, onPointer: onPointer, onKey: onKey,
+                  draw: draw, overlay: { _ in EmptyView() })
+    }
+}
+
+// MARK: Ponteiro
+
+/// O SwiftUI não entrega o botão secundário nem arrastos com ele, por isso esta camada em AppKit.
+private struct PointerCatcher: NSViewRepresentable {
+    typealias Handler = (GridPointerEvent.Phase, GridPointerEvent.Button, CGPoint, Bool) -> Void
+    let handler: Handler
+
+    func makeNSView(context: Context) -> CatcherView { CatcherView() }
+    func updateNSView(_ view: CatcherView, context: Context) {
+        view.handler = context.environment.isEnabled ? handler : nil
+    }
+
+    final class CatcherView: NSView {
+        var handler: Handler?
+        /// Botão do jogo e botão físico do gesto atual. Control com clique usa o esquerdo.
+        private var gesture: (button: GridPointerEvent.Button, isRight: Bool)?
+
+        override var isFlipped: Bool { true }
+
+        private func send(_ phase: GridPointerEvent.Phase, _ event: NSEvent, isRight: Bool) {
+            guard let gesture, gesture.isRight == isRight else { return }
+            if phase == .ended { self.gesture = nil }
+            handler?(phase, gesture.button, convert(event.locationInWindow, from: nil),
+                     event.modifierFlags.contains(.shift))
+        }
+
+        private func press(_ button: GridPointerEvent.Button, _ event: NSEvent, isRight: Bool) {
+            guard gesture == nil else { return } // Um botão por vez.
+            gesture = (button, isRight)
+            send(.began, event, isRight: isRight)
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            press(event.modifierFlags.contains(.control) ? .secondary : .primary, event, isRight: false)
+        }
+        override func mouseDragged(with event: NSEvent) { send(.moved, event, isRight: false) }
+        override func mouseUp(with event: NSEvent) { send(.ended, event, isRight: false) }
+        override func rightMouseDown(with event: NSEvent) { press(.secondary, event, isRight: true) }
+        override func rightMouseDragged(with event: NSEvent) { send(.moved, event, isRight: true) }
+        override func rightMouseUp(with event: NSEvent) { send(.ended, event, isRight: true) }
+        override func menu(for event: NSEvent) -> NSMenu? { nil }
+    }
+}

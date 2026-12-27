@@ -1,0 +1,48 @@
+import GameCatalog
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+@main
+struct SossegoApp: App {
+    var body: some Scene {
+        Window("Sossego", id: "biblioteca") {
+            LibraryView(store: .standard)
+                .frame(minWidth: 760, minHeight: 560)
+        }
+        .defaultSize(width: 1080, height: 740)
+        .commands {
+            SidebarCommands()
+            GameMenu()
+        }
+    }
+}
+
+/// Comandos do jogo aberto, com os atalhos de sempre do Mac.
+private struct GameMenu: Commands {
+    @FocusedValue(\.gameCommands) private var game
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("Novo jogo…", systemImage: "plus") { game?.newGame() }
+                .keyboardShortcut("n")
+                .disabled(game == nil)
+            Button("Recomeçar", systemImage: "arrow.counterclockwise") { game?.restart() }
+                .keyboardShortcut("r")
+                .disabled(game == nil)
+        }
+        CommandGroup(replacing: .undoRedo) {
+            Button("Desfazer", systemImage: "arrow.uturn.backward") { game?.undo?() }
+                .keyboardShortcut("z")
+                .disabled(game?.undo == nil)
+            Button("Refazer", systemImage: "arrow.uturn.forward") { game?.redo?() }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(game?.redo == nil)
+        }
+        CommandGroup(replacing: .help) {
+            Button("Como jogar", systemImage: "questionmark") { game?.help() }
+                .keyboardShortcut("?")
+                .disabled(game == nil)
+        }
+    }
+}
