@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Repetidos (Singles, Hitori): risque casas até que nenhum número se repita em uma fileira.
+/// Repetidos (Singles): risque casas até que nenhum número se repita em uma fileira.
 public enum SinglesRules: GameRules {
     public typealias Options = SinglesOptions
     public typealias State = SinglesState

@@ -51,7 +51,12 @@ struct SinglesPainter {
                     .font(.system(size: side * (mark == .shaded ? 0.36 : 0.44), weight: mark == .shaded ? .regular : .semibold, design: .rounded))
                     .foregroundStyle(color),
                 at: center)
-            // O contorno avisa do erro sem depender da cor.
+            // O contorno avisa do erro sem depender da cor: cheio em casas que se contrariam, tracejado em casas isoladas.
+            if analysis.enclosed.contains(cell) {
+                context.stroke(
+                    tile(cell, 0.06), with: .color(Theme.error),
+                    style: StrokeStyle(lineWidth: thick * 1.2, lineCap: .round, dash: [side * 0.1, side * 0.14]))
+            }
             if isWrong { context.stroke(tile(cell, 0.06), with: .color(Theme.error), lineWidth: thick * 1.2) }
         }
         for cell in hint?.evidence ?? [] where hinted[cell] == nil {
