@@ -134,14 +134,33 @@ private func place(_ state: inout TurretState) {
     }
 
     @Test func spinningCannotHoldTheStoneForever() {
-        var state = tower(.block, x: 4, y: TurretState.height - 2)
-        var ticks = 0
-        while state.count == 1, ticks < 2_000 {
-            _ = Rules.apply(.rotate(clockwise: true), to: &state)
-            Rules.tick(&state)
-            ticks += 1
+        for shape in TurretShape.allCases {
+            for every in [1, 10, 30] {
+                var state = tower(shape, x: 4)
+                state.stone.y = TurretState.height - state.stone.height
+                var ticks = 0
+                while state.count == 1, ticks < 3_000 {
+                    if ticks % every == 0 { _ = Rules.apply(.rotate(clockwise: true), to: &state) }
+                    Rules.tick(&state)
+                    ticks += 1
+                }
+                #expect(state.count == 2 && ticks < 900, "\(shape) a cada \(every)")
+            }
         }
-        #expect(state.count == 2 && ticks <= Rules.lockTicks * (Rules.lockResetLimit + 1) + 1)
+    }
+
+    @Test func theNextStoneGoesWhereThePointerIs() {
+        var state = tower(.pair, x: 5)
+        _ = Rules.apply(.aim(2), to: &state)
+        for _ in 0..<2 {
+            #expect(state.stone.x == state.wrapped(2 - (state.stone.width - 1) / 2))
+            _ = Rules.apply(.drop, to: &state)
+        }
+        // Mexer pelo teclado esquece o ponteiro.
+        _ = Rules.apply(.hold(1), to: &state)
+        _ = Rules.apply(.hold(0), to: &state)
+        _ = Rules.apply(.drop, to: &state)
+        #expect(state.stone.x == (state.width - state.stone.width) / 2)
     }
 
     @Test func fullCoursesLeaveAndWhatIsAboveComesDown() {

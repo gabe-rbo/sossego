@@ -2,7 +2,7 @@ import SuiteCore
 
 /// Despensa: o camundongo junta farelos entre as estantes, fugindo dos gatos.
 public enum PantryRules: RealtimeRules {
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = PantryOptions()
 
     public static let mouseSpeed = 12
@@ -103,10 +103,17 @@ public enum PantryRules: RealtimeRules {
             state.mouse.cell = state.mouse.cell.moved(state.mouse.heading)
             collect(&state)
             if let other = maze.holes[state.mouse.cell] {
+                let entrance = state.mouse.cell
                 state.mouse.cell = other
-                if state.goal == other { state.goal = nil }
                 if !maze.isFloor(other.moved(state.mouse.heading)) {
                     state.mouse.heading = maze.openDirections(from: other)[0]
+                }
+                // Clicar numa toca, em qualquer das bocas, é atravessá-la e parar na saída.
+                if state.goal == other || state.goal == entrance {
+                    state.goal = nil
+                    state.mouse.isMoving = false
+                    state.mouse.step = 0
+                    return
                 }
             }
             steer(&state)

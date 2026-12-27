@@ -168,6 +168,10 @@ public struct TurretState: Codable, Equatable, Sendable {
     var lockTimer = 0
     /// Quantas vezes um movimento já adiou o assentamento desta pedra.
     var lockResets = 0
+    /// A fiada mais baixa que a pedra já alcançou: só descer além dela recomeça a contagem.
+    var deepest = 0
+    /// A última coluna apontada pelo mouse; a próxima pedra vai para ela.
+    var aimed: Int?
     /// Lado segurado: -1, 0 ou 1, e há quantos passos.
     var held = 0
     var heldTicks = 0

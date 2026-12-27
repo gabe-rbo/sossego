@@ -131,6 +131,17 @@ private func nextGoal(_ state: PantryState) -> GridDirection? {
         #expect(state.mouse.cell == GridPoint(11, 17))
     }
 
+    @Test func clickingAHoleGoesThroughAndStops() {
+        for mouth in [GridPoint(1, 1), GridPoint(11, 17)] {
+            var state = quiet()
+            state.mouse = Walker(cell: GridPoint(3, 1), heading: .up)
+            #expect(Rules.apply(.go(mouth), to: &state))
+            run(&state, 600)
+            #expect(!state.mouse.isMoving && state.goal == nil)
+            #expect(state.mouse.cell == GridPoint(11, 17) || state.mouse.cell == GridPoint(1, 1))
+        }
+    }
+
     @Test func clickingWalksThereOnItsOwn() {
         var state = quiet()
         #expect(!Rules.apply(.go(GridPoint(0, 0)), to: &state))

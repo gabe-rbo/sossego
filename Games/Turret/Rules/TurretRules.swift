@@ -2,7 +2,7 @@ import SuiteCore
 
 /// Torreão: pedras descem numa torre redonda, que dá a volta. Uma fiada completa sai.
 public enum TurretRules: RealtimeRules {
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = TurretOptions()
 
     /// Passos apoiada antes de assentar, e quantas vezes um movimento pode recomeçar a contagem.
@@ -20,9 +20,11 @@ public enum TurretRules: RealtimeRules {
         var random = SeededGenerator(seed: seed)
         let width = options.width.columns
         let stone = spawn(shapes: options.stones.shapes, width: width, random: &random)
-        return TurretState(
+        var state = TurretState(
             width: width, pace: options.pace, stones: options.stones,
             cells: Array(repeating: nil, count: width * TurretState.height), stone: stone, random: random)
+        state.deepest = stone.y + stone.height
+        return state
     }
 
     public static func status(of state: TurretState) -> GameStatus {
@@ -46,6 +48,7 @@ public enum TurretRules: RealtimeRules {
             guard direction != state.held else { return false }
             state.held = direction
             state.heldTicks = 0
+            if direction != 0 { state.aimed = nil }
             // O toque anda já, sem esperar o próximo passo.
             if direction != 0 { shift(&state, by: direction) }
             return true
@@ -61,7 +64,9 @@ public enum TurretRules: RealtimeRules {
             settle(&state)
             return true
         case .aim(let column):
-            return aim(&state, at: column)
+            let isNew = state.aimed != column
+            state.aimed = column
+            return aim(&state, at: column) || isNew
         }
     }
 
@@ -72,18 +77,30 @@ public enum TurretRules: RealtimeRules {
             let extra = state.heldTicks - repeatDelay
             if extra >= 0, extra % repeatEvery == 0 { shift(&state, by: state.held) }
         }
-        if fits(state.stone, moved: 0, 1, in: state) {
-            state.lockTimer = 0
+        let isResting = !fits(state.stone, moved: 0, 1, in: state)
+        if isResting {
+            state.fallTimer = 0
+        } else {
             state.fallTimer += 1
             let interval = state.isLowering ? min(loweringTicks, fallTicks(of: state)) : fallTicks(of: state)
             if state.fallTimer >= interval {
                 state.fallTimer = 0
                 state.stone.y += 1
+                if state.stone.y + state.stone.height > state.deepest {
+                    state.deepest = state.stone.y + state.stone.height
+                    state.lockTimer = 0
+                    state.lockResets = 0
+                    return
+                }
             }
-        } else {
-            state.fallTimer = 0
+        }
+        // Depois de tocar, o prazo corre mesmo que um giro a deixe no ar: senão girar a seguraria para sempre.
+        if isResting || state.lockTimer > 0 {
             state.lockTimer += 1
-            if state.lockTimer >= lockTicks { settle(&state) }
+            if state.lockTimer >= lockTicks {
+                state.stone.y = landingRow(of: state)
+                settle(&state)
+            }
         }
     }
 
@@ -194,7 +211,12 @@ public enum TurretRules: RealtimeRules {
         state.heldTicks = 0
         state.stone = spawn(shapes: state.stones.shapes, width: state.width, random: &state.random)
         state.count += 1
-        if isAboveTop || !fits(state.stone, moved: 0, 0, in: state) { state.isOver = true }
+        state.deepest = state.stone.y + state.stone.height
+        if isAboveTop || !fits(state.stone, moved: 0, 0, in: state) {
+            state.isOver = true
+        } else if let aimed = state.aimed {
+            _ = aim(&state, at: aimed)
+        }
     }
 
     /// Tira as fiadas cheias, desce o que está acima e corta as ligações que passavam por elas.
