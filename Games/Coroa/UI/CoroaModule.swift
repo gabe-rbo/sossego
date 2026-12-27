@@ -8,7 +8,7 @@ public enum CoroaModule: GameModule {
     public static let info = GameInfo(
         id: "coroa",
         title: "A Coroa Partida",
-        tagline: "Um RPG clássico: vilas, masmorras, lutas por turnos e um rei para acordar.",
+        tagline: "RPG clássico: masmorras, turnos e um rei para acordar.",
         family: .adventure,
         rules: [
             "O feiticeiro Nerval partiu a coroa do rei em **três pedaços**. Ache os três, cada um com um guardião, e "
@@ -74,8 +74,9 @@ private struct CoroaScreen: View {
                 Picker("Monstros no caminho", selection: options.encounters) {
                     ForEach(CoroaOptions.Encounters.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                Text(note(options.wrappedValue)).font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: 260, alignment: .leading)
+                Text(note(options.wrappedValue)).font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: 210, alignment: .leading)
             })
         // As batalhas tocam os próprios efeitos, no tempo da animação. Aqui, só o fim da aventura.
         .sounds(chimes, music: music, in: session) { _, _ in nil }

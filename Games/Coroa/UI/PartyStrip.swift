@@ -46,7 +46,7 @@ struct PartyStrip: View {
         .overlay {
             RoundedRectangle(cornerRadius: 11).strokeBorder(turn == index ? Theme.selection : Theme.line, lineWidth: turn == index ? 2 : 1)
         }
-        .opacity(life == 0 ? 0.6 : 1)
+        .available(life > 0)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(hero.kind.name), nível \(hero.level), vida \(life) de \(topLife), energia \(energy) de \(topEnergy)")
     }

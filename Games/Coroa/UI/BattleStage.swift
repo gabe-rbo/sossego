@@ -48,7 +48,7 @@ struct BattleStage: View {
             Text(playback.caption.isEmpty ? " " : playback.caption)
                 .font(.callout.weight(.medium))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .background(Theme.cell, in: .capsule)

@@ -54,7 +54,7 @@ struct SheetView: View {
                 } label: {
                     row(choice, isMarked: index == marked)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.drawn)
                 .disabled(!choice.isEnabled)
                 .onHover { if $0 { cursor = index } }
                 .accessibilityHint(choice.help)
@@ -70,7 +70,7 @@ struct SheetView: View {
             }
             Text(choice.title).lineLimit(1).layoutPriority(1)
             Spacer(minLength: 4)
-            Text(choice.trailing).font(.callout).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
+            Text(choice.trailing).font(.callout).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
