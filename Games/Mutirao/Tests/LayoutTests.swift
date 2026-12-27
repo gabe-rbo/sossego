@@ -3,16 +3,31 @@ import SuiteCore
 import Testing
 #if canImport(AppKit)
 import AppKit
+#elseif os(Windows)
+import WinSDK
 #endif
 
 /// Nada no mapa cobre um nome, da menor à maior janela.
 @Suite struct LayoutTests {
-    /// Com a letra da tela no Mac; nos outros sistemas, um pouco mais larga que ela.
+    /// Com a letra da tela, no Mac e no Windows; em outro sistema, um pouco mais larga que ela.
     static func measure(_ text: String) -> Double {
         #if canImport(AppKit)
-        NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 10, weight: .semibold)]).size().width
+        return NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 10, weight: .semibold)]).size().width
+        #elseif os(Windows)
+        // Medida grande e reduzida, para o arredondamento não contar.
+        let screen = CreateCompatibleDC(nil), units = 1000.0
+        let font = "Segoe UI Semibold".withCString(encodedAs: UTF16.self) {
+            CreateFontW(-Int32(units), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 0, 0, $0)
+        }
+        let before = SelectObject(screen, font), letters = Array(text.utf16)
+        var size = SIZE()
+        GetTextExtentPoint32W(screen, letters, Int32(letters.count), &size)
+        SelectObject(screen, before)
+        DeleteObject(font)
+        DeleteDC(screen)
+        return Double(size.cx) / units * 10
         #else
-        Double(text.count) * 6
+        return Double(text.count) * 6
         #endif
     }
 
@@ -22,6 +37,11 @@ import AppKit
     static let sizes: [(Double, Double)] =
         [348, 354, 372, 390, 408, 432, 450, 480, 540, 600, 708, 1002].flatMap { width in [390, 432, 480, 600, 798].map { (width, $0) } }
         + [456, 468, 480, 492, 504, 510, 528, 546, 570, 600, 630, 648].flatMap { width in [240, 252, 282, 300, 348, 432].map { (width, $0) } }
+
+    /// Uma letra que não existe mediria zero, e tudo caberia.
+    @Test func measuresLikeTheScreen() {
+        #expect((45...90).contains(Self.measure("Porto Alegre")), "\(Self.measure("Porto Alegre"))")
+    }
 
     @Test(arguments: sizes) func nothingCoversAName(width: Double, height: Double) {
         let layout = MutiraoLayout(width: width, height: height, measure: Self.measure)
