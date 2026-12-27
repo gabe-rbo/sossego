@@ -6,8 +6,9 @@
 #   scripts/jogos rules Nome [filtro]   testa só as regras de um jogo ou kit, sem compilar interface (rápido)
 #   scripts/jogos run                   monta e abre o app
 #   scripts/jogos app                   monta dist/Sossego.app; com GAMES ou SCRATCH, monta na pasta de compilação
-#   scripts/jogos entregar              testa e monta dist/Sossego.app com o que está gravado no git
+#   scripts/jogos entregar              testa e monta dist/Sossego.app com o que está gravado no git, e limpa
 #   scripts/jogos pacote                faz Sossego-mac.zip e o .sha256 dele, ao lado do app já montado
+#   scripts/jogos limpar [horas]        apaga as compilações .build* paradas há mais de tantas horas (3; ao entregar, 6)
 #   scripts/jogos new Nome              cria a pasta de um jogo a partir do modelo
 #
 # Variáveis:
@@ -143,7 +144,29 @@ deliver() {
     rm -rf dist/Sossego.app
     mv "$new" dist/Sossego.app
     echo "Entregue: $root/dist/Sossego.app"
+    # As compilações de jogos já prontos somam dezenas de GB em um dia de trabalho.
+    clean_builds 6
 }
+
+# Apaga só o que o compilador refaz. Anotações, roteiros e fotos guardados na mesma pasta ficam.
+clean_builds() {
+    local hours="${1:-3}" dir item
+    [[ "$hours" =~ ^[0-9]+$ ]] || { echo "Uso: scripts/jogos limpar [horas]" >&2; exit 1; }
+    for dir in .build* .build-entrega/build; do
+        [ -f "$dir/workspace-state.json" ] && [ ! -L "$dir" ] || continue
+        # Usada há pouco, ou por um processo aberto agora: compilação, testes ou o app montado nela.
+        [ -z "$(find "$dir" -maxdepth 1 -mmin "-$((hours * 60 + 1))" | head -1)" ] || continue
+        ! pgrep -f -- "${dir//./\\.}(/| |$)" >/dev/null || continue
+        for item in .buildSystem_debug .buildSystem_release .lock CACHEDIR.TAG artifacts checkouts debug \
+            manifest.pif out plugins release repositories workspace-state.json Sossego.app; do
+            rm -rf "${dir:?}/$item"
+        done
+        rmdir "$dir" 2>/dev/null && echo "Apagada: $dir" || echo "Limpa, com arquivos seus: $dir"
+    done
+    echo "Livres no disco: $(free_space) GB"
+}
+
+free_space() { df -g . | awk 'NR == 2 { print $4 }'; }
 
 new_game() {
     local name="${1:-}"
@@ -189,7 +212,10 @@ watch_tests() {
 command="${1:-build}"
 [ $# -gt 0 ] && shift
 check_layout
-case "$command" in build|test|app|run) wait_for_slot ;; esac
+case "$command" in build|test|app|run)
+    [ "$(free_space)" -ge 10 ] || echo "Só $(free_space) GB livres no disco. Apague compilações antigas com: scripts/jogos limpar" >&2
+    wait_for_slot ;;
+esac
 case "$command" in
     build) xcrun swift build "${FLAGS[@]}" "$@" 2>&1 | quiet ;;
     test)
@@ -205,6 +231,7 @@ case "$command" in
     run) build_app; open -n "$APP" 8>&- 9>&- ;;
     entregar) deliver ;;
     pacote) package ;;
+    limpar) clean_builds "$@" ;;
     new) new_game "$@" ;;
     *) sed -n '2,19p' "$0"; exit 1 ;;
 esac
