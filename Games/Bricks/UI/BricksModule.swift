@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import BricksRules
 import SuiteCore
 import SuiteUI
@@ -33,6 +34,8 @@ private struct BricksScreen: View {
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
+    @State private var chimes = Chimes()
+    @AppStorage("bricks-som") private var hasSound = false
 
     init(store: SaveStore) {
         _session = State(initialValue: RealtimeSession(game: BricksModule.info.id, store: store))
@@ -54,13 +57,30 @@ private struct BricksScreen: View {
                                symbol: "flag.checkered")
                 }
             },
-            board: { _, _ in BricksBoard(session: session) },
+            board: { _, _ in
+                BricksBoard(session: session)
+                    .background {
+                        if hasSound {
+                            Live(session) { state, _ in
+                                BricksSounds(chimes: chimes, values: .init(state)).equatable()
+                            }
+                        }
+                    }
+            },
             optionsForm: { options in
                 Picker("Dificuldade", selection: options.difficulty) {
                     ForEach(BricksOptions.Difficulty.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle("Sem fim", isOn: options.endless)
             })
+        .toolbar {
+            ToolbarItem {
+                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
+                    .help(hasSound ? "Desligar o som" : "Ligar o som")
+            }
+        }
+        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
+        .onDisappear { chimes.rest() }
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }

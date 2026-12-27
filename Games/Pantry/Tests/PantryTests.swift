@@ -65,7 +65,7 @@ private func nextGoal(_ state: PantryState) -> GridDirection? {
             var seen: Set = [maze.basket]
             var queue = [maze.basket]
             while let point = queue.popLast() {
-                for other in maze.openDirections(from: point).map { point.moved($0) } where seen.insert(other).inserted {
+                for other in maze.openDirections(from: point).map({ point.moved($0) }) where seen.insert(other).inserted {
                     queue.append(other)
                 }
             }

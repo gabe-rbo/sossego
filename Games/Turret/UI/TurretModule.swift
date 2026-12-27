@@ -1,4 +1,5 @@
 import ArcadeKit
+import ChimeKit
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -35,6 +36,8 @@ private struct TurretScreen: View {
     /// O recorde de antes desta partida, para saber se ela o superou.
     @State private var best = 0
     private let records: ScoreRecords
+    @State private var chimes = Chimes()
+    @AppStorage("turret-som") private var hasSound = false
 
     init(store: SaveStore) {
         _session = State(initialValue: RealtimeSession(game: TurretModule.info.id, store: store))
@@ -55,7 +58,16 @@ private struct TurretScreen: View {
                     GameResult("Fim da obra", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
-            board: { _, _ in TurretBoard(session: session) },
+            board: { _, _ in
+                TurretBoard(session: session)
+                    .background {
+                        if hasSound {
+                            Live(session) { state, _ in
+                                TurretSounds(chimes: chimes, values: .init(state)).equatable()
+                            }
+                        }
+                    }
+            },
             optionsForm: { options in
                 Picker("Ritmo", selection: options.pace) {
                     ForEach(TurretOptions.Pace.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -67,6 +79,14 @@ private struct TurretScreen: View {
                     ForEach(TurretOptions.Stones.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
             })
+        .toolbar {
+            ToolbarItem {
+                Toggle("Som", systemImage: hasSound ? "speaker.wave.2" : "speaker.slash", isOn: $hasSound)
+                    .help(hasSound ? "Desligar o som" : "Ligar o som")
+            }
+        }
+        .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
+        .onDisappear { chimes.rest() }
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }
