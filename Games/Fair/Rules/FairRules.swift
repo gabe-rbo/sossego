@@ -187,6 +187,7 @@ public enum FairRules: GameRules {
         var reward = Reward(stage: [4, 5, 7][state.stage.rawValue], hands: 2 * state.handsLeft)
         let (step, cap) = state.has(.bigSpender) ? (20, 8) : (25, 4)
         reward.surplus = min(cap, (state.score - state.target) * 100 / max(1, state.target) / step)
+        if state.has(.sackRace) { reward.extra = -2 }
         state.money += reward.total
         state.lastReward = reward
         for number in state.trinkets.indices {

@@ -322,9 +322,7 @@ public struct FairState: Codable, Equatable, Sendable {
     /// A regra especial em vigor, só na rodada do leilão.
     public var rule: Auctioneer? { stage == .auction && !isShopping ? auctioneer : nil }
 
-    public var handSize: Int {
-        9 + (has(.accordion) ? kindsThisRound.count : 0) - (has(.sackRace) ? 1 : 0)
-    }
+    public var handSize: Int { 9 + (has(.accordion) ? kindsThisRound.count : 0) }
     public var handsPerRound: Int { 3 + (has(.extraToken) ? 1 : 0) }
     public var discardsPerRound: Int { 3 + (has(.sackRace) ? 2 : 0) }
 }

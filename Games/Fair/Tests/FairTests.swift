@@ -147,14 +147,16 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         #expect(try total(rising, [.neighbours]) == base * (4 + 20))
         #expect(try total("Kc Ke", [.twins]) == (38 + 13) * 2)
         #expect(try total("7c 7e 7o", [.filling]) == (30 + 7 * 5) * 3)
-        #expect(try total("Kc 2o 3e", [.vanguard]) == (8 + 13) * 2)
+        #expect(try total("Kc 2o 3e", [.vanguard]) == (8 + 13 + 70) * 5)
+        #expect(try total("Kc Ke", [.vanguard]) == 76, "empatar não é ser a maior")
         #expect(try total(falling, [.tailLight]) == base * (4 + 12))
         #expect(try total("Ke Kc", [.farewell]) == (38 + 26) * 2)
         #expect(try total("Ke Kc", [.ringToss]) == (38 + 30) * 2)
         #expect(try total("Kc Ke", [.ringToss]) == 76)
         #expect(try total("Kc Kp", [.greasyPole]) == (38 + 12) * 2)
         #expect(try total("Kc Ac", [.loveNote]) == 23 * 6)
-        #expect(try money("Ko Ke", [.fishing]) == 1)
+        #expect(try money("Ke Ko", [.fishing]) == 2)
+        #expect(try money("Ko Ke", [.fishing]) == 0)
         #expect(try total("Kc 5e 5o", [.peanutBrittle]) == 22 * (2 + 12))
         #expect(try total("Kc Qc Ke Qe", [.cornQueen]) == 925, "74 × (2 × 2,5 × 2,5)")
         #expect(try total("2o Ac", [.candyApple]) == 46)
@@ -202,7 +204,8 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         #expect(try total("Kc Ke", [.crescendo], change: { $0.lastKind = .trips }) == 76)
         #expect(try total("7c 7e 7o", [.repertoire], change: { $0.kindsThisRound = [.pair, .pair] }) == 51 * 13)
         #expect(try total("Kc Ke", [.halfway], change: { $0.score = $0.target / 2 }) == 38 * 17)
-        #expect(try total("Kc Ke", [.comeback], change: { $0.handsLeft = 1 }) == 304)
+        #expect(try total("Kc Ke", [.comeback], change: { $0.kindsThisRound = [.pair] }) == 228)
+        #expect(try total("Kc Ke", [.comeback]) == 76, "na primeira mão não há virada")
         #expect(try total("Kc Ke", [.countedCoins]) == 38 * 11)
         #expect(try total("Kc Ke", [.countedCoins], change: { $0.money = 7 }) == 76)
         #expect(try total("Kc Ke", [.kitty], change: { $0.money = 4 }) == 152)
@@ -346,6 +349,12 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         state.score = 500
         state = try #require(Rules.applying(.play(cards("Kc Ke")), to: state))
         #expect(state.lastReward?.surplus == 8)
+
+        state = try table("Kc Ke 3p", [.sackRace])
+        state.target = 1
+        state.discardsLeft = 5
+        state = try #require(Rules.applying(.play(cards("Kc Ke")), to: state))
+        #expect(state.lastReward?.extra == -2)
     }
 
     @Test func theShopSellsAndTheNextRoundDeals() throws {

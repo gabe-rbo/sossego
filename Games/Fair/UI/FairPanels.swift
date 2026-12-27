@@ -114,7 +114,7 @@ struct FairShop: View {
                 if let reward = state.lastReward {
                     Text("Rodada vencida: +R$ \(reward.total)").font(.title3.weight(.semibold))
                     Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
-                        + (reward.extra > 0 ? " · extras \(reward.extra)" : ""))
+                        + (reward.extra != 0 ? " · extras \(reward.extra)" : ""))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

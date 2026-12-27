@@ -189,8 +189,9 @@ public enum FairScoring {
                     case .neighbours where previous.map({ areNeighbours($0, rank) }) == true: add(trinket, .mult(5))
                     case .caller where number > 0 && !own.isDisjoint(with: suits[0]): add(trinket, .mult(4))
                     case .farewell where isLast: add(trinket, .points(2 * value(rank)))
-                    case .vanguard where number == 0 && line.count > 1 && heights[0] == heights.max():
-                        add(trinket, .times(2))
+                    case .vanguard where number == 0 && line.count > 1 && heights.dropFirst().max()! < heights[0]:
+                        add(trinket, .points(70))
+                        add(trinket, .mult(4))
                     case .tailLight where isLast && line.count > 1 && heights[number] == heights.min():
                         add(trinket, .mult(12))
                     case .loveNote where own.contains(.hearts)
@@ -200,7 +201,8 @@ public enum FairScoring {
                         add(trinket, .mult(5))
                     case .ringToss where own.contains(.spades) && number % 2 == 0: add(trinket, .points(30))
                     case .greasyPole where own.contains(.clubs): add(trinket, .points(6 * (number + 1)))
-                    case .fishing where own.contains(.diamonds) && isEnd: add(trinket, .money(1))
+                    case .fishing where own.contains(.diamonds) && number > 0 && isBlack(suits[number - 1]):
+                        add(trinket, .money(2))
                     case .peanutBrittle where (2...6).contains(rank.rawValue) && previous.map(isFace) == true:
                         add(trinket, .mult(12))
                     case .cornQueen where rank == .queen && previous == .king: add(trinket, .times(2.5))
@@ -263,7 +265,7 @@ public enum FairScoring {
             case .crescendo where state.lastKind.map({ kind > $0 }) == true: add(source, .times(2))
             case .repertoire: add(source, .mult(Double(5 * Set(state.kindsThisRound + [kind]).count)))
             case .halfway where state.score * 2 >= state.target: add(source, .mult(15))
-            case .comeback where state.handsLeft == 1 && state.score * 4 < state.target: add(source, .times(4))
+            case .comeback where !state.kindsThisRound.isEmpty && state.score * 4 < state.target: add(source, .times(3))
             case .countedCoins where state.money % 2 == 0: add(source, .mult(9))
             case .kitty where state.money < 5: add(source, .times(2))
             case .tip where isRising(line): add(source, .money(1))
