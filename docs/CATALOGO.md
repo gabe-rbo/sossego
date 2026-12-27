@@ -67,6 +67,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Mancala | Tabuleiro |
 | Gomoku | Tabuleiro |
 | Veredas, inspirado em Carcassonne ★ | Tabuleiro |
+| Sumiço no Casarão, inspirado em Detetive | Tabuleiro |
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
 | Fuxico, inspirado em Azul ★ | Tabuleiro |
 | Empório, inspirado em Splendor ★ | Tabuleiro |

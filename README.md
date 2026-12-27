@@ -1,13 +1,13 @@
 # Sossego
 
-**71 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**72 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 24 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 25 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -95,6 +95,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Quatro em linha](Games/QuatroEmLinha/README.md) 📶 | Solte as peças nas colunas e feche uma linha de quatro antes do adversário. |
 | [Reversi](Games/Reversi/README.md) 📶 | Cerque as peças do adversário e vire o tabuleiro a seu favor. |
 | [Rincão](Games/Rincao/README.md) 📶 | Abra estradas, erga ranchos e vilas, e negocie com os vizinhos do vale. |
+| [Sumiço no Casarão](Games/Casarao/README.md) 📶 | Descubra quem levou a coruja de prata, com o quê e onde a escondeu. |
 | [Trilha](Games/Trilha/README.md) 📶 | Alinhe três peças, tire as do adversário e não deixe que ele se mexa. |
 | [Tropeada](Games/Tropeada/README.md) 📶 | Junte cargas, abra trilhas com a sua tropa de mulas e entregue as encomendas entre as vilas. |
 | [Veredas](Games/Veredas/README.md) 📶 | Monte a paisagem peça por peça e dispute trilhas, matas e campos. |
