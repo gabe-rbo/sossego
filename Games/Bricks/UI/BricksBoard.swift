@@ -1,0 +1,104 @@
+import ArcadeKit
+import BricksRules
+import SuiteUI
+import SwiftUI
+
+/// O campo: desenho, teclado e mouse.
+struct BricksBoard: View {
+    let session: RealtimeSession<BricksRules>
+    let state: BricksState
+    let progress: Double
+
+    @FocusState private var isFocused: Bool
+    /// Direções seguradas no teclado agora.
+    @State private var held: Set<Int> = []
+    @State private var isPressing = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = max(1, min(proxy.size.width / BricksState.width, proxy.size.height / BricksState.height, 70))
+            Canvas { context, _ in
+                BricksDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
+            }
+            .frame(width: unit * BricksState.width, height: unit * BricksState.height)
+            .contentShape(.rect)
+            .onContinuousHover { phase in
+                if case .active(let location) = phase { session.send(.aim(location.x / unit)) }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        isFocused = true
+                        if session.isPaused, !isPressing { session.resume() }
+                        session.send(.aim(value.location.x / unit))
+                        if !isPressing { session.send(.launch) }
+                        isPressing = true
+                    }
+                    .onEnded { _ in isPressing = false })
+            .accessibilityElement()
+            .accessibilityLabel(
+                "Quebra-muro: \(state.score) pontos, \(state.lives) vidas, \(state.breakableLeft) tijolos")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: [.down, .up], action: handle)
+        .onAppear { isFocused = true }
+        // Uma pausa solta as teclas; na volta o campo recebe o teclado e o que ainda está apertado.
+        .onChange(of: session.isPaused) {
+            if session.isPaused {
+                held = []
+            } else {
+                sendHeld()
+                Task { isFocused = true }
+            }
+        }
+        .onChange(of: session.isPreparing) {
+            if !session.isPreparing {
+                held = []
+                Task { isFocused = true }
+            }
+        }
+        .onChange(of: isFocused) {
+            if !isFocused {
+                held = []
+                sendHeld()
+            }
+        }
+    }
+
+    private func sendHeld() {
+        session.send(.push(held.reduce(0, +)))
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        guard !session.status.isFinished else { return .ignored }
+        let direction: Int? = switch press.key {
+        case .leftArrow: -1
+        case .rightArrow: 1
+        default:
+            switch press.characters.lowercased() {
+            case "a": -1
+            case "d": 1
+            default: nil
+            }
+        }
+        if let direction {
+            if press.phase == .down {
+                if session.isPaused { session.resume() }
+                held.insert(direction)
+            } else {
+                held.remove(direction)
+            }
+            sendHeld()
+            return .handled
+        }
+        guard press.key == .space || press.key == .upArrow else { return .ignored }
+        if press.phase == .down {
+            if session.isPaused { session.resume() } else { session.send(.launch) }
+        }
+        return .handled
+    }
+}
