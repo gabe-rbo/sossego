@@ -140,7 +140,7 @@ enum Traffic {
             guard let next = Hex.neighbor(cell, side) else { continue }
             if crowd.contains(next, where: { other in
                 cars[other].exit == Hex.opposite(side) && cars[other].travelled > 0.8
-                    && cars[other].waited > waited + 50 && cars[other].waited < patience
+                    && cars[other].waited > waited + 50 && cars[other].waited < despair
             }) { return false }
         }
         // Não para em cima do cruzamento.

@@ -47,39 +47,47 @@ struct StopsView: View, Equatable {
     }
 }
 
+/// Para que lado de um ponto a fila se estende.
+enum QueueSide: CaseIterable {
+    case right, left, below, above
+
+    static let step = 0.33
+    /// Do centro do ponto ao começo da fila, já contando o abrigo e o anel de lotação.
+    private static let gap = 0.8
+
+    func corner(of stop: Vector, width: Double, height: Double) -> (left: Double, top: Double) {
+        switch self {
+        case .right: (stop.x + Self.gap, stop.y - height / 2)
+        case .left: (stop.x - Self.gap - width, stop.y - height / 2)
+        case .below: (stop.x - width / 2, stop.y + Self.gap)
+        case .above: (stop.x - width / 2, stop.y - Self.gap - height)
+        }
+    }
+
+    /// Lugar de uma fila de duas fileiras, para nada mais ocupar.
+    func room(of stop: Vector) -> CGRect {
+        let (width, height) = (5 * Self.step, 2 * Self.step), (left, top) = corner(of: stop, width: width, height: height)
+        return CGRect(x: left, y: top, width: width, height: height)
+    }
+}
+
 /// As filas, por cima dos bondes. Mudam poucas vezes por segundo.
 struct QueuesView: View, Equatable {
     struct Queue: Equatable {
         var position: Vector
-        var gap: Double
+        var side: QueueSide
         var isCrowded: Bool
-        var opensLeft: Bool
         var waiting: [Place]
     }
 
     let queues: [Queue]
     let camera: Camera
 
-    init(_ state: BondesState, camera: Camera) {
+    init(_ state: BondesState, network: Network, camera: Camera) {
         self.camera = camera
-        queues = state.stops.indices.compactMap { index in
-            let stop = state.stops[index]
-            guard !stop.waiting.isEmpty else { return nil }
-            return Queue(position: stop.position, gap: stop.hasShelter ? 0.8 : 0.7, isCrowded: stop.isCrowded,
-                         opensLeft: Self.opensLeft(index, state), waiting: stop.waiting)
+        queues = zip(state.stops, network.queueSides).compactMap { stop, side in
+            stop.waiting.isEmpty ? nil : Queue(position: stop.position, side: side, isCrowded: stop.isCrowded, waiting: stop.waiting)
         }
-    }
-
-    /// A fila fica à direita, a não ser que cubra outro ponto e haja espaço à esquerda.
-    nonisolated static func opensLeft(_ index: Int, _ state: BondesState) -> Bool {
-        let here = state.stops[index].position
-        func isTaken(_ side: Double) -> Bool {
-            state.stops.contains { other in
-                let gap = other.position - here
-                return gap.x * side > 0.5 && gap.x * side < 3 && abs(gap.y) < 1
-            }
-        }
-        return isTaken(1) && !isTaken(-1) && here.x > Town.center.x - state.viewWidth / 2 + 3
     }
 
     var body: some View {
@@ -93,11 +101,10 @@ struct QueuesView: View, Equatable {
     }
 
     private func draw(_ queue: Queue, _ paper: GraphicsContext.Shading, _ context: GraphicsContext) {
-        let unit = camera.unit, perRow = queue.waiting.count > 15 ? 7 : 5, step = 0.33
+        let unit = camera.unit, perRow = queue.waiting.count > 15 ? 7 : 5, step = QueueSide.step
         let rows = (queue.waiting.count + perRow - 1) / perRow
         let width = Double(min(perRow, queue.waiting.count)) * step
-        let left = queue.position.x + (queue.opensLeft ? -queue.gap - width : queue.gap)
-        let top = queue.position.y - Double(rows) * step / 2
+        let (left, top) = queue.side.corner(of: queue.position, width: width, height: Double(rows) * step)
         let corner = camera.point(Vector(left - 0.03, top - 0.03))
         let plate = Path(roundedRect: CGRect(x: corner.x, y: corner.y, width: (width + 0.06) * unit,
                                              height: (Double(rows) * step + 0.06) * unit), cornerRadius: 0.12 * unit)
@@ -123,7 +130,6 @@ struct TrafficDrawing {
 
     static let plaza = 0.6
     private static let car = CGSize(width: 1.12, height: 0.54)
-    private static let coupling = 1.2
 
     /// Cores que mudam com a aparência, resolvidas uma vez por quadro: resolver a cada traço custava mais
     /// que o próprio desenho.
@@ -197,7 +203,7 @@ struct TrafficDrawing {
         let length = state.track(tram.from, tram.to).length
         let head = min(length, tram.travelled + tram.speed * ahead)
         for car in stride(from: tram.trailers, through: 0, by: -1) {
-            let spot = spot(of: tram, at: head - Double(car) * Self.coupling)
+            let spot = spot(of: tram, at: head - Double(car) * Tram.coupling)
             let seats = tram.riders.dropFirst(car * Tram.seats).prefix(Tram.seats)
             drawCar(at: spot.place, heading: spot.heading, color: Palette.line(tram.line), riders: seats, isHead: car == 0, paint, context)
         }

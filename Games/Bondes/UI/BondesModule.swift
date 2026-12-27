@@ -95,7 +95,7 @@ private struct BondesScreen: View {
         let isRecord = state.delivered > best
         return GameResult(
             isRecord ? "Novo recorde!" : medal.map { "\($0)!" } ?? "A cidade parou",
-            score + (isRecord ? medal.map { " Medalha de \($0.lowercased())." } ?? "" : " O recorde é \(best)."),
+            score + (isRecord ? medal.map { " Medalha de \($0.lowercased())." } ?? "" : best > 0 ? " O recorde é \(best)." : ""),
             symbol: state.medals > 0 || isRecord ? "trophy.fill" : "tram.fill")
     }
 }
@@ -132,7 +132,7 @@ private struct BondesArtwork: View {
             NetworkView(state: state, network: network, camera: camera, selection: nil).draw(context)
             for stop in state.stops { StopValues(stop, clock: .max / 2).draw(in: context, camera: camera) }
             TrafficDrawing(state: state, network: network, camera: camera, ahead: 0, selection: nil, cursor: nil).draw(in: context)
-            QueuesView(state, camera: camera).draw(in: context)
+            QueuesView(state, network: network, camera: camera).draw(in: context)
         }
     }
 }

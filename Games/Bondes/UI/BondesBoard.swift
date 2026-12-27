@@ -79,7 +79,7 @@ struct BondesBoard: View {
                     drawing.draw(in: context)
                     if let draft { drawLoose(draft, state, camera, context) }
                 }
-                QueuesView(state, camera: camera).equatable()
+                QueuesView(state, network: network, camera: camera).equatable()
             }
         }
         .frame(width: field.width, height: field.height)

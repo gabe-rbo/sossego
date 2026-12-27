@@ -199,3 +199,22 @@ private func start(_ routes: [([Int], Bool)], seed: UInt64 = 7) throws -> Bondes
     #expect(!state.trams[0].riders.contains(.school))
     checkBooks(state)
 }
+
+@Test func tramsOfALineKeepTheirDistance() throws {
+    var state = try BondesRules.newGame(options: .init(isEndless: true), seed: 4)
+    #expect(BondesRules.apply(.setRoute(line: 0, stops: [0, 1, 2], isLoop: true), to: &state))
+    for _ in 0..<2 { #expect(BondesRules.apply(.addTram(line: 0), to: &state)) }
+    var together = 0, laps = 0
+    for _ in 0..<60 * 120 {
+        BondesRules.tick(&state)
+        laps += state.trams.count { $0.isStopped }
+        for (index, tram) in state.trams.enumerated() {
+            for other in state.trams[..<index] where tram.fading == 0 && other.fading == 0 && tram.from == other.from && tram.to == other.to {
+                if abs(tram.travelled - other.travelled) < Tram.coupling * 0.95 { together += 1 }
+            }
+        }
+    }
+    #expect(together == 0)
+    // Ninguém fica preso atrás do outro para sempre.
+    #expect(laps > 1000)
+}

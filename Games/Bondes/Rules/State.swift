@@ -66,7 +66,7 @@ public struct Tram: Codable, Equatable, Sendable {
     public internal(set) var travelled = 0.0
     public internal(set) var speed = 0.0
     public internal(set) var isStopped = true
-    /// Passos até a próxima ação enquanto parado.
+    /// Parado, passos até a próxima ação. Andando, há quantos passos espera o bonde da frente.
     var wait = 0
     /// Passos que faltam para reaparecer depois de mudar de lugar.
     public internal(set) var fading = 0
@@ -75,6 +75,8 @@ public struct Tram: Codable, Equatable, Sendable {
 
     public static let seats = 6
     public static let maxTrailers = 3
+    /// Do meio de um carro ao meio do seguinte.
+    public static let coupling = 1.2
     public var capacity: Int { Self.seats * (1 + trailers) }
 }
 

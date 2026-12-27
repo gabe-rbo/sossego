@@ -15,6 +15,7 @@ struct Handle: Equatable {
 struct Network: Equatable {
     let lines: [Line]
     let handles: [Handle]
+    let queueSides: [QueueSide]
     private let lanes: [Int: [Int]]
     static let laneGap = 0.32
 
@@ -25,6 +26,10 @@ struct Network: Equatable {
             for (a, b) in line.segments { lanes[Self.key(a, b), default: []].append(number) }
         }
         self.lanes = lanes
+
+        let queueSides = Self.queueSides(state, lines)
+        self.queueSides = queueSides
+        let rooms = zip(state.stops, queueSides).map { $1.room(of: $0.position).insetBy(dx: -0.3, dy: -0.3) }
 
         var handles: [Handle] = []
         for (number, line) in lines.enumerated() where line.isDrawn && !line.isLoop {
@@ -39,7 +44,7 @@ struct Network: Equatable {
                     let angle = Double(step) * .pi / 12, way = Vector(cos(angle), sin(angle))
                     let position = center + way * 1.08
                     var cost = 1 - (way.x * ahead.x + way.y * ahead.y)
-                    if way.x * (QueuesView.opensLeft(stop, state) ? -1 : 1) > 0.45 { cost += 1.6 }
+                    if rooms.contains(where: { $0.contains(CGPoint(x: position.x, y: position.y)) }) { cost += 2 }
                     for other in handles where (other.position - position).length < 0.62 { cost += 3 }
                     for other in state.stops.indices where other != stop && (state.stops[other].position - position).length < 0.95 { cost += 3 }
                     for other in lines { for (a, b) in other.segments where a == stop || b == stop {
@@ -53,6 +58,37 @@ struct Network: Equatable {
             }
         }
         self.handles = handles
+    }
+
+    /// Para cada fila, o lado que cobre menos pontos, outras filas e trilhos.
+    private static func queueSides(_ state: BondesState, _ lines: [Line]) -> [QueueSide] {
+        let field = Vector(state.viewWidth, state.viewHeight) * 0.5
+        let view = CGRect(x: Town.center.x - field.x, y: Town.center.y - field.y, width: field.x * 2, height: field.y * 2)
+        let tracks = lines.flatMap { line in line.segments.map { state.track($0.0, $0.1) } }
+        var rooms: [CGRect] = []
+        return state.stops.indices.map { index in
+            func cost(_ side: QueueSide) -> Double {
+                let room = side.room(of: state.stops[index].position)
+                // À direita por costume; em cima fica o aviso de lotação.
+                var cost = [QueueSide.right: 0, .left: 0.1, .below: 0.3, .above: 0.9][side]!
+                if !view.contains(room) { cost += 8 }
+                for (other, stop) in state.stops.enumerated() where other != index {
+                    // Com o anel de lotação em volta.
+                    let near = Vector(min(max(stop.position.x, room.minX), room.maxX), min(max(stop.position.y, room.minY), room.maxY))
+                    if (near - stop.position).length < 0.82 { cost += 4 }
+                }
+                for other in rooms where other.insetBy(dx: -0.08, dy: -0.08).intersects(room) { cost += 3 }
+                for track in tracks {
+                    let along = [0.15, 0.5, 0.85].map { Vector(room.minX + room.width * $0, room.midY) }
+                    cost += 0.25 * Double(along.count { track.distance(to: $0) < 0.4 })
+                }
+                return cost
+            }
+            let costs = QueueSide.allCases.map { (side: $0, cost: cost($0)) }
+            let side = costs.min { $0.cost < $1.cost }!.side
+            rooms.append(side.room(of: state.stops[index].position))
+            return side
+        }
     }
 
     private static func key(_ a: Int, _ b: Int) -> Int { min(a, b) * 64 + max(a, b) }

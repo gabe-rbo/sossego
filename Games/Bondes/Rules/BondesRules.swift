@@ -27,6 +27,8 @@ public enum BondesRules: RealtimeRules {
 
     /// Passos para uma pessoa subir ou descer.
     private static let exchangeTime = 8
+    /// Passos atrás de outro bonde até passar por ele. Só uma linha com bondes demais chega a isso.
+    private static let patience = 300
     private static let acceleration = Timetable.topSpeed / 45
 
     public static func status(of state: BondesState) -> GameStatus {
@@ -247,14 +249,36 @@ public enum BondesRules: RealtimeRules {
     private static func run(_ index: Int, _ state: inout BondesState) {
         let length = state.track(state.trams[index].from, state.trams[index].to).length
         let left = length - state.trams[index].travelled, speed = state.trams[index].speed
-        let change = speed * speed / (2 * acceleration) >= left ? -acceleration : acceleration
-        state.trams[index].speed = min(Timetable.topSpeed, max(acceleration, speed + change))
+        let gap = state.trams[index].wait < patience ? gap(ahead: index, length: length, state) : .infinity
+        guard gap > 0 else {
+            state.trams[index].speed = 0
+            state.trams[index].wait += 1
+            return
+        }
+        let change = speed * speed / (2 * acceleration) >= min(left, gap) ? -acceleration : acceleration
+        state.trams[index].speed = min(Timetable.topSpeed, max(acceleration, speed + change), gap)
         state.trams[index].travelled += state.trams[index].speed
         guard state.trams[index].travelled >= length else { return }
         state.trams[index].travelled = length
         state.trams[index].speed = 0
         state.trams[index].isStopped = true
         state.trams[index].wait = 12
+    }
+
+    /// Espaço até o último carro do bonde da mesma linha que vai à frente, no mesmo sentido.
+    private static func gap(ahead index: Int, length: Double, _ state: BondesState) -> Double {
+        let tram = state.trams[index]
+        var gap = Double.infinity
+        for (number, other) in state.trams.enumerated() where number != index && other.line == tram.line {
+            var place = other.travelled
+            if other.from == tram.from, other.to == tram.to {
+                guard place > tram.travelled || place == tram.travelled && number < index else { continue }
+            } else if other.from == tram.to, other.previous == tram.from, other.to != tram.from {
+                place += length
+            } else { continue }
+            gap = min(gap, place - Double(other.trailers + 1) * Tram.coupling - tram.travelled)
+        }
+        return gap
     }
 
     /// A linha mudou e não passa mais aqui: todos descem e o bonde recomeça no ponto mais próximo dela.
