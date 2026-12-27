@@ -51,24 +51,22 @@ private struct BeltScreen: View {
                     GameResult("Fim de jogo", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
-            board: { state, progress in
-                BeltBoard(session: session, state: state, progress: progress)
-                    .onChange(of: session.isPreparing, initial: true) {
-                        if !session.isPreparing { best = records.best(session.options.recordMode) }
-                    }
-                    .onChange(of: session.status) {
-                        if !session.status.isFinished {
-                            best = records.best(session.options.recordMode)
-                        } else if let score = session.run?.state.score {
-                            records.submit(score, mode: session.options.recordMode)
-                        }
-                    }
-                    .onChange(of: session.options) { best = records.best(session.options.recordMode) }
-            },
+            board: { _, _ in BeltBoard(session: session) },
             optionsForm: { options in
                 Picker("Dificuldade", selection: options.difficulty) {
                     ForEach(BeltOptions.Difficulty.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
             })
+        .onChange(of: session.isPreparing, initial: true) {
+            if !session.isPreparing { best = records.best(session.options.recordMode) }
+        }
+        .onChange(of: session.status) {
+            if !session.status.isFinished {
+                best = records.best(session.options.recordMode)
+            } else if let score = session.run?.state.score {
+                records.submit(score, mode: session.options.recordMode)
+            }
+        }
+        .onChange(of: session.options) { best = records.best(session.options.recordMode) }
     }
 }

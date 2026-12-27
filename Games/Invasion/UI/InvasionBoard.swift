@@ -3,12 +3,16 @@ import SuiteUI
 import SwiftUI
 
 /// O campo: desenho, teclado e mouse.
+///
+/// Este `body` não lê a partida, para não ser refeito a cada quadro. Quem lê é cada `Live`: o desenho muda
+/// sempre, e o resto só quando um dos seus valores muda. Mouse, teclado e foco ficam parados.
 struct InvasionBoard: View {
     private enum Key: Hashable { case left, right, fire }
 
     let session: RealtimeSession<InvasionRules>
-    let state: InvasionState
-    let progress: Double
+
+    /// A posição no momento de uma ação do jogador. O campo só existe enquanto há partida.
+    private var state: InvasionState { session.run!.state }
 
     @FocusState private var isFocused: Bool
     @State private var held: Set<Key> = []
@@ -17,8 +21,9 @@ struct InvasionBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = max(1, min(proxy.size.width / InvasionState.width, proxy.size.height / InvasionState.height, 30))
-            Canvas { context, _ in
-                InvasionDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
+            Live(session: session) { state, progress in
+                let drawing = InvasionDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
+                Canvas { context, _ in drawing.draw(&context) }
             }
             .frame(width: unit * InvasionState.width, height: unit * InvasionState.height)
             .contentShape(.rect)
@@ -38,8 +43,13 @@ struct InvasionBoard: View {
                         isPressing = false
                         session.send(.mouseFire(false))
                     })
-            .accessibilityElement()
-            .accessibilityLabel("Cerco: \(state.score) pontos, \(state.lives) vidas, \(state.bugs.count) insetos")
+            .accessibilityHidden(true)
+            .overlay {
+                Live(session: session) { state, _ in
+                    FieldLabel(text: "Cerco: \(state.score) pontos, \(state.lives) vidas, \(state.bugs.count) insetos")
+                        .equatable()
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .focusable()
@@ -101,5 +111,27 @@ struct InvasionBoard: View {
         }
         sendHeld()
         return .handled
+    }
+}
+
+/// A parte da tela que acompanha a partida quadro a quadro.
+private struct Live<Content: View>: View {
+    let session: RealtimeSession<InvasionRules>
+    @ViewBuilder let content: (InvasionState, Double) -> Content
+
+    var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
+    }
+}
+
+/// O campo para leitores de tela, refeito só quando o texto muda.
+private struct FieldLabel: View, Equatable {
+    let text: String
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(text)
     }
 }

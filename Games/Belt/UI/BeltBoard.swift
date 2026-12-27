@@ -5,12 +5,16 @@ import SuiteUI
 import SwiftUI
 
 /// O campo: desenho, teclado e mouse.
+///
+/// Este `body` não lê a partida, para não ser refeito a cada quadro. Quem lê é cada `Live`: o desenho muda
+/// sempre, e o resto só quando um dos seus valores muda. Mouse, teclado e foco ficam parados.
 struct BeltBoard: View {
     private enum Key: Hashable { case left, right, thrust, fire }
 
     let session: RealtimeSession<BeltRules>
-    let state: BeltState
-    let progress: Double
+
+    /// A posição no momento de uma ação do jogador. O campo só existe enquanto há partida.
+    private var state: BeltState { session.run!.state }
 
     @FocusState private var isFocused: Bool
     @State private var held: Set<Key> = []
@@ -21,12 +25,16 @@ struct BeltBoard: View {
             let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height, 32))
             ZStack {
                 BeltSky(unit: unit).equatable()
-                Canvas { context, _ in
-                    BeltDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
+                Live(session: session) { state, progress in
+                    let drawing = BeltDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
+                    Canvas { context, _ in drawing.draw(&context) }
                 }
-                .accessibilityElement()
-                .accessibilityLabel(
-                    "Cinturão: \(state.score) pontos, \(state.lives) vidas, \(state.rocks.count) pedras")
+                .accessibilityHidden(true)
+                Live(session: session) { state, _ in
+                    FieldLabel(
+                        text: "Cinturão: \(state.score) pontos, \(state.lives) vidas, \(state.rocks.count) pedras")
+                        .equatable()
+                }
                 ShipPointer(
                     onAim: { session.send(.aim(Vector($0.x / unit, $0.y / unit))) },
                     onButtons: { thrust, fire in
@@ -107,6 +115,28 @@ struct BeltBoard: View {
         }
         sendHeld()
         return .handled
+    }
+}
+
+/// A parte da tela que acompanha a partida quadro a quadro.
+private struct Live<Content: View>: View {
+    let session: RealtimeSession<BeltRules>
+    @ViewBuilder let content: (BeltState, Double) -> Content
+
+    var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
+    }
+}
+
+/// O campo para leitores de tela, refeito só quando o texto muda.
+private struct FieldLabel: View, Equatable {
+    let text: String
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(text)
     }
 }
 

@@ -50,20 +50,7 @@ private struct SnakeScreen: View {
                     GameResult("Fim de jogo", "\(state.score) pontos. O recorde é \(best).", symbol: "flag.checkered")
                 }
             },
-            board: { state, progress in
-                SnakeBoard(session: session, state: state, progress: progress)
-                    .onChange(of: session.isPreparing, initial: true) {
-                        if !session.isPreparing { best = records.best(session.options.recordMode) }
-                    }
-                    .onChange(of: session.status) {
-                        if !session.status.isFinished {
-                            best = records.best(session.options.recordMode)
-                        } else if let score = session.run?.state.score {
-                            records.submit(score, mode: session.options.recordMode)
-                        }
-                    }
-                    .onChange(of: session.options) { best = records.best(session.options.recordMode) }
-            },
+            board: { _, _ in SnakeBoard(session: session) },
             optionsForm: { options in
                 Picker("Velocidade", selection: options.speed) {
                     ForEach(SnakeOptions.Speed.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -74,5 +61,16 @@ private struct SnakeScreen: View {
                 Toggle("Sem paredes", isOn: options.wraps)
                 Toggle("Acelerar aos poucos", isOn: options.accelerates)
             })
+        .onChange(of: session.isPreparing, initial: true) {
+            if !session.isPreparing { best = records.best(session.options.recordMode) }
+        }
+        .onChange(of: session.status) {
+            if !session.status.isFinished {
+                best = records.best(session.options.recordMode)
+            } else if let score = session.run?.state.score {
+                records.submit(score, mode: session.options.recordMode)
+            }
+        }
+        .onChange(of: session.options) { best = records.best(session.options.recordMode) }
     }
 }

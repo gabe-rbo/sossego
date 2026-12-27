@@ -4,23 +4,29 @@ import SuiteUI
 import SwiftUI
 
 /// O campo: desenho, teclado e mouse.
+///
+/// Este `body` não lê a partida, para não ser refeito a cada quadro. Quem lê é cada `Live`: o desenho muda
+/// sempre, e o resto só quando um dos seus valores muda. Mouse, teclado e foco ficam parados.
 struct SnakeBoard: View {
     let session: RealtimeSession<SnakeRules>
-    let state: SnakeState
-    let progress: Double
+
+    /// A posição no momento de uma ação do jogador. O campo só existe enquanto há partida.
+    private var state: SnakeState { session.run!.state }
 
     @FocusState private var isFocused: Bool
     @State private var isPressing = false
 
     var body: some View {
         GeometryReader { proxy in
-            let size = state.size
+            let size = session.options.field.size
             let cell = max(1, min(proxy.size.width / CGFloat(size.columns), proxy.size.height / CGFloat(size.rows), 44)
                 .rounded(.down))
             ZStack {
-                SnakeField(size: size, wraps: state.wraps, cell: cell).equatable()
-                Canvas { context, _ in
-                    SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
+                SnakeField(size: size, wraps: session.options.wraps, cell: cell).equatable()
+                Live(session: session) { state, progress in
+                    Canvas { context, _ in
+                        SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
+                    }
                 }
             }
             .frame(width: cell * CGFloat(size.columns), height: cell * CGFloat(size.rows))
@@ -39,8 +45,12 @@ struct SnakeBoard: View {
                         }
                     }
                     .onEnded { _ in isPressing = false })
-            .accessibilityElement()
-            .accessibilityLabel("Campo da cobrinha, \(state.score) pontos")
+            .accessibilityHidden(true)
+            .overlay {
+                Live(session: session) { state, _ in
+                    FieldLabel(text: "Campo da cobrinha, \(state.score) pontos").equatable()
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .focusable()
@@ -49,8 +59,12 @@ struct SnakeBoard: View {
         .onKeyPress(phases: [.down, .repeat], action: handle)
         .onAppear { isFocused = true }
         // Dez segundos sem largar: pausa, para não gastar energia redesenhando um campo parado.
-        .onChange(of: state.isWaiting && state.waited >= 600) { _, isIdle in
-            if isIdle { session.pause() }
+        .background {
+            Live(session: session) { state, _ in
+                Color.clear.onChange(of: state.isWaiting && state.waited >= 600) { _, isIdle in
+                    if isIdle { session.pause() }
+                }
+            }
         }
         // Voltar de uma pausa ou começar outra partida devolve o teclado ao campo.
         .onChange(of: session.isRunning) {
@@ -88,5 +102,27 @@ struct SnakeBoard: View {
         guard let direction, !session.status.isFinished else { return .ignored }
         if press.phase == .down { steer(direction) }
         return .handled
+    }
+}
+
+/// A parte da tela que acompanha a partida quadro a quadro.
+private struct Live<Content: View>: View {
+    let session: RealtimeSession<SnakeRules>
+    @ViewBuilder let content: (SnakeState, Double) -> Content
+
+    var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
+    }
+}
+
+/// O campo para leitores de tela, refeito só quando o texto muda.
+private struct FieldLabel: View, Equatable {
+    let text: String
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(text)
     }
 }

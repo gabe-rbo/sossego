@@ -21,10 +21,21 @@ struct BricksDrawing {
     }
 
     func draw(_ context: inout GraphicsContext) {
-        let board = scaled(0, 0, BricksState.width, BricksState.height)
+        Self.drawWall(&context, bricks: state.bricks, unit: unit)
+        drawPlay(&context)
+    }
+
+    /// O fundo e o muro, que só mudam quando um tijolo leva um golpe.
+    static func drawWall(_ context: inout GraphicsContext, bricks: [Brick], unit: CGFloat) {
+        let board = CGRect(x: 0, y: 0, width: BricksState.width * unit, height: BricksState.height * unit)
         context.fill(Path(roundedRect: board, cornerRadius: unit * 0.3), with: .color(Theme.cell))
         context.stroke(Path(roundedRect: board, cornerRadius: unit * 0.3), with: .color(Theme.line), lineWidth: 1)
-        drawBricks(&context)
+        drawBricks(&context, bricks: bricks, unit: unit)
+    }
+
+    /// Tudo o que se mexe.
+    func drawPlay(_ context: inout GraphicsContext) {
+        let board = scaled(0, 0, BricksState.width, BricksState.height)
         drawPaddle(&context)
         drawCapsules(&context)
         drawBalls(&context)
@@ -35,14 +46,16 @@ struct BricksDrawing {
         }
     }
 
-    private func drawBricks(_ context: inout GraphicsContext) {
+    private static func drawBricks(_ context: inout GraphicsContext, bricks: [Brick], unit: CGFloat) {
         // Um caminho por cor mantém o desenho barato mesmo com o muro cheio.
         var fills = [Path(), Path(), Path()]
         var steel = Path()
         var marks = Path()
-        for brick in state.bricks {
-            let rect = scaled(brick.center.x - 0.5, brick.center.y - BricksState.brickHeight / 2,
-                              1, BricksState.brickHeight).insetBy(dx: unit * 0.04, dy: unit * 0.04)
+        for brick in bricks {
+            let rect = CGRect(x: (brick.center.x - 0.5) * unit,
+                              y: (brick.center.y - BricksState.brickHeight / 2) * unit,
+                              width: unit, height: BricksState.brickHeight * unit)
+                .insetBy(dx: unit * 0.04, dy: unit * 0.04)
             let shape = Path(roundedRect: rect, cornerRadius: unit * 0.1)
             if let hits = brick.hits {
                 fills[hits - 1].addPath(shape)
@@ -107,5 +120,20 @@ struct BricksDrawing {
             path.addEllipse(in: scaled(0.25 + Double(index) * 0.38, BricksState.height - 0.35, 0.24, 0.24))
         }
         context.fill(path, with: .color(Theme.faintInk))
+    }
+}
+
+/// A camada parada do campo: refeita só quando o muro ou o tamanho muda.
+struct BrickWall: View, Equatable {
+    let bricks: [Brick]
+    let unit: CGFloat
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    nonisolated static func == (a: Self, b: Self) -> Bool { a.unit == b.unit && a.bricks == b.bricks }
+
+    var body: some View {
+        Canvas { context, _ in BricksDrawing.drawWall(&context, bricks: bricks, unit: unit) }
+            .id(colorScheme)
     }
 }

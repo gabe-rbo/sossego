@@ -54,25 +54,23 @@ private struct BricksScreen: View {
                                symbol: "flag.checkered")
                 }
             },
-            board: { state, progress in
-                BricksBoard(session: session, state: state, progress: progress)
-                    .onChange(of: session.isPreparing, initial: true) {
-                        if !session.isPreparing { best = records.best(session.options.recordMode) }
-                    }
-                    .onChange(of: session.status) {
-                        if !session.status.isFinished {
-                            best = records.best(session.options.recordMode)
-                        } else if let score = session.run?.state.score {
-                            records.submit(score, mode: session.options.recordMode)
-                        }
-                    }
-                    .onChange(of: session.options) { best = records.best(session.options.recordMode) }
-            },
+            board: { _, _ in BricksBoard(session: session) },
             optionsForm: { options in
                 Picker("Dificuldade", selection: options.difficulty) {
                     ForEach(BricksOptions.Difficulty.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle("Sem fim", isOn: options.endless)
             })
+        .onChange(of: session.isPreparing, initial: true) {
+            if !session.isPreparing { best = records.best(session.options.recordMode) }
+        }
+        .onChange(of: session.status) {
+            if !session.status.isFinished {
+                best = records.best(session.options.recordMode)
+            } else if let score = session.run?.state.score {
+                records.submit(score, mode: session.options.recordMode)
+            }
+        }
+        .onChange(of: session.options) { best = records.best(session.options.recordMode) }
     }
 }

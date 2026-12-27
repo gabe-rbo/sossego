@@ -4,10 +4,14 @@ import SuiteUI
 import SwiftUI
 
 /// O campo: desenho, teclado e mouse.
+///
+/// Este `body` não lê a partida, para não ser refeito a cada quadro. Quem lê é cada `Live`: o desenho muda
+/// sempre, e o resto só quando um dos seus valores muda. Mouse, teclado e foco ficam parados.
 struct BricksBoard: View {
     let session: RealtimeSession<BricksRules>
-    let state: BricksState
-    let progress: Double
+
+    /// A posição no momento de uma ação do jogador. O campo só existe enquanto há partida.
+    private var state: BricksState { session.run!.state }
 
     @FocusState private var isFocused: Bool
     /// Direções seguradas no teclado agora.
@@ -17,8 +21,14 @@ struct BricksBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = max(1, min(proxy.size.width / BricksState.width, proxy.size.height / BricksState.height, 70))
-            Canvas { context, _ in
-                BricksDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
+            ZStack {
+                Live(session: session) { state, _ in
+                    BrickWall(bricks: state.bricks, unit: unit).equatable()
+                }
+                Live(session: session) { state, progress in
+                    let drawing = BricksDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
+                    Canvas { context, _ in drawing.drawPlay(&context) }
+                }
             }
             .frame(width: unit * BricksState.width, height: unit * BricksState.height)
             .contentShape(.rect)
@@ -35,9 +45,14 @@ struct BricksBoard: View {
                         isPressing = true
                     }
                     .onEnded { _ in isPressing = false })
-            .accessibilityElement()
-            .accessibilityLabel(
-                "Quebra-muro: \(state.score) pontos, \(state.lives) vidas, \(state.breakableLeft) tijolos")
+            .accessibilityHidden(true)
+            .overlay {
+                Live(session: session) { state, _ in
+                    FieldLabel(
+                        text: "Quebra-muro: \(state.score) pontos, \(state.lives) vidas, \(state.breakableLeft) tijolos")
+                        .equatable()
+                }
+            }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .focusable()
@@ -102,5 +117,27 @@ struct BricksBoard: View {
             if session.isPaused { session.resume() } else { session.send(.launch) }
         }
         return .handled
+    }
+}
+
+/// A parte da tela que acompanha a partida quadro a quadro.
+private struct Live<Content: View>: View {
+    let session: RealtimeSession<BricksRules>
+    @ViewBuilder let content: (BricksState, Double) -> Content
+
+    var body: some View {
+        if let run = session.run { content(run.state, run.progress) }
+    }
+}
+
+/// O campo para leitores de tela, refeito só quando o texto muda.
+private struct FieldLabel: View, Equatable {
+    let text: String
+
+    var body: some View {
+        Color.clear
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel(text)
     }
 }
