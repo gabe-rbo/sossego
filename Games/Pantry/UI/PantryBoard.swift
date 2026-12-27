@@ -41,7 +41,7 @@ struct PantryBoard: View {
                 if session.isPaused { session.resume() }
                 session.send(.go(GridPoint(Int(tap.location.y / unit), Int(tap.location.x / unit))))
             })
-            .accessibilityElement(children: .ignore)
+            .accessibilityHidden(true)
             .overlay {
                 Live(session) { state, _ in
                     FieldLabel(text: "Despensa: \(state.score) pontos, \(state.lives) vidas, "
