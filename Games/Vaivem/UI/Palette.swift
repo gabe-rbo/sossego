@@ -20,6 +20,8 @@ enum Palette {
     static let roadMark = Color(light: 0xD9C8A5, dark: 0x8B9097)
     static let bridge = Color(light: 0xC98F5B, dark: 0x7A5638)
     static let deck = Color(light: 0xE9D6B4, dark: 0x858B93)
+    /// Contorno de uma casa sem rua.
+    static let notice = Color(light: 0x4E4128, dark: 0xFFFFFF)
     static let wall = Color(light: 0xFFFAEE, dark: 0xE9E1D0)
     static let crate = hex(0xB9793F)
     static let crateLight = hex(0xE3B277)

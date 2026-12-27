@@ -98,6 +98,7 @@ struct VaivemBoard: View {
     private func camera(_ field: CGSize) -> Camera { Camera(fieldWidth: field.width, viewWidth: state.viewWidth) }
 
     private func hint(_ state: VaivemState) -> String? {
+        guard state.closedShop == nil else { return nil }
         if let notice { return notice }
         if let prompt = tool.prompt { return prompt }
         guard sketch == nil else { return nil }
@@ -220,8 +221,11 @@ struct VaivemBoard: View {
             retreat(&moved)
             return
         }
-        // Uma casa de morador é ponta de rua: passando por ela, o traço continua do ponto anterior.
-        if moved.cells.count > 1, state.home(at: moved.cells.last!) != nil { retreat(&moved) }
+        // Uma casa de morador é ponta de rua: passando por ela, a ligação fica e o traço continua do ponto anterior.
+        if moved.cells.count > 1, state.home(at: moved.cells.last!) != nil {
+            moved.cells.removeLast()
+            moved.isNew.removeLast()
+        }
         if state.shop(at: cell) != nil { return }
         // Uma casa já ligada só troca de rua se o traço terminar nela.
         if state.home(at: cell) != nil, state.roads[cell] != 0 {
@@ -232,10 +236,10 @@ struct VaivemBoard: View {
         if Hex.side(from: last, to: cell) != nil {
             advance(to: cell, &moved)
         } else if Hex.distance(last, cell) < 2.1 {
-            // O arrasto cortou uma quina: passa pela vizinha comum que estiver mais livre.
-            let shared = (0..<6).compactMap { Hex.neighbor(last, $0) }.filter {
-                Hex.side(from: $0, to: cell) != nil && !state.isBuilt[$0] && state.region.ground[$0] != .rock
-            }
+            // O arrasto cortou uma quina: passa pela vizinha comum mais livre. Com uma construção no caminho, não:
+            // quem passou um pouco da casa não quer uma rua em volta dela.
+            let shared = (0..<6).compactMap { Hex.neighbor(last, $0) }.filter { Hex.side(from: $0, to: cell) != nil }
+            guard !shared.contains(where: { state.isBuilt[$0] || state.region.ground[$0] == .rock }) else { return }
             func cost(_ step: Int) -> Int { state.isPaved(step) ? 0 : state.paving(step) }
             guard let step = shared.min(by: { cost($0) < cost($1) }) else { return }
             advance(to: step, &moved)
@@ -249,6 +253,9 @@ struct VaivemBoard: View {
         if !isLinked {
             sketch.problem = VaivemRules.problem(input, in: state)
             if let problem = sketch.problem { return complain(problem) }
+            if sketch.cells.count == 1, state.home(at: last) != nil {
+                sketch.oldExit = (0..<6).first { state.isLinked(last, $0) }.flatMap { Hex.neighbor(last, $0) }
+            }
             session.send(input)
             chimes.play(.pluck, note: pentatonic(min(sketch.cells.count, 12)), volume: 0.12)
             tap()
@@ -262,7 +269,9 @@ struct VaivemBoard: View {
         let cell = sketch.cells.removeLast()
         sketch.problem = nil
         guard sketch.isNew.removeLast() else { return }
-        session.send(.unlink(sketch.cells.last!, cell))
+        let last = sketch.cells.last!
+        // De volta à casa, ela recupera a saída que tinha.
+        if sketch.cells.count > 1 || sketch.oldExit.map({ session.send(.link($0, last)) }) != true { session.send(.unlink(last, cell)) }
         chimes.play(.wood, note: 62, volume: 0.14)
         tap()
     }

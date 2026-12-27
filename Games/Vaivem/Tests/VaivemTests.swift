@@ -147,7 +147,9 @@ private func start(seed: UInt64 = 7) throws -> (state: VaivemState, path: [Int])
     for cell in path.dropFirst().dropLast() { #expect(VaivemRules.apply(.erase(cell), to: &state)) }
     #expect(state.cars.allSatisfy { $0.cell == nil } && state.shops[0].reserved == 0)
     #expect(state.tiles == before + gifts + path.count - 2)
-    #expect(state.isPaved(state.shops[0].gate))
+    let gate = state.shops[0].gate
+    #expect(state.isPaved(gate))
+    #expect(VaivemRules.problem(.erase(gate), in: state) == .invalid)
     checkBooks(state)
 }
 

@@ -65,7 +65,8 @@ public enum VaivemRules: RealtimeRules {
             return nil
         case .erase(let cell):
             guard cells.contains(cell), state.roads[cell] != 0, state.shop(at: cell) == nil else { return .invalid }
-            return nil
+            // A entrada de um comércio não some: só dá para tirar o que se ligou a ela.
+            return state.isGate(cell) && state.degree(cell) == 1 ? .invalid : nil
         case .buyTiles: return pays(.tiles)
         case .addRoundabout(let cell):
             guard cells.contains(cell), state.isPaved(cell), !state.roundabouts.contains(cell) else { return .invalid }

@@ -10,6 +10,8 @@ struct Sketch: Equatable {
     var cells: [Int]
     /// Se a ligação que chega a cada casa foi feita agora, e pode ser desfeita ao voltar.
     var isNew: [Bool] = [false]
+    /// Saída que a casa do começo tinha antes deste traço.
+    var oldExit: Int?
     var pointer: Vector
     var problem: BuildProblem?
 }
@@ -45,7 +47,7 @@ struct SignalsDrawing {
         // Casa sem rua: um contorno que pulsa.
         for home in state.homes where state.roads[home.cell] == 0 && state.clock - home.openedAt > 60 {
             let pulse = 0.5 + 0.5 * sin(Double(state.clock) / 14)
-            context.stroke(camera.circle(Hex.position(home.cell), 0.52 + pulse * 0.06), with: .color(.white.opacity(0.4 + 0.5 * pulse)),
+            context.stroke(camera.circle(Hex.position(home.cell), 0.52 + pulse * 0.06), with: .color(Palette.notice.opacity(0.45 + 0.5 * pulse)),
                            style: StrokeStyle(lineWidth: max(1.2, 0.06 * unit), dash: [0.16 * unit, 0.12 * unit]))
         }
         if let anchor { context.stroke(camera.circle(Hex.position(anchor), 0.42), with: .color(.accentColor), lineWidth: max(2, 0.09 * unit)) }
