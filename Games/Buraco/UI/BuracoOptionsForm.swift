@@ -2,10 +2,9 @@ import BuracoRules
 import SuiteUI
 import SwiftUI
 
-/// Mesa, nível, duração, variante e, recolhidas, as regras em que as mesas divergem.
+/// Mesa, nível, duração, variante e, à parte, as regras em que as mesas divergem.
 struct BuracoOptionsForm: View {
     @Binding var options: BuracoOptions
-    /// Guardado fora do formulário, que pode ser recriado quando cresce.
     @Binding var showsHouseRules: Bool
 
     var body: some View {
@@ -18,8 +17,17 @@ struct BuracoOptionsForm: View {
         }
         PresetPicker(selection: $options, presets: BuracoOptions.presets,
                      applying: { $0.with(rulesOf: $1) })
-        DisclosureGroup("Regras da casa", isExpanded: $showsHouseRules) {
-            VStack(alignment: .leading, spacing: 8) {
+        // Em um popover próprio: a janela de opções não cresce depois de aberta.
+        LabeledContent("Regras da casa") {
+            Button("Ajustar…") { showsHouseRules = true }
+                .popover(isPresented: $showsHouseRules, arrowEdge: .leading) { houseRules }
+        }
+    }
+
+    private var houseRules: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Regras da casa").font(.headline)
+            Form {
                 Picker("Trincas", selection: $options.sets) {
                     ForEach(BuracoOptions.SetRule.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
@@ -47,7 +55,9 @@ struct BuracoOptionsForm: View {
                 Toggle("Primeira baixada de 75 na 2ª metade", isOn: $options.vulnerable)
                     .disabled(options.target == .singleHand)
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .formStyle(.columns)
+            .fixedSize()
         }
+        .padding(16)
     }
 }
