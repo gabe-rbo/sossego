@@ -21,7 +21,7 @@ struct InvasionBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = max(1, min(proxy.size.width / InvasionState.width, proxy.size.height / InvasionState.height, 30))
-            Live(session: session) { state, progress in
+            Live(session) { state, progress in
                 let drawing = InvasionDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
                 Canvas { context, _ in drawing.draw(&context) }
             }
@@ -45,7 +45,7 @@ struct InvasionBoard: View {
                     })
             .accessibilityHidden(true)
             .overlay {
-                Live(session: session) { state, _ in
+                Live(session) { state, _ in
                     FieldLabel(text: "Cerco: \(state.score) pontos, \(state.lives) vidas, \(state.bugs.count) insetos")
                         .equatable()
                 }
@@ -111,16 +111,6 @@ struct InvasionBoard: View {
         }
         sendHeld()
         return .handled
-    }
-}
-
-/// A parte da tela que acompanha a partida quadro a quadro.
-private struct Live<Content: View>: View {
-    let session: RealtimeSession<InvasionRules>
-    @ViewBuilder let content: (InvasionState, Double) -> Content
-
-    var body: some View {
-        if let run = session.run { content(run.state, run.progress) }
     }
 }
 

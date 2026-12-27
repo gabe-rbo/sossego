@@ -23,7 +23,7 @@ struct SnakeBoard: View {
                 .rounded(.down))
             ZStack {
                 SnakeField(size: size, wraps: session.options.wraps, cell: cell).equatable()
-                Live(session: session) { state, progress in
+                Live(session) { state, progress in
                     Canvas { context, _ in
                         SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
                     }
@@ -47,7 +47,7 @@ struct SnakeBoard: View {
                     .onEnded { _ in isPressing = false })
             .accessibilityHidden(true)
             .overlay {
-                Live(session: session) { state, _ in
+                Live(session) { state, _ in
                     FieldLabel(text: "Campo da cobrinha, \(state.score) pontos").equatable()
                 }
             }
@@ -60,7 +60,7 @@ struct SnakeBoard: View {
         .onAppear { isFocused = true }
         // Dez segundos sem largar: pausa, para não gastar energia redesenhando um campo parado.
         .background {
-            Live(session: session) { state, _ in
+            Live(session) { state, _ in
                 Color.clear.onChange(of: state.isWaiting && state.waited >= 600) { _, isIdle in
                     if isIdle { session.pause() }
                 }
@@ -102,16 +102,6 @@ struct SnakeBoard: View {
         guard let direction, !session.status.isFinished else { return .ignored }
         if press.phase == .down { steer(direction) }
         return .handled
-    }
-}
-
-/// A parte da tela que acompanha a partida quadro a quadro.
-private struct Live<Content: View>: View {
-    let session: RealtimeSession<SnakeRules>
-    @ViewBuilder let content: (SnakeState, Double) -> Content
-
-    var body: some View {
-        if let run = session.run { content(run.state, run.progress) }
     }
 }
 

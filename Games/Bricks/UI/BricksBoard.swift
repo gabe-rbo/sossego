@@ -22,10 +22,10 @@ struct BricksBoard: View {
         GeometryReader { proxy in
             let unit = max(1, min(proxy.size.width / BricksState.width, proxy.size.height / BricksState.height, 70))
             ZStack {
-                Live(session: session) { state, _ in
+                Live(session) { state, _ in
                     BrickWall(bricks: state.bricks, unit: unit).equatable()
                 }
-                Live(session: session) { state, progress in
+                Live(session) { state, progress in
                     let drawing = BricksDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
                     Canvas { context, _ in drawing.drawPlay(&context) }
                 }
@@ -47,7 +47,7 @@ struct BricksBoard: View {
                     .onEnded { _ in isPressing = false })
             .accessibilityHidden(true)
             .overlay {
-                Live(session: session) { state, _ in
+                Live(session) { state, _ in
                     FieldLabel(
                         text: "Quebra-muro: \(state.score) pontos, \(state.lives) vidas, \(state.breakableLeft) tijolos")
                         .equatable()
@@ -117,16 +117,6 @@ struct BricksBoard: View {
             if session.isPaused { session.resume() } else { session.send(.launch) }
         }
         return .handled
-    }
-}
-
-/// A parte da tela que acompanha a partida quadro a quadro.
-private struct Live<Content: View>: View {
-    let session: RealtimeSession<BricksRules>
-    @ViewBuilder let content: (BricksState, Double) -> Content
-
-    var body: some View {
-        if let run = session.run { content(run.state, run.progress) }
     }
 }
 

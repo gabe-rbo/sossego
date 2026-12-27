@@ -25,12 +25,12 @@ struct BeltBoard: View {
             let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height, 32))
             ZStack {
                 BeltSky(unit: unit).equatable()
-                Live(session: session) { state, progress in
+                Live(session) { state, progress in
                     let drawing = BeltDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
                     Canvas { context, _ in drawing.draw(&context) }
                 }
                 .accessibilityHidden(true)
-                Live(session: session) { state, _ in
+                Live(session) { state, _ in
                     FieldLabel(
                         text: "Cinturão: \(state.score) pontos, \(state.lives) vidas, \(state.rocks.count) pedras")
                         .equatable()
@@ -115,16 +115,6 @@ struct BeltBoard: View {
         }
         sendHeld()
         return .handled
-    }
-}
-
-/// A parte da tela que acompanha a partida quadro a quadro.
-private struct Live<Content: View>: View {
-    let session: RealtimeSession<BeltRules>
-    @ViewBuilder let content: (BeltState, Double) -> Content
-
-    var body: some View {
-        if let run = session.run { content(run.state, run.progress) }
     }
 }
 
