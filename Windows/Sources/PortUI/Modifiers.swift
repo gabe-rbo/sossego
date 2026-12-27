@@ -111,8 +111,9 @@ extension View {
     /// Um ícone de duas cores sai com a do fundo dele, e a figura fica vazada.
     public func foregroundStyle(_ figure: Color, _ ground: Color) -> some View { foregroundColor(ground) }
     public func background(_ color: Color) -> some View { background { color } }
-    @_disfavoredOverload
-    public func focusable(_ isFocusable: Bool) -> some View { focusable(isFocusable ? Focusability.unmodified : .disabled) }
+    // As teclas chegam aos jogos sem passar pelo foco da janela (`KeyCenter`); no Windows, a versão do SwiftCrossUI fecha o app.
+    public func focusable() -> some View { self }
+    public func focusable(_ isFocusable: Bool) -> some View { self }
     @_disfavoredOverload
     public func frame(width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center) -> some View {
         frame(width: width.map { whole($0) }, height: height.map { whole($0) }, alignment: alignment)
