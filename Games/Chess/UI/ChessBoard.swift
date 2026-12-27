@@ -162,28 +162,31 @@ struct ChessBoard: View {
     private func promotionPanel(_ promotion: Promotion) -> some View {
         let target = point(of: promotion.to)
         let button: CGFloat = 52
-        let halfWidth = (4 * button + 3 * 8) / 2
+        let halfWidth = (4 * button + 3 * 8) / 2 + 6
         let x = min(max((CGFloat(target.column) + 0.5) * cell, halfWidth + 6), side - halfWidth - 6)
         let edge = CGFloat(target.row < 4 ? target.row + 1 : target.row) * cell
         let y = edge + (target.row < 4 ? 1 : -1) * (button / 2 + 6)
-        return GlassEffectContainer(spacing: 8) {
-            HStack(spacing: 8) {
-                ForEach([ChessPiece.Kind.queen, .rook, .bishop, .knight], id: \.self) { kind in
-                    Button {
-                        promote(to: kind)
-                    } label: {
-                        ChessPieceView(ChessPiece(kind, state.position.sideToMove))
-                            .padding(6)
-                            .frame(width: button, height: button)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.tint(ChessStyle.lightSquare.opacity(0.75)).interactive(), in: .circle)
-                    .accessibilityLabel("Promover a \(kind.name)")
-                    .help("\(kind.name.capitalized) (\(kind.letter))")
+        let tray = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        // Opaca: as peças de baixo apareceriam através do vidro e se confundiriam com as opções.
+        return HStack(spacing: 8) {
+            ForEach([ChessPiece.Kind.queen, .rook, .bishop, .knight], id: \.self) { kind in
+                Button {
+                    promote(to: kind)
+                } label: {
+                    ChessPieceView(ChessPiece(kind, state.position.sideToMove))
+                        .padding(5)
+                        .frame(width: button, height: button)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Promover a \(kind.name)")
+                .help("\(kind.name.capitalized) (\(kind.letter))")
             }
         }
+        .padding(.horizontal, 6)
+        .background(ChessStyle.lightSquare, in: tray)
+        .overlay { tray.strokeBorder(.black.opacity(0.35), lineWidth: 1) }
+        .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
         .position(x: x, y: y)
     }
 

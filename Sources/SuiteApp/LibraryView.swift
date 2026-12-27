@@ -60,10 +60,11 @@ struct LibraryView: View {
     private var shelfView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                // Só as mais recentes: com muitos jogos começados, o catálogo sumiria lá embaixo.
                 let started = inProgress.compactMap(GameCatalog.game).filter { game in
                     shown.contains { $0.id == game.id }
-                }
-                if !started.isEmpty { section("Continuar", started) }
+                }.prefix(4)
+                if !started.isEmpty { section("Continuar", Array(started)) }
                 if !shown.isEmpty { section(title, shown) }
             }
             .padding(24)
