@@ -364,10 +364,12 @@ public struct MutiraoLayout: Sendable {
     /// O que as peças cobrem de nomes, cidades e outras peças, com os traços que riscam nomes. Zero em toda janela.
     public func hidden(_ places: [City]) -> Double {
         let pawns = pawns(places)
-        let covered = pawns.indices.reduce(0.0) { sum, one in
-            sum + covered(pawns[one].box) + pawns[..<one].reduce(0) { $0 + $1.box.shared(pawns[one].box) }
+        var total = 0.0
+        for (index, pawn) in pawns.enumerated() {
+            total += covered(pawn.box)
+            for other in pawns[..<index] { total += other.box.shared(pawn.box) }
         }
-        return covered + leads(places, pawns).reduce(0) { sum, lead in
+        return total + leads(places, pawns).reduce(0) { sum, lead in
             sum + boxes.reduce(0) { $0 + $1.length(of: lead.from, (lead.pawn.x, lead.pawn.y)) }
         }
     }

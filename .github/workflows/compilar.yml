@@ -1,0 +1,51 @@
+name: Compilar
+
+# Confere que o app compila com o Xcode 26, o mais antigo que o README promete. Um Xcode mais novo aceita expressões
+# que o 26 desiste de resolver, e o defeito não aparece em quem compila com ele.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Games/**"
+      - "Kits/**"
+      - "Sources/**"
+      - "Package.swift"
+      - "scripts/**"
+      - ".github/workflows/compilar.yml"
+      - "!**/*.md"
+  pull_request:
+    paths-ignore:
+      - "Windows/**"
+      - "**/*.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      SCRATCH: .build-conferencia
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compilar tudo
+        id: tudo
+        run: |
+          xcodebuild -version
+          scripts/jogos app
+      # O compilador para no primeiro alvo com erro. Aqui cada jogo é tentado à parte, para mostrar todos de uma vez.
+      - name: Procurar todos os erros
+        if: failure() && steps.tudo.outcome == 'failure'
+        run: |
+          for pasta in Games/*/; do
+            jogo="$(basename "$pasta")"
+            GAMES="$jogo" scripts/jogos build -c release --target "${jogo}UI" > saida.txt 2>&1 && continue
+            echo "::error::$jogo não compila"
+            grep -E '^/.*error:' saida.txt | sort -u || tail -20 saida.txt
+          done
