@@ -264,3 +264,6 @@ O script deixa no máximo duas compilações ao mesmo tempo.
 - [ ] Fechar no meio e abrir de novo continua a partida.
 - [ ] Fica bom no claro, no escuro e na menor janela.
 - [ ] Parado, o app usa perto de 0% de CPU.
+- [ ] `Games/<Nome>/README.md` conta as regras, os controles e as opções, e a lista do `README.md` principal cita o
+      jogo. Mudou regra, opção ou controle, mude o README junto.
+- [ ] Na barra, em pausa e na menor janela, nenhum botão vai para o menu "»".
