@@ -27,9 +27,11 @@ a aparência do jogo.
 | Pontes (Bridges) | Lógica |
 | Rede (Net) | Lógica |
 | Sudoku ★ | Lógica |
+| Campo minado ★ | Lógica |
 | Klondike | Paciências |
 | Buraco ★ | Cartas |
 | Truco ★ | Cartas |
+| Copas ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
@@ -61,7 +63,7 @@ Mesma estrutura do Akari.
 | Barracas (Tents) | M | Ímãs (Magnets) | D |
 | Repetidos (Singles) | D | Alcance (Range) | D |
 | Monstros e espelhos (Undead) | D | Dominó escondido (Dominosa) | D |
-| Campo minado sem chute (Mines) ★ | D | Caixa preta (Black Box) | M |
+| Campo minado sem chute (Mines) ★ ✓ | D | Caixa preta (Black Box) | M |
 
 ### L3. Linhas, laços e regiões
 
@@ -131,7 +133,7 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
 | Truco paulista e mineiro ★ ✓ | D | Sueca | D |
-| Copas ★ | D | Bisca | M |
+| Copas ★ ✓ | D | Bisca | M |
 | Espadas | D | King | D |
 
 ### C3. Combinar e descartar
