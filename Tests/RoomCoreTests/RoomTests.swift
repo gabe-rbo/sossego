@@ -8,7 +8,7 @@ import Testing
 }
 
 @MainActor @Suite struct RoomTests {
-    let host = HostRoom(name: "Gabe", game: "conta", rulesVersion: 1, seatCount: 4)
+    let host = HostRoom(name: "Davi", game: "conta", rulesVersion: 1, seatCount: 4)
     @MainActor final class Wire { var links: [MemoryLink] = []; var isDown = false }
 
     private func guest(_ name: String, _ wire: Wire = Wire(), patience: Duration = .seconds(5)) -> GuestRoom {
@@ -27,7 +27,7 @@ import Testing
         let other = guest("  Ana\n")
         await eventually { other.info?.seats[2]?.name == "Ana 2" && ana.info == other.info }
         host.swapSeats(1, 3)
-        await eventually { ana.info?.seats.map { $0?.name } == ["Gabe", nil, "Ana 2", "Ana"] }
+        await eventually { ana.info?.seats.map { $0?.name } == ["Davi", nil, "Ana 2", "Ana"] }
         #expect(!host.setSeatCount(2) && host.setSeatCount(3) && host.info.seats.compactMap { $0 }.count == 3)
         let third = guest("Bia")
         await eventually { third.phase == .over(RoomRefusal.full.text) }

@@ -60,7 +60,7 @@ private struct Drawer: ComputerPlayer {
 
 @MainActor @Suite(.serialized) struct RoomSessionTests {
     let store = SaveStore(directory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
-    let host = HostRoom(name: "Gabe", game: "monte", rulesVersion: 1, seatCount: 3)
+    let host = HostRoom(name: "Davi", game: "monte", rulesVersion: 1, seatCount: 3)
 
     private func session() -> GameSession<Draw> {
         GameSession(game: "monte", store: store, computer: .players(pause: .milliseconds(1)) { _, options in
@@ -99,7 +99,7 @@ private struct Drawer: ComputerPlayer {
         RoomCenter.shared.setHost(host)
         mine.startRoom(host, options: 3)
         await wait { mine.isMyTurn && ana.table != nil }
-        #expect(RoomNames.name(0) == "Gabe" && RoomNames.name(1) == nil && RoomNames.name(2) == "Ana")
+        #expect(RoomNames.name(0) == "Davi" && RoomNames.name(1) == nil && RoomNames.name(2) == "Ana")
 
         // Este Mac faz os dois papéis; a sala da convidada entra sem passar pelo `RoomCenter`.
         let hers = GameSession<Draw>(game: "monte", store: SaveStore(directory: store.directory.appending(path: "ana")))
@@ -165,7 +165,7 @@ private struct Drawer: ComputerPlayer {
         await wait { mine.acceptsInput && mine.state?.hands[2].count == 1 }
         // Quem chega no meio recebe a partida inteira, vista do lugar que assumiu.
         let caio = guest("Caio")
-        await wait { caio.table?.steps.count == 4 && caio.table?.names == ["Caio", nil, "Gabe"] }
+        await wait { caio.table?.steps.count == 4 && caio.table?.names == ["Caio", nil, "Davi"] }
         #expect(caio.table?.cursor == 3 && ana.isOver)
     }
 
