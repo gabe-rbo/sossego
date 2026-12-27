@@ -6,6 +6,8 @@ import TropeadaRules
 struct TropeadaPlayers: View {
     let table: TropeadaTable
     let played: [TropeadaState.Played?]
+    /// Os pontos finais, com encomendas e bônus. Durante a partida só contam as trilhas.
+    let totals: [Int]?
     let isWide: Bool
     let width: CGFloat
 
@@ -30,7 +32,7 @@ struct TropeadaPlayers: View {
                 Text(tropeadaSeats[seat]).font(.system(size: 11, weight: .bold)).lineLimit(1)
                 if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 6)) }
                 Spacer(minLength: 2)
-                Text("\(player.points) pt").font(.system(size: 11, weight: .bold).monospacedDigit())
+                Text("\(totals?[seat] ?? player.points) pt").font(.system(size: 11, weight: .bold).monospacedDigit())
             }
             HStack(spacing: table.players.count == 4 && !isWide ? 5 : 8) {
                 fact(player.mules) {
@@ -65,7 +67,7 @@ struct TropeadaPlayers: View {
 
     private func spoken(_ seat: Int) -> String {
         let player = table.players[seat]
-        var text = "\(tropeadaSeats[seat]), \(TropeadaArt.signNames[seat]): \(player.points) pontos de trilhas, "
+        var text = "\(tropeadaSeats[seat]), \(TropeadaArt.signNames[seat]): \(totals.map { "\($0[seat]) pontos no total" } ?? "\(player.points) pontos de trilhas"), "
             + "\(player.mules) mulas, \(player.handCount) cartas, \(player.orderCount) encomendas."
         if !table.isOver, table.turn == seat { text += " É a vez." }
         if let action = action(seat) { text += " Por último, \(action)." }
@@ -261,16 +263,17 @@ struct TropeadaScoreView: View {
             }
             HStack(spacing: 10) {
                 Text("Trilhas \(score.trails)")
-                Text("Cumpridas \(score.done.count): +\(points(score.done))").foregroundStyle(Theme.done)
-                Text("Perdidas \(score.missed.count): −\(points(score.missed))").foregroundStyle(Theme.error)
+                Text("Cumpridas \(score.done.count): \(score.done.isEmpty ? "0" : "+\(points(score.done))")").foregroundStyle(Theme.done)
+                Text("Perdidas \(score.missed.count): \(score.missed.isEmpty ? "0" : "−\(points(score.missed))")").foregroundStyle(Theme.error)
                 Text(state.options.hasTrailBonus
-                     ? "Maior tropeada \(score.longest): +\(score.bonus)" : "Maior tropeada \(score.longest)")
+                     ? "Maior tropeada \(score.longest): \(score.bonus == 0 ? "0" : "+\(score.bonus)")" : "Maior tropeada \(score.longest)")
             }
             .font(.system(size: 10.5, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            // Espaços que não quebram: a marca fica sempre na mesma linha do nome.
             Text((score.done.map { "✓ " + TropeadaWords.order($0) } + score.missed.map { "✗ " + TropeadaWords.order($0) })
-                .joined(separator: "   "))
+                .map { $0.replacingOccurrences(of: " ", with: "\u{A0}") }.joined(separator: "   "))
                 .font(.system(size: 9.5))
                 .foregroundStyle(TropeadaArt.soft)
                 .fixedSize(horizontal: false, vertical: true)

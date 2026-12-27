@@ -67,7 +67,7 @@ struct TropeadaBoard: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             map
-            TropeadaPlayers(table: table, played: state.lastPlayed, isWide: layout.isWide,
+            TropeadaPlayers(table: table, played: state.lastPlayed, totals: state.scores?.map(\.total), isWide: layout.isWide,
                              width: layout.players.width / layout.scale)
                 .modifier(TropeadaPlaced(rect: layout.players, scale: layout.scale))
             TropeadaMarket(table: table, canAct: canAct, cursor: usesKeys && zone == .cards ? cardCursor : nil,
