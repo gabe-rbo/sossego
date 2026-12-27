@@ -66,7 +66,7 @@ struct GomokuBoardView: View {
             let wood = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8)
             context.fill(wood, with: .color(GomokuStyle.wood))
             context.stroke(wood, with: .color(GomokuStyle.woodEdge), lineWidth: 1.5)
-            let font = Font.system(size: min(13, max(9, cell * 0.24)), weight: .semibold, design: .rounded)
+            let font = Font.system(size: min(13, max(10, cell * 0.24)), weight: .semibold, design: .rounded)
             for index in 0..<side {
                 let offset = margin + (CGFloat(index) + 0.5) * cell
                 context.draw(Text(GomokuStyle.column(index)).font(font).foregroundStyle(GomokuStyle.onWood),
