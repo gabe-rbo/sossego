@@ -61,6 +61,8 @@ private struct CasaraoScreen: View {
     @State private var session: GameSession<CasaraoRules>
     @State private var chimes = Chimes()
     @State private var music = MusicPlayer(.felt)
+    /// A conta do resto da partida, enquanto ela corre.
+    @State private var ending: Task<Void, Never>?
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -87,6 +89,9 @@ private struct CasaraoScreen: View {
             },
             optionsForm: { CasaraoOptionsForm(options: $0) })
             .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+            // Sair, voltar uma jogada ou começar outra partida: a conta do resto não serve mais.
+            .onDisappear { ending?.cancel() }
+            .onChange(of: session.state) { ending?.cancel() }
     }
 
     /// O som de uma jogada, só com o que está à vista de todos.
@@ -107,12 +112,13 @@ private struct CasaraoScreen: View {
     private func finish(slowly: Bool) {
         guard let state = session.state, let seed = session.match?.seed else { return }
         let level = state.options.level
-        Task {
-            let moves = await Task.detached(priority: .userInitiated) {
+        ending?.cancel()
+        ending = Task {
+            let moves = await offMain {
                 var state = state, moves: [CasaraoRules.Move] = []
                 var random = SeededGenerator(seed: seed ^ UInt64(state.log.count))
                 let player = CasaraoComputer(level: level)
-                while let seat = CasaraoRules.seatToMove(in: state),
+                while !Task.isCancelled, let seat = CasaraoRules.seatToMove(in: state),
                       let move = try? player.chooseMove(
                           from: CasaraoRules.observation(of: state, for: seat), seat: seat, random: &random),
                       let next = CasaraoRules.applying(move, to: state) {
@@ -120,8 +126,8 @@ private struct CasaraoScreen: View {
                     state = next
                 }
                 return moves
-            }.value
-            guard session.state == state else { return }
+            }
+            guard !Task.isCancelled, session.state == state else { return }
             session.playAutomatically(moves, every: .milliseconds(slowly ? 700 : 8))
         }
     }

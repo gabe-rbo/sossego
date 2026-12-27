@@ -57,6 +57,8 @@ private struct ConchavoScreen: View {
     @State private var session: GameSession<ConchavoRules>
     @State private var chimes = Chimes()
     @State private var music = MusicPlayer(.felt)
+    /// A conta do resto da partida, enquanto ela corre.
+    @State private var ending: Task<Void, Never>?
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -84,6 +86,9 @@ private struct ConchavoScreen: View {
             },
             optionsForm: { ConchavoOptionsForm(options: $0) })
             .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
+            // Sair, voltar uma jogada ou começar outra partida: a conta do resto não serve mais.
+            .onDisappear { ending?.cancel() }
+            .onChange(of: session.state) { ending?.cancel() }
     }
 
     /// O som de uma jogada, só com o que está à vista de quem joga neste Mac.
@@ -103,12 +108,13 @@ private struct ConchavoScreen: View {
     private func finish(slowly: Bool) {
         guard let state = session.state, let seed = session.match?.seed else { return }
         let level = state.options.level
-        Task {
-            let moves = await Task.detached(priority: .userInitiated) {
+        ending?.cancel()
+        ending = Task {
+            let moves = await offMain {
                 var state = state, moves: [ConchavoRules.Move] = []
                 var random = SeededGenerator(seed: seed ^ UInt64(state.log.count))
                 let player = ConchavoComputer(level: level)
-                while let seat = ConchavoRules.seatToMove(in: state),
+                while !Task.isCancelled, let seat = ConchavoRules.seatToMove(in: state),
                       let move = try? player.chooseMove(
                           from: ConchavoRules.observation(of: state, for: seat), seat: seat, random: &random),
                       let next = ConchavoRules.applying(move, to: state) {
@@ -116,8 +122,8 @@ private struct ConchavoScreen: View {
                     state = next
                 }
                 return moves
-            }.value
-            guard session.state == state else { return }
+            }
+            guard !Task.isCancelled, session.state == state else { return }
             session.playAutomatically(moves, every: .milliseconds(slowly ? 420 : 8))
         }
     }
