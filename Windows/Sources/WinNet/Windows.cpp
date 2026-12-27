@@ -59,7 +59,7 @@ int32_t wn_aes_gcm(int32_t isSealing, const uint8_t *key, uint32_t keyCount, con
 // MARK: Rede local
 
 /// Com `SOSSEGO_REDE`, conta o que o Windows respondeu.
-static void log(const char *what, unsigned long status, const std::string &text = "") {
+void log(const char *what, unsigned long status, const std::string &text = "") {
     static const bool isOn = GetEnvironmentVariableW(L"SOSSEGO_REDE", nullptr, 0) > 0;
     if (!isOn) return;
     fprintf(stdout, "rede: %s, estado %lu %s\n", what, status, text.c_str());
@@ -115,6 +115,7 @@ static void WINAPI resolved(DWORD status, PVOID context, PDNS_SERVICE_INSTANCE i
         host = std::to_string(b[0]) + "." + std::to_string(b[1]) + "." + std::to_string(b[2]) + "." + std::to_string(b[3]);
     }
     const std::string name = narrow(instance->pszInstanceName);
+    log("propriedades", instance->dwPropertyCount, "v=" + version + " s=" + salt + " em " + host + ":" + std::to_string(instance->wPort));
     {
         std::lock_guard<std::mutex> guard((*state)->lock);
         if ((*state)->found)

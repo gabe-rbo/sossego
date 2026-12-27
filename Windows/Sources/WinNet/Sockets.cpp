@@ -15,6 +15,7 @@ static bool begin() {
 }
 static void neverBlock(SOCKET s) { u_long mode = 1; ioctlsocket(s, FIONBIO, &mode); }
 static bool shouldWait() { return WSAGetLastError() == WSAEWOULDBLOCK; }
+void log(const char *what, unsigned long status, const std::string &text);
 #else
 #include <arpa/inet.h>
 #include <cerrno>
@@ -26,6 +27,7 @@ static bool shouldWait() { return WSAGetLastError() == WSAEWOULDBLOCK; }
 #include <sys/socket.h>
 #include <unistd.h>
 using SOCKET = int;
+static void log(const char *, unsigned long, const std::string &) {}
 using Length = socklen_t;
 static const SOCKET INVALID_SOCKET = -1;
 static const int SD_SEND = SHUT_WR;
@@ -84,7 +86,10 @@ WNSocket wn_connect(const char *host, uint16_t port, int32_t milliseconds) {
     addrinfo hints = {}, *list = nullptr;
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
-    if (getaddrinfo(host, std::to_string(port).c_str(), &hints, &list) != 0) return -1;
+    if (getaddrinfo(host, std::to_string(port).c_str(), &hints, &list) != 0) {
+        log("nome não encontrado", 0, host);
+        return -1;
+    }
     WNSocket result = -1;
     for (addrinfo *item = list; item && result < 0; item = item->ai_next) {
         SOCKET s = socket(item->ai_family, item->ai_socktype, item->ai_protocol);
@@ -101,9 +106,11 @@ WNSocket wn_connect(const char *host, uint16_t port, int32_t milliseconds) {
         Length size = sizeof error;
         if (select(static_cast<int>(s) + 1, nullptr, &ready, &failed, &time) > 0 && FD_ISSET(s, &ready) &&
             getsockopt(s, SOL_SOCKET, SO_ERROR, reinterpret_cast<char *>(&error), &size) == 0 && error == 0) {
+            log("conectou", 0, host);
             tune(s);
             result = static_cast<WNSocket>(s);
         } else {
+            log("não conectou", static_cast<unsigned long>(error), host);
             closeSocket(static_cast<WNSocket>(s));
         }
     }
@@ -139,6 +146,7 @@ WNSocket wn_accept(WNSocket listener) {
     SOCKET s = accept(raw(listener), reinterpret_cast<sockaddr *>(&other), &size);
     if (s == INVALID_SOCKET) return -1;
     if (!isLocal(s, other)) {
+        log("recusado por não ser da rede", 0, "");
         closeSocket(static_cast<WNSocket>(s));
         return -1;
     }

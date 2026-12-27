@@ -125,7 +125,9 @@ def main() -> None:
                 if old.name not in keep:
                     shutil.rmtree(old)
     write(stage / "Sources" / "Sossego" / GENERATED, catalog(wanted))
-    shutil.copyfile(PORT / "Package.swift.txt", stage / "Package.swift")
+    # O Swift guarda a leitura do manifesto; com a lista de jogos nele, uma lista nova pede outra leitura.
+    manifest = (PORT / "Package.swift.txt").read_text(encoding="utf-8")
+    write(stage / "Package.swift", manifest + "\n// Jogos: " + " ".join(wanted) + "\n")
     if (PORT / "Package.resolved").exists() and not (stage / "Package.resolved").exists():
         shutil.copyfile(PORT / "Package.resolved", stage / "Package.resolved")
 
