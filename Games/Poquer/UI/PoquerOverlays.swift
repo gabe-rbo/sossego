@@ -137,10 +137,16 @@ struct PoquerOverlays: View {
         }
         .placed(in: layout.badges[seat], alignment: seat == 0 ? .trailing : .center)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(state.name(seat)): \(isIn || player.chips > 0 ? chips(player.chips) : "fora da partida")"
-            + (state.button == seat && isIn ? ", com o botão" : "")
-            + (player.bet > 0 && !state.isOver ? ", \(tally(player.bet)) à frente" : "")
-            + (tag(seat).map { ", " + $0 } ?? ""))
+        .accessibilityLabel(spokenBadge(seat, isIn: isIn))
+    }
+
+    private func spokenBadge(_ seat: Int, isIn: Bool) -> String {
+        let player = state.players[seat]
+        var parts = ["\(state.name(seat)): " + (isIn || player.chips > 0 ? chips(player.chips) : "fora da partida")]
+        if state.button == seat, isIn { parts.append("com o botão") }
+        if player.bet > 0, !state.isOver { parts.append("\(tally(player.bet)) à frente") }
+        if let tag = tag(seat) { parts.append(tag) }
+        return parts.joined(separator: ", ")
     }
 }
 
