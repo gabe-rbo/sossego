@@ -23,10 +23,14 @@ struct DobraBoardView: View {
             ZStack(alignment: .topLeading) {
                 DobraGround(side: state.side, cell: cell)
                 ForEach(tiles, id: \.tile.id) { entry in
+                    // O deslocamento não muda o lugar da view no layout, então a peça nova precisa crescer a
+                    // partir do centro da casa dela.
+                    let anchor = UnitPoint(x: CGFloat(entry.index % state.side) + 0.5,
+                                           y: CGFloat(entry.index / state.side) + 0.5)
                     DobraTileView(exponent: entry.tile.exponent, size: cell)
                         .frame(width: cell, height: cell)
                         .offset(x: CGFloat(entry.index % state.side) * cell, y: CGFloat(entry.index / state.side) * cell)
-                        .transition(reduceMotion ? .identity : .scale(scale: 0.4).combined(with: .opacity))
+                        .transition(reduceMotion ? .identity : .scale(scale: 0.4, anchor: anchor).combined(with: .opacity))
                 }
             }
             .frame(width: length, height: length, alignment: .topLeading)

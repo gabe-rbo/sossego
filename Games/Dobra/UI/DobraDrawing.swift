@@ -4,8 +4,8 @@ import SwiftUI
 /// Peças de papel: cada dobra ganha uma cor mais funda e uma orelha no canto. Tudo opaco.
 enum DobraPalette {
     private static let paper: [(light: UInt32, dark: UInt32)] = [
-        (0xBFE0D9, 0x2F4A46), (0x9DD1CA, 0x2F5D58), (0x7CC2C0, 0x2B6E6B), (0x6FB7C0, 0x2A7585),
-        (0x5A9CC4, 0x2F6C9C), (0x5B7EC0, 0x3A5AA3), (0x6D62B4, 0x55489C), (0x8A52A6, 0x71398C),
+        (0xBFE0D9, 0x2F4A46), (0x8FCDBE, 0x31695C), (0x5CB39A, 0x2F8566), (0x3D93B5, 0x1F6F92),
+        (0x4A82C8, 0x2F5FA0), (0x5670C4, 0x3D4FA8), (0x6D62B4, 0x55489C), (0x8A52A6, 0x71398C),
         (0xA8488A, 0x8C2F6E), (0xBE4A66, 0x9E3050), (0xC9653F, 0xA34A26), (0xC98A22, 0xA36C0B),
     ]
 
@@ -16,7 +16,7 @@ enum DobraPalette {
 
     /// Tinta escura nos papéis claros, clara nos escuros.
     static func ink(_ exponent: Int) -> Color {
-        Color(light: exponent <= 4 ? 0x14302E : 0xFFFFFF, dark: 0xF1F4F4)
+        Color(light: exponent <= 3 ? 0x14302E : 0xFFFFFF, dark: 0xF1F4F4)
     }
 }
 
