@@ -37,6 +37,9 @@ struct BuracoNames {
     }
 }
 
+/// "2.235" ou "−60": com ponto de milhar e o sinal de menos de verdade, não um hífen.
+func tally(_ points: Int) -> String { (points < 0 ? "−" : "") + points.magnitude.formatted() }
+
 extension BuracoRules.State {
     /// O que o lugar fez na última vez dele (ou está fazendo), ou `nil` se ainda não jogou.
     func turnSummary(of seat: Int) -> String? {

@@ -67,17 +67,18 @@ private struct BuracoScreen: View {
 
     private func caption(_ state: BuracoRules.State) -> String {
         let names = BuracoNames(state.options)
-        let score = "\(names.team(0)) \(state.scores[0]) × \(state.scores[1]) \(names.team(1))"
+        let score = "\(names.team(0)) \(tally(state.scores[0])) × \(tally(state.scores[1])) \(names.team(1))"
         let turn = if state.phase == .over {
             state.isMatchOver ? "Fim da partida" : "Fim da rodada"
         } else {
             names.turn(of: state.turn)
         }
-        return "Rodada \(state.handNumber) · \(score) · \(turn)"
+        // Em uma janela estreita o fim é cortado: a vez vem primeiro.
+        return "\(turn) · \(score) · Rodada \(state.handNumber)"
     }
 
     private func result(_ state: BuracoRules.State, _: GameOutcome) -> GameResult {
-        let score = "Placar final: \(state.scores[0]) a \(state.scores[1])."
+        let score = "Placar final: \(tally(state.scores[0])) a \(tally(state.scores[1]))."
         let isPairs = state.options.table == .pairs
         return switch state.winner {
         case 0: GameResult(isPairs ? "Vocês venceram" : "Você venceu", score, symbol: "crown.fill")

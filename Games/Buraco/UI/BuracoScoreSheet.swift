@@ -73,10 +73,10 @@ struct BuracoScoreSheet: View {
     private func line(_ title: String, _ values: [Int]) -> some View {
         GridRow {
             Text(title).gridColumnAlignment(.leading)
-            Text("\(values[0])")
-            Text("\(values[1])")
+            Text(tally(values[0]))
+            Text(tally(values[1]))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title): \(names.team(0)) \(values[0]), \(names.team(1)) \(values[1])")
+        .accessibilityLabel("\(title): \(names.team(0)) \(tally(values[0])), \(names.team(1)) \(tally(values[1]))")
     }
 }
