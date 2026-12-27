@@ -9,7 +9,7 @@ public enum RincaoModule: GameModule {
     public static let info = GameInfo(
         id: "rincao",
         title: "Rincão",
-        tagline: "Abra estradas, erga ranchos e vilas, e negocie com os vizinhos do vale.",
+        tagline: "Abra estradas, erga ranchos e negocie com os vizinhos.",
         family: .board,
         rules: [
             "Vence quem chegar primeiro a **10 pontos**, na própria vez. **Rancho** vale 1, **vila** vale 2.",

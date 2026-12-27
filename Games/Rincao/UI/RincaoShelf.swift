@@ -53,7 +53,7 @@ struct GoodsPicker: View {
                 let delta = current.changes[good.rawValue]
                 Text(delta == 0 ? "·" : delta < 0 ? "−\(-delta)" : "+\(delta)")
                     .font(.callout.weight(.bold).monospacedDigit())
-                    .foregroundStyle(delta < 0 ? AnyShapeStyle(Theme.error) : delta > 0 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(delta < 0 ? AnyShapeStyle(Theme.error) : delta > 0 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.secondary))
                     .frame(height: 13)
                 HStack(spacing: 4) {
                     if !isPlenty { sign("minus", "Dar \(good.name)", count + current.changes[good.rawValue] > 0) { change(good, -1) } }
@@ -62,8 +62,7 @@ struct GoodsPicker: View {
             }
         } else {
             icon(good, count, below: Text("\(view.table.rate(view.seat, good)):1")
-                .foregroundStyle(view.table.rate(view.seat, good) < 4 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.tertiary)))
-                .opacity(count == 0 ? 0.42 : 1)
+                .foregroundStyle(view.table.rate(view.seat, good) < 4 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.secondary)))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(count) \(good.name)")
         }
@@ -74,7 +73,7 @@ struct GoodsPicker: View {
 
     private func icon(_ good: Good, _ count: Int, below: some View) -> some View {
         VStack(spacing: 0) {
-            GoodIcon(good).equatable().frame(width: 30, height: 30)
+            GoodIcon(good).equatable().frame(width: 30, height: 30).available(count > 0)
             Text("\(count)").font(.title3.weight(.bold).monospacedDigit()).contentTransition(.numericText())
             below.font(.system(size: 10, weight: .semibold))
         }
@@ -90,9 +89,8 @@ struct GoodsPicker: View {
                 .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.line) }
                 .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.35)
         .accessibilityLabel(label)
     }
 
@@ -116,7 +114,7 @@ struct ShelfButton: View {
             VStack(spacing: 4) {
                 HStack(spacing: 3) {
                     Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                    Text(title).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+                    Text(title).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .padding(.horizontal, 4)
                 if let price { icons(price) } else {
@@ -131,9 +129,8 @@ struct ShelfButton: View {
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isEnabled)
-        .opacity(isEnabled ? 1 : 0.5)
         .help(help)
         .accessibilityLabel(help)
     }
@@ -183,9 +180,8 @@ struct CardGrid: View {
                     .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(canUse ? Theme.selection : Theme.line, lineWidth: canUse ? 2 : 1) }
                     .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.drawn)
                 .disabled(!canUse)
-                .opacity(canUse || card == .feast ? 1 : 0.6)
                 .help("\(card.name). \(card.note)" + note(card))
                 .accessibilityLabel("\(card.name). \(card.note)" + note(card))
             }

@@ -163,7 +163,7 @@ struct RincaoTableView: View {
                 Text(sentence)
                     .font(.headline)
                     .lineLimit(isNarrow ? 3 : 2)
-                    .minimumScaleFactor(0.75)
+                    .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if isNarrow, isIdle { cards(rows: 1) }
@@ -304,7 +304,7 @@ struct RincaoTableView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(title)
-                Text(key).font(.caption).opacity(0.65).accessibilityHidden(true)
+                Text(key).font(.caption).opacity(0.85).accessibilityHidden(true)
             }
             .lineLimit(1)
             .fixedSize()

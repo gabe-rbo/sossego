@@ -176,8 +176,10 @@ struct RincaoBoard: View {
                 }
             }
         }
-        RincaoStyle.drawSaci(context, center: CGPoint(x: frame.tile(table.saci).x + (table.numbers[table.saci] > 0 ? side * 0.42 : 0),
-                                                      y: frame.tile(table.saci).y), side: side)
+        // Ao lado do número, que continua à vista.
+        let isBeside = table.numbers[table.saci] > 0
+        RincaoStyle.drawSaci(context, center: CGPoint(x: frame.tile(table.saci).x + (isBeside ? side * 0.57 : 0), y: frame.tile(table.saci).y),
+                             side: isBeside ? side * 0.82 : side)
         for corner in terrain.corners.indices {
             let center = frame.corner(corner), spot = Spot.corner(corner)
             if let owner = table.owner(ofCorner: corner) {
@@ -252,7 +254,7 @@ struct Ground: View, Equatable {
     /// Dois pranchões saem dos cantos até uma placa com o que o porto troca.
     private func drawPort(_ context: GraphicsContext, _ port: Harbor, _ frame: BoardFrame) {
         let side = frame.side, away = frame.outward(port.edge), middle = frame.middle(ofEdge: port.edge)
-        let sign = CGPoint(x: middle.x + away.dx * side * 0.52, y: middle.y + away.dy * side * 0.52)
+        let sign = CGPoint(x: middle.x + away.dx * side * 0.5, y: middle.y + away.dy * side * 0.5)
         for end in 0..<2 {
             let corner = frame.corner(map.terrain.ends[port.edge][end])
             var plank = Path()
@@ -261,17 +263,17 @@ struct Ground: View, Equatable {
             context.stroke(plank, with: .color(RincaoStyle.ink), style: StrokeStyle(lineWidth: side * 0.15, lineCap: .round))
             context.stroke(plank, with: .color(RincaoStyle.wood), style: StrokeStyle(lineWidth: side * 0.09, lineCap: .round))
         }
-        let radius = side * 0.31
+        let radius = side * 0.36
         let plate = Path(ellipseIn: CGRect(x: sign.x - radius, y: sign.y - radius, width: 2 * radius, height: 2 * radius))
         context.fill(plate, with: .color(RincaoStyle.paper))
         context.stroke(plate, with: .color(RincaoStyle.wood), lineWidth: side * 0.05)
         func write(_ text: String, _ size: CGFloat, _ y: CGFloat) {
-            context.draw(Text(text).font(.system(size: side * size, weight: .bold, design: .rounded)).foregroundStyle(RincaoStyle.ink),
+            context.draw(Text(text).font(.system(size: max(10, side * size), weight: .bold, design: .rounded)).foregroundStyle(RincaoStyle.ink),
                          at: CGPoint(x: sign.x, y: sign.y + y * side))
         }
         if let good = port.good {
-            RincaoStyle.drawGood(context, good, in: CGRect(x: sign.x - side * 0.15, y: sign.y - side * 0.27, width: side * 0.3, height: side * 0.3))
-            write("2:1", 0.2, 0.14)
+            RincaoStyle.drawGood(context, good, in: CGRect(x: sign.x - side * 0.14, y: sign.y - side * 0.31, width: side * 0.28, height: side * 0.28))
+            write("2:1", 0.22, 0.13)
         } else {
             write("3:1", 0.27, 0)
         }
