@@ -44,6 +44,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Torres (Towers) | Lógica |
 | Contas cercadas (Keen) | Lógica |
 | Desigualdades (Unequal) | Lógica |
+| Monstros e espelhos (Undead) | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
@@ -126,7 +127,7 @@ Mesma estrutura do Akari.
 | --- | --- | --- | --- |
 | Barracas (Tents) ✓ | M | Ímãs (Magnets) ✓ | D |
 | Repetidos (Singles) ✓ | D | Alcance (Range) | D |
-| Monstros e espelhos (Undead) | D | Dominó escondido (Dominosa) ✓ | D |
+| Monstros e espelhos (Undead) ✓ | D | Dominó escondido (Dominosa) ✓ | D |
 | Campo minado sem chute (Mines) ★ ✓ | D | Caixa preta (Black Box) | M |
 
 ### L3. Linhas, laços e regiões

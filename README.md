@@ -1,6 +1,6 @@
 # Sossego
 
-**82 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**83 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
@@ -44,6 +44,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Ímãs](Games/Magnets/README.md) | Ímãs e peças neutras, sem polos iguais encostados. |
 | [Laço](Games/Loop/README.md) | Trace um único laço em volta dos números. |
 | [Mapa](Games/Map/README.md) | Pinte o mapa com quatro cores, sem repetir entre vizinhas. |
+| [Monstros e espelhos](Games/Undead/README.md) | Descubra quem mora em cada casa pelo que se vê da borda. |
 | [Pérolas](Games/Pearl/README.md) | Passe um único fio por todas as pérolas. |
 | [Pontes](Games/Bridges/README.md) | Ligue todas as ilhas em um só arquipélago. |
 | [Rede](Games/Net/README.md) | Gire as peças até ligar a rede inteira. |
