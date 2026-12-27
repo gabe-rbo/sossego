@@ -72,6 +72,8 @@ def theme(text: str) -> str:
 
 
 def convert(text: str) -> str:
+    # O git do Windows baixa os arquivos com outra quebra de linha.
+    text = text.replace("\r\n", "\n")
     if "public enum Theme {" in text:
         text = theme(text)
     def swap(match: re.Match) -> str:
