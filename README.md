@@ -1,6 +1,6 @@
 # Sossego
 
-**73 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**74 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
@@ -93,6 +93,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Hex](Games/Hex/README.md) 📶 | Ligue as suas bordas antes que o adversário ligue as dele. |
 | [Ilhéu](Games/Islet/README.md) | Erga uma vila numa ilha, onde cada obra vale pela vizinhança. |
 | [Mancala](Games/Mancala/README.md) 📶 | Semeie de casa em casa e encha o seu armazém. |
+| [Mutirão](Games/Mutirao/README.md) 📶 | Todos do mesmo lado: ache quatro curas antes que as doenças tomem o país. |
 | [Quatro em linha](Games/QuatroEmLinha/README.md) 📶 | Solte as peças nas colunas e feche uma linha de quatro antes do adversário. |
 | [Reversi](Games/Reversi/README.md) 📶 | Cerque as peças do adversário e vire o tabuleiro a seu favor. |
 | [Rincão](Games/Rincao/README.md) 📶 | Abra estradas, erga ranchos e vilas, e negocie com os vizinhos do vale. |

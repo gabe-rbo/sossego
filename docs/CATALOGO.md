@@ -74,6 +74,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Tropeada, inspirada em Ticket to Ride ★ | Tabuleiro |
 | Rincão, inspirado em Catan ★ | Tabuleiro |
 | Contenda, inspirado em War | Tabuleiro |
+| Mutirão, inspirado em Pandemic | Tabuleiro |
 | Favo, inspirado em Dorfromantik ★ | Tabuleiro |
 | Ilhéu, inspirado em Islanders ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
