@@ -133,15 +133,16 @@ struct PoquerTableView: View {
         }
     }
 
+    /// O sinal dentro de um texto dá a todos os botões a altura da linha: sozinho, o de menos é bem mais baixo que o de mais.
     private func sizes(_ range: ClosedRange<Int>) -> some View {
         let step = max(PoquerOptions.chip, state.bigBlind / 2)
         return HStack(spacing: 8) {
-            Button("Menos", systemImage: "minus") { set(target - step) }
-                .labelStyle(.iconOnly)
+            Button { set(target - step) } label: { Text(Image(systemName: "minus")) }
+                .accessibilityLabel("Menos")
                 .disabled(target <= range.lowerBound)
                 .help("Menos \(step) (←)")
-            Button("Mais", systemImage: "plus") { set(target + step) }
-                .labelStyle(.iconOnly)
+            Button { set(target + step) } label: { Text(Image(systemName: "plus")) }
+                .accessibilityLabel("Mais")
                 .disabled(target >= range.upperBound)
                 .help("Mais \(step) (→)")
             Button("½ pote") { set(share(0.5)) }.help("Metade do pote (1)")

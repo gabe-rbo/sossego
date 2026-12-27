@@ -125,9 +125,10 @@ struct BlackjackTableView: View {
         }
     }
 
+    /// O sinal dentro de um texto dá a todos os botões a altura da linha: sozinho, o de menos é bem mais baixo que o de mais.
     @ViewBuilder private var betting: some View {
-        Button("Menos 10", systemImage: "minus") { change(by: -10) }
-            .labelStyle(.iconOnly)
+        Button { change(by: -10) } label: { Text(Image(systemName: "minus")) }
+            .accessibilityLabel("Menos 10")
             .disabled(bet <= BlackjackOptions.minBet)
             .help("Menos 10 (←)")
         Text("\(bet)")
@@ -135,8 +136,8 @@ struct BlackjackTableView: View {
             .font(.system(size: 17, weight: .semibold, design: .rounded))
             .monospacedDigit()
             .frame(width: 44)
-        Button("Mais 10", systemImage: "plus") { change(by: 10) }
-            .labelStyle(.iconOnly)
+        Button { change(by: 10) } label: { Text(Image(systemName: "plus")) }
+            .accessibilityLabel("Mais 10")
             .disabled(bet >= limit)
             .help("Mais 10 (→)")
         Button("+100") { change(by: 100) }.help("Mais 100 (↑)")
