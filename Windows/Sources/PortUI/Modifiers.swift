@@ -218,3 +218,30 @@ extension View {
 
 /// Nenhuma view. Serve a parâmetros que recebem uma função.
 @MainActor public func nothing<T>(_: T) -> EmptyView { EmptyView() }
+
+// MARK: Entradas e saídas
+
+/// O SwiftCrossUI não anima a chegada nem a saída de uma view: elas acontecem na hora.
+public struct AnyTransition: Sendable {
+    public static let opacity = Self(), identity = Self(), slide = Self(), scale = Self()
+    public static func scale(scale: CGFloat, anchor: UnitPoint = .center) -> Self { Self() }
+    public static func move(edge: Edge) -> Self { Self() }
+    public static func offset(x: CGFloat = 0, y: CGFloat = 0) -> Self { Self() }
+    public static func asymmetric(insertion: Self, removal: Self) -> Self { Self() }
+    public func combined(with other: Self) -> Self { self }
+}
+
+public struct ContentTransition: Sendable {
+    public static let opacity = Self(), identity = Self(), interpolate = Self()
+    public static func numericText(value: Double = 0) -> Self { Self() }
+    public static func numericText(countsDown: Bool) -> Self { Self() }
+}
+
+extension View {
+    public func transition(_ transition: AnyTransition) -> some View { self }
+    public func contentTransition(_ transition: ContentTransition) -> some View { self }
+}
+
+extension View where Self: Equatable {
+    public func equatable() -> some View { self }
+}

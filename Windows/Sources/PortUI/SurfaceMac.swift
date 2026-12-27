@@ -17,6 +17,7 @@ struct NativeSurface: NSViewRepresentable {
         let content = context.environment.surfaceContent.value
         view.environment = context.environment
         view.content = content
+        content.link?.redrawView = { [weak view] in view?.needsDisplay = true }
         view.needsDisplay = true
     }
 
@@ -38,7 +39,12 @@ final class SurfaceNSView: AppKit.NSView {
     }
 
     /// Quem só desenha deixa o mouse passar para o que está atrás.
-    override func hitTest(_ point: NSPoint) -> AppKit.NSView? { content.pointer == nil ? nil : super.hitTest(point) }
+    override func hitTest(_ point: NSPoint) -> AppKit.NSView? {
+        guard content.pointer != nil else { return nil }
+        // No Mac só o clique direito interessa a quem está na frente sem tapar.
+        if content.isPassThrough, ![.rightMouseDown, .scrollWheel].contains(AppKit.NSApplication.shared.currentEvent?.type) { return nil }
+        return super.hitTest(point)
+    }
 
     // MARK: Mouse
 
@@ -55,7 +61,7 @@ final class SurfaceNSView: AppKit.NSView {
             modifiers: EventModifiers(event.modifierFlags))
         if phase == .scrolled { pointer.scroll = CGSize(width: event.scrollingDeltaX, height: event.scrollingDeltaY) }
         if phase == .began { pointer.clicks = event.clickCount }
-        content.pointer?(pointer)
+        _ = content.pointer?(pointer)
     }
     private func press(_ button: SurfacePointer.Button, _ event: AppKit.NSEvent) {
         guard gesture == nil else { return }

@@ -33,26 +33,26 @@ final class SurfaceElement: WinUI.Canvas {
     private var target: OpaquePointer?
     /// Em pixels.
     private var targetSize: (Int32, Int32) = (0, 0)
-    private var gesture: SurfacePointer.Button?
-    private var lastPress: (time: UInt64, place: CGPoint, count: Int)?
     private var isQueued = false
+    private var reader: PointerReader?
 
     override init() {
         super.init()
         children.append(picture)
         sizeChanged.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
         loaded.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
-        listen()
     }
 
     deinit { if let target { wd_surface_destroy(target) } }
 
     func update(_ content: SurfaceContent, _ environment: EnvironmentValues) {
         self.content = content
+        content.link?.redrawView = { [weak self] in self?.setNeedsDisplay() }
         self.environment = environment
-        isHitTestVisible = content.pointer != nil
-        // Sem fundo, o Windows não entrega o mouse; o transparente basta.
-        background = isHitTestVisible ? SolidColorBrush(UWP.Color(a: 0, r: 0, g: 0, b: 0)) : nil
+        isHitTestVisible = content.pointer != nil && !content.isPassThrough
+        background = isHitTestVisible ? PointerReader.clear : nil
+        if content.pointer != nil, reader == nil { reader = PointerReader(self, isPassThrough: content.isPassThrough) }
+        reader?.handler = content.pointer
         setNeedsDisplay()
     }
 
@@ -97,58 +97,6 @@ final class SurfaceElement: WinUI.Canvas {
             wd_surface_destroy(target)
             self.target = nil
             redraw(retrying: false)
-        }
-    }
-
-    // MARK: Mouse, toque e caneta
-
-    private func send(_ phase: SurfacePointer.Phase, _ point: WinAppSDK.PointerPoint, scroll: CGSize = .zero, clicks: Int = 1) {
-        content.pointer?(SurfacePointer(
-            phase: phase, button: gesture ?? .primary,
-            location: CGPoint(x: CGFloat(point.position.x), y: CGFloat(point.position.y)),
-            modifiers: .pressed, scroll: scroll, clicks: clicks))
-    }
-
-    private func listen() {
-        pointerPressed.addHandler { [weak self] _, event in
-            guard let self, let event, self.gesture == nil, let point = try? event.getCurrentPoint(self) else { return }
-            self.gesture = point.properties.isRightButtonPressed ? .secondary : .primary
-            _ = try? self.capturePointer(event.pointer)
-            let place = CGPoint(x: CGFloat(point.position.x), y: CGFloat(point.position.y))
-            var count = 1
-            if let last = self.lastPress, point.timestamp - last.time < UInt64(GetDoubleClickTime()) * 1000,
-               hypot(place.x - last.place.x, place.y - last.place.y) < 5 { count = last.count + 1 }
-            self.lastPress = (point.timestamp, place, count)
-            self.send(.began, point, clicks: count)
-            event.handled = true
-        }
-        pointerMoved.addHandler { [weak self] _, event in
-            guard let self, let event, let point = try? event.getCurrentPoint(self) else { return }
-            self.send(self.gesture == nil ? .hovered : .moved, point)
-        }
-        pointerReleased.addHandler { [weak self] _, event in
-            guard let self, let event, self.gesture != nil, let point = try? event.getCurrentPoint(self) else { return }
-            self.send(.ended, point)
-            self.gesture = nil
-            try? self.releasePointerCapture(event.pointer)
-            event.handled = true
-        }
-        // O Windows pode tirar o mouse no meio do gesto; sem isto o jogo ficaria com ele preso.
-        pointerCaptureLost.addHandler { [weak self] _, event in
-            guard let self, let event, self.gesture != nil, let point = try? event.getCurrentPoint(self) else { return }
-            self.send(.ended, point)
-            self.gesture = nil
-        }
-        pointerExited.addHandler { [weak self] _, event in
-            guard let self, let event, self.gesture == nil, let point = try? event.getCurrentPoint(self) else { return }
-            self.send(.left, point)
-        }
-        pointerWheelChanged.addHandler { [weak self] _, event in
-            guard let self, let event, let point = try? event.getCurrentPoint(self) else { return }
-            // Um clique da roda vale 120; o Mac manda perto de 40 pontos.
-            let turn = CGFloat(point.properties.mouseWheelDelta) / 3
-            self.send(.scrolled, point, scroll: point.properties.isHorizontalMouseWheel
-                ? CGSize(width: -turn, height: 0) : CGSize(width: 0, height: turn))
         }
     }
 }

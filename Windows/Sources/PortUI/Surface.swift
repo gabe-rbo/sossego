@@ -20,7 +20,11 @@ public struct SurfacePointer: Equatable, Sendable {
 /// O que uma superfície faz. As duas implementações, Mac e Windows, recebem o mesmo.
 struct SurfaceContent {
     var draw: (@MainActor (CGSize, EnvironmentValues) -> [DrawCommand])?
-    var pointer: (@MainActor (SurfacePointer) -> Void)?
+    /// Devolve se usou o gesto; se não, ele segue para quem está em volta.
+    var pointer: (@MainActor (SurfacePointer) -> Bool)?
+    /// Vê o mouse sem o tirar do que está atrás, e só fica com o que usar.
+    var isPassThrough = false
+    var link: CanvasLink?
 }
 
 /// A view nativa. O SwiftCrossUI nunca troca o valor que a criou, só o ambiente; por isso o conteúdo vai por ele.
@@ -52,11 +56,38 @@ public struct Canvas: View {
         draw = renderer
     }
 
+    private var link: CanvasLink?
+    private var pointer: (@MainActor (SurfacePointer) -> Void)?
+
+    /// Um desenho que se refaz sozinho, a pedido de `link`, sem passar pelo resto da tela, e que recebe o mouse.
+    public init(
+        link: CanvasLink?, pointer: (@MainActor (SurfacePointer) -> Void)?,
+        renderer: @escaping (inout GraphicsContext, CGSize) -> Void
+    ) {
+        (draw, self.link, self.pointer) = (renderer, link, pointer)
+    }
+
     public var body: some View {
         Surface(content: SurfaceContent(draw: { [draw] size, environment in
             var context = GraphicsContext(environment: environment)
             draw(&context, size)
             return context.commands
-        }))
+        }, pointer: pointer.map { handle in { handle($0); return true } }, link: link))
+    }
+}
+
+/// Manda um `Canvas` se redesenhar, uma vez ou a cada quadro.
+@MainActor public final class CanvasLink {
+    var redrawView: (() -> Void)?
+    private let ticker = Ticker()
+
+    public init() { ticker.onFrame = { [weak self] _ in self?.redraw() } }
+
+    public func redraw() { redrawView?() }
+
+    /// Enquanto ligado, desenha a cada quadro da tela.
+    public var isAnimating: Bool {
+        get { ticker.isRunning }
+        set { ticker.isRunning = newValue }
     }
 }

@@ -1,6 +1,11 @@
 import Foundation
 import PortDraw
 @_spi(Backends) import SwiftCrossUI
+#if os(macOS)
+import AppKit
+#elseif os(Windows)
+import WinUI
+#endif
 
 /// Uma view que decide quanto espaço oferece ao conteúdo, quanto ocupa e onde o põe.
 struct Placed<Child: View>: View {
@@ -8,14 +13,21 @@ struct Placed<Child: View>: View {
     let measure: (ProposedViewSize, (ProposedViewSize) -> ViewSize) -> ViewSize
     /// A partir do tamanho do conteúdo e do ocupado, o canto de cima do conteúdo.
     let place: (ViewSize, ViewSize) -> CGPoint
+    /// Quem tem o maior valor fica na frente dos irmãos.
+    let level: Double?
+    /// Quem recebe o mouse que cair no conteúdo.
+    let box: PointerBox?
 
     init(
         _ child: Child, measure: @escaping (ProposedViewSize, (ProposedViewSize) -> ViewSize) -> ViewSize = { $1($0) },
-        place: @escaping (ViewSize, ViewSize) -> CGPoint
+        place: @escaping (ViewSize, ViewSize) -> CGPoint = { _, _ in .zero }, level: Double? = nil,
+        box: PointerBox? = nil
     ) {
         body = TupleView1(child)
         self.measure = measure
         self.place = place
+        self.level = level
+        self.box = box
     }
 
     func layoutableChildren<B: BaseAppBackend>(backend: B, children: any ViewGraphNodeChildren) -> [LayoutSystem.LayoutableChild] { [] }
@@ -46,6 +58,20 @@ struct Placed<Child: View>: View {
         let origin = place(node(children).commit().size, layout.size)
         backend.setPosition(ofChildAt: 0, in: widget, to: SIMD2(Int(origin.x.rounded()), Int(origin.y.rounded())))
         backend.setSize(of: widget, to: SIMD2(Int(layout.size.width.rounded()), Int(layout.size.height.rounded())))
+        #if os(Windows)
+        if let box, box.reader == nil, let panel = widget as? WinUI.Panel {
+            panel.background = PointerReader.clear
+            box.reader = PointerReader(panel)
+            box.reader?.handler = box.handler
+        }
+        #endif
+        guard let level else { return }
+        #if os(macOS)
+        (widget as? AppKit.NSView)?.wantsLayer = true
+        (widget as? AppKit.NSView)?.layer?.zPosition = level
+        #elseif os(Windows)
+        if let element = widget as? WinUI.UIElement { WinUI.Canvas.setZIndex(element, Int32(level)) }
+        #endif
     }
 
     private func node(_ children: any ViewGraphNodeChildren) -> AnyViewGraphNode<Child> {
@@ -55,10 +81,12 @@ struct Placed<Child: View>: View {
 
 extension View {
     public func offset(x: CGFloat = 0, y: CGFloat = 0) -> some View {
-        Placed(self) { _, _ in CGPoint(x: x, y: y) }
+        Placed(self, place: { _, _ in CGPoint(x: x, y: y) })
     }
 
     public func offset(_ size: CGSize) -> some View { offset(x: size.width, y: size.height) }
+
+    public func zIndex(_ level: Double) -> some View { Placed(self, level: level) }
 
     /// Como no SwiftUI, ocupa todo o espaço oferecido, com o centro do conteúdo em `point`.
     public func position(_ point: CGPoint) -> some View {
@@ -69,4 +97,23 @@ extension View {
     }
 
     public func position(x: CGFloat, y: CGFloat) -> some View { position(CGPoint(x: x, y: y)) }
+}
+
+extension View {
+    /// Oferece ao conteúdo o espaço já aumentado e mantém o lugar que ele ocupava. Serve a desenhos e formas, que
+    /// enchem o que recebem; um texto não muda de tamanho.
+    public func scaleEffect(_ scale: CGFloat, anchor: UnitPoint = .center) -> some View {
+        scaleEffect(x: scale, y: scale, anchor: anchor)
+    }
+
+    public func scaleEffect(x: CGFloat = 1, y: CGFloat = 1, anchor: UnitPoint = .center) -> some View {
+        Placed(self, measure: { proposal, child in
+            let natural = child(proposal)
+            guard x != 1 || y != 1 else { return natural }
+            _ = child(ProposedViewSize(natural.width * abs(x), natural.height * abs(y)))
+            return natural
+        }, place: { child, frame in
+            CGPoint(x: (frame.width - child.width) * anchor.x, y: (frame.height - child.height) * anchor.y)
+        })
+    }
 }

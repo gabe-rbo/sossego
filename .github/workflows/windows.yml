@@ -74,7 +74,7 @@ jobs:
         with:
           swift-version: swift-6.4.4-release
           swift-build: 6.4.4-RELEASE
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: C:\s\.build
           key: janela-${{ github.run_id }}
@@ -89,6 +89,12 @@ jobs:
           cd C:\s
           swift build -c release --product Sossego 2>&1 | Tee-Object C:\compilar.txt | Select-Object -Last 60
           exit $LASTEXITCODE
+      # Mesmo quando um jogo não compila, as bibliotecas já compiladas servem à próxima vez.
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: C:\s\.build
+          key: janela-${{ github.run_id }}
       - name: Instalar o Windows App Runtime
         shell: pwsh
         run: |

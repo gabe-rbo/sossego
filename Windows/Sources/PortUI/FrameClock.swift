@@ -20,7 +20,7 @@ public struct FrameClock: View {
     }
 }
 
-@MainActor private final class Ticker: SwiftCrossUI.ObservableObject {
+@MainActor final class Ticker: SwiftCrossUI.ObservableObject {
     var onFrame: ((Duration) -> Void)?
     private var previous: ContinuousClock.Instant?
     #if os(Windows)

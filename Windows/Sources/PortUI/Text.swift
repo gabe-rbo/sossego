@@ -115,3 +115,8 @@ extension Font {
     fileprivate func weighted(_ weight: Weight?) -> Font { weight.map { self.weight($0) } ?? self }
     fileprivate func slanted(_ isItalic: Bool) -> Font { isItalic ? italic() : self }
 }
+
+extension Font {
+    /// Os algarismos da Segoe UI já têm todos a mesma largura.
+    public func monospacedDigit() -> Font { self }
+}

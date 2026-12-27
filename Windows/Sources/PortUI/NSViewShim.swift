@@ -80,8 +80,15 @@ public final class NSEvent {
     public func removeTrackingArea(_ area: NSTrackingArea) {}
     public func convert(_ point: CGPoint, from view: NSView?) -> CGPoint { point }
 
-    /// Entrega um gesto ao método certo, se a view aceitar.
-    func receive(_ pointer: SurfacePointer) {
+    /// Algumas views só querem o clique direito, e dizem isso ao recusar o esquerdo.
+    var isPassThrough: Bool {
+        NSApp.currentEvent = NSEvent(.leftMouseDown, SurfacePointer(phase: .began, button: .primary, location: .zero, modifiers: []))
+        defer { NSApp.currentEvent = nil }
+        return hitTest(.zero) == nil
+    }
+
+    /// Entrega um gesto ao método certo. Devolve se a view o aceitou.
+    func receive(_ pointer: SurfacePointer) -> Bool {
         let isRight = pointer.button == .secondary
         let type: NSEvent.EventType = switch pointer.phase {
         case .began: isRight ? .rightMouseDown : .leftMouseDown
@@ -92,6 +99,10 @@ public final class NSEvent {
         case .scrolled: .scrollWheel
         }
         let event = NSEvent(type, pointer)
+        NSApp.currentEvent = event
+        defer { NSApp.currentEvent = nil }
+        // Só o começo de um gesto pergunta quem o quer.
+        if [.leftMouseDown, .rightMouseDown, .scrollWheel].contains(type), hitTest(pointer.location) == nil { return false }
         switch type {
         case .leftMouseDown: mouseDown(with: event)
         case .leftMouseDragged: mouseDragged(with: event)
@@ -104,6 +115,7 @@ public final class NSEvent {
         case .scrollWheel: scrollWheel(with: event)
         case .otherMouseDown, .magnify: break
         }
+        return true
     }
 }
 
@@ -147,7 +159,7 @@ private struct NSViewHost<R: PortViewRepresentable>: View {
         let _ = representable.updateNSView(view, context: context)
         GeometryReader { proxy in
             let _ = view.bounds = CGRect(origin: .zero, size: proxy.size)
-            Surface(content: SurfaceContent(pointer: { view.receive($0) }))
+            Surface(content: SurfaceContent(pointer: { view.receive($0) }, isPassThrough: view.isPassThrough))
         }
     }
 }
