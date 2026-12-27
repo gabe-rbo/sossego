@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 extension GraphicsContext {
@@ -16,4 +17,12 @@ extension GraphicsContext {
         }
         return "…"
     }
+}
+
+/// O tamanho de uma linha de texto na letra do sistema, para achar lugar para um nome antes de desenhar.
+public func textSize(_ string: String, size: CGFloat, weight: NSFont.Weight = .regular, design: NSFontDescriptor.SystemDesign = .default) -> CGSize {
+    var font = NSFont.systemFont(ofSize: size, weight: weight)
+    if design != .default, let other = font.fontDescriptor.withDesign(design) { font = NSFont(descriptor: other, size: size) ?? font }
+    let box = NSAttributedString(string: string, attributes: [.font: font]).size()
+    return CGSize(width: box.width.rounded(.up), height: box.height.rounded(.up))
 }
