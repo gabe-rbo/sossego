@@ -439,6 +439,13 @@ private func anyMove(_ state: FairState, _ random: inout SeededGenerator) -> Fai
         #expect(Rules.nextRound(after: state).target == plain)
     }
 
+    @Test func theTargetsAreExact() {
+        #expect(Rules.target(night: 1, stage: .popcorn, difficulty: .normal) == 250)
+        #expect(Rules.target(night: 7, stage: .auction, difficulty: .normal) == 99_000)
+        #expect(Rules.target(night: 7, stage: .auction, difficulty: .easy) == 28_600)
+        #expect(Rules.target(night: 7, stage: .auction, difficulty: .hard) == 138_600)
+    }
+
     @Test func theLastHandShortOfTheTargetLoses() throws {
         var state = try table("2c 3e")
         state.target = 1_000

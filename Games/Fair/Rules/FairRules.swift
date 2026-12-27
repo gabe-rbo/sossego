@@ -12,13 +12,15 @@ public enum FairRules: GameRules {
 
     /// Meta da primeira rodada de cada noite.
     static let nightTargets = [250, 700, 1_800, 4_500, 10_000, 22_000, 45_000]
+    /// A festa mansa sobe mais devagar: cortar só uma fração não bastava, porque as metas quase dobram por noite.
+    static let gentleTargets = [150, 400, 900, 2_000, 4_000, 7_500, 13_000]
     static let startingMoney = 6
 
     /// A meta de uma rodada, sem contar prendas.
     public static func target(night: Int, stage: Stage, difficulty: FairOptions.Difficulty) -> Int {
-        var value = nightTargets[night - 1] * [10, 14, 22][stage.rawValue] / 10
-        value = value * [5, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
-        return value
+        let targets = difficulty == .easy ? gentleTargets : nightTargets
+        let value = targets[night - 1] * [10, 14, 22][stage.rawValue] / 10
+        return difficulty == .hard ? value * 14 / 10 : value
     }
 
     /// A rodada que começa quando a barraca fechar, com a meta já mudada pelas prendas que o jogador tem.
