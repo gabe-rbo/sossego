@@ -6,6 +6,9 @@ import SwiftUI
 ///
 /// O relógio acompanha a tela e para sozinho quando a janela perde o foco, some ou quando um menu abre.
 /// O jogo volta só quando o jogador pede.
+///
+/// A cada quadro só o tabuleiro é refeito. Este `body` não pode ler `session.run` durante a partida: a
+/// barra de ferramentas inteira seria montada de novo 60 vezes por segundo.
 public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>: View {
     private let info: GameInfo
     private let session: RealtimeSession<R>
@@ -16,6 +19,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
     private let board: (R.State, Double) -> Board
     private let optionsForm: (Binding<R.Options>) -> OptionsForm
 
+    @State private var subtitle = ""
     @Environment(\.appearsActive) private var appearsActive
 
     /// - Parameters:
@@ -44,20 +48,18 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
 
     public var body: some View {
         GameFrame(
-            info: info, backdrop: backdrop, caption: session.run.map { caption($0.state) } ?? "",
+            info: info, backdrop: backdrop, caption: subtitle,
             isPreparing: session.isPreparing, failure: session.failure,
-            result: session.run.flatMap { run in
-                if case .finished(let outcome) = run.status { result(run.state, outcome) } else { nil }
-            },
+            result: finalResult,
             options: session.options, undo: nil, redo: nil,
-            canRestart: session.run != nil,
+            canRestart: session.hasRun,
             restart: { session.restart() },
             newGame: { session.newGame(options: $0) },
             optionsForm: optionsForm,
             willInterrupt: { session.pause() }
         ) {
             ZStack {
-                if let run = session.run { board(run.state, run.progress) }
+                LiveBoard(session: session, board: board)
                 if session.isPaused, !session.isPreparing {
                     Button("Continuar", systemImage: "play.fill") { session.resume() }
                         .buttonStyle(.glassProminent)
@@ -65,6 +67,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
                 }
             }
             .background { FrameClock(isRunning: session.isRunning) { session.advance(by: $0) } }
+            .background { LiveCaption(session: session, caption: caption, text: $subtitle) }
         }
         .toolbar {
             ToolbarItemGroup {
@@ -80,16 +83,54 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
                     session.isPaused ? session.resume() : session.pause()
                 }
                 .keyboardShortcut("p", modifiers: [])
-                .disabled(session.run == nil || session.status.isFinished)
+                .disabled(!session.hasRun || session.status.isFinished)
                 .help(session.isPaused ? "Continuar (P)" : "Pausar (P)")
             }
         }
         .onAppear { session.open() }
         .onDisappear { session.close() }
-        .onChange(of: appearsActive) { if !appearsActive { session.pause() } }
+        .onChange(of: appearsActive) { if !appearsActive, !runsInBackground { session.pause() } }
+        // Uma partida que fica pronta depois que o jogador saiu do app espera por ele.
+        .onChange(of: session.isRunning) {
+            if session.isRunning, !NSApp.isActive, !runsInBackground { session.pause() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+            if session.isRunning { session.pause() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             session.save()
         }
+    }
+
+    /// Lê a posição só depois do fim, quando ela já não muda.
+    private var finalResult: GameResult? {
+        guard case .finished(let outcome) = session.status, let run = session.run else { return nil }
+        return result(run.state, outcome)
+    }
+}
+
+/// Só para medir desempenho sem tomar a frente da tela: `--args -RodarEmSegundoPlano YES`.
+private var runsInBackground: Bool { UserDefaults.standard.bool(forKey: "RodarEmSegundoPlano") }
+
+/// A única parte da tela refeita a cada quadro.
+private struct LiveBoard<R: RealtimeRules, Board: View>: View {
+    let session: RealtimeSession<R>
+    let board: (R.State, Double) -> Board
+
+    var body: some View {
+        if let run = session.run { board(run.state, run.progress) }
+    }
+}
+
+/// Acompanha a posição e avisa a janela só quando o texto do subtítulo muda.
+private struct LiveCaption<R: RealtimeRules>: View {
+    let session: RealtimeSession<R>
+    let caption: (R.State) -> String
+    @Binding var text: String
+
+    var body: some View {
+        let current = session.run.map { caption($0.state) } ?? ""
+        Color.clear.onChange(of: current, initial: true) { text = current }
     }
 }
 
@@ -120,6 +161,8 @@ private struct FrameClock: NSViewRepresentable {
                 previous = nil
                 guard isRunning else { return }
                 link = displayLink(target: self, selector: #selector(frameArrived))
+                // Em telas de 120 Hz, o dobro de quadros custaria o dobro de energia sem mudar o jogo.
+                link?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
                 link?.add(to: .main, forMode: .common)
             }
         }

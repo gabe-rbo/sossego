@@ -224,6 +224,68 @@ private enum Bounce: RealtimeRules {
     }
 }
 
+@MainActor @Suite(.serialized) struct RealtimeScreenTests {
+    let store = SaveStore(directory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+
+    /// A tela em volta do tabuleiro lê só isto. Se um quadro comum a acordasse, o app gastaria muita CPU.
+    @Test func framesDoNotWakeTheScreenAroundTheBoard() async throws {
+        let session = RealtimeSession<Bounce>(game: "bola", store: store)
+        session.newGame(options: 60, seed: 5)
+        while session.isPreparing { try await Task.sleep(for: .milliseconds(5)) }
+        let wakes = Counter()
+        withObservationTracking {
+            _ = (session.status, session.options, session.hasRun, session.isRunning, session.isPaused, session.failure)
+        } onChange: { wakes.value += 1 }
+        let before = session.run?.state
+        for _ in 0..<5 { session.advance(by: .milliseconds(16)) }
+        #expect(session.run?.state != before && wakes.value == 0)
+        #expect(session.options == 60 && session.hasRun && session.isRunning)
+        while session.isRunning { session.advance(by: .milliseconds(100)) }
+        #expect(wakes.value == 1 && session.status == .finished(.lost))
+    }
+
+    @Test func pausesForMenusAndWhenTheAppIsInactive() async throws {
+        let key = "RodarEmSegundoPlano"
+        defer { UserDefaults.standard.removeObject(forKey: key) }
+
+        // O processo dos testes nunca é o app ativo.
+        let inactive = RealtimeSession<Bounce>(game: "inativo", store: store)
+        let first = show(inactive)
+        try await wait { inactive.hasRun && inactive.isPaused }
+        #expect(!inactive.isRunning)
+        first.close()
+
+        UserDefaults.standard.set(true, forKey: key)
+        let session = RealtimeSession<Bounce>(game: "menu", store: store)
+        let second = show(session)
+        try await wait { session.isRunning }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(session.isRunning)
+        NotificationCenter.default.post(name: NSMenu.didBeginTrackingNotification, object: NSMenu())
+        try await wait { session.isPaused }
+        #expect(session.isPaused)
+        second.close()
+    }
+
+    private func show(_ session: RealtimeSession<Bounce>) -> NSWindow {
+        let info = GameInfo(id: "bola", title: "Bola", tagline: "", family: .action, rules: [], controls: [])
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 400, height: 300), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: RealtimeScaffold(
+            info, session: session, caption: { "\($0.ticks)" }, result: { _, _ in GameResult("Fim", "") },
+            board: { state, _ in Text("\(state.position)") }, optionsForm: { _ in EmptyView() }))
+        window.contentView?.layoutSubtreeIfNeeded()
+        return window
+    }
+
+    private func wait(until condition: () -> Bool) async throws {
+        for _ in 0..<400 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+    }
+
+    private final class Counter: @unchecked Sendable { var value = 0 }
+}
+
 @MainActor @Suite struct PresetTests {
     private struct Rules: Hashable { var isClosed: Bool; var target: Int; var level = 1 }
 

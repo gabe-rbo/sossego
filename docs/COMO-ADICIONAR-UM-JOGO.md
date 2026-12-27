@@ -98,6 +98,23 @@ Na tela, use `RealtimeSession` e `RealtimeScaffold`, que trazem relógio, pausa 
 se pausa quando a janela perde o foco ou um menu abre, e aí não gasta nada. Desenhe tudo em um só `Canvas`,
 usando a fração do próximo passo para suavizar o movimento. Não crie uma view por inimigo.
 
+Para o jogo ficar leve:
+
+- `session.run` muda 60 vezes por segundo. Leia-o só dentro de `board`. No resto da tela use `status`,
+  `options`, `hasRun` e `isRunning`, ou a barra de ferramentas inteira será refeita a cada quadro.
+- Fundo que não muda vai em um `Canvas` separado, atrás do que se move, em uma view `Equatable` que não recebe
+  a posição.
+- Meça jogando: a Cobrinha é a referência.
+
+Para medir sem tomar a frente da tela, abra a cópia de teste direto no jogo e deixe o relógio andar em segundo
+plano:
+
+```bash
+open -g -n .build-torres/Sossego.app --args -AbrirJogo torres -RodarEmSegundoPlano YES
+```
+
+Uma partida salva abre pausada; sem partida salva, começa uma nova.
+
 ### Cartas
 
 `[Card].decks(2, jokersPerDeck: 2)` dá as 108 cartas do buraco, todas distintas. A carta não sabe se é

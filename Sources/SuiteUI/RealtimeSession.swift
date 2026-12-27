@@ -3,14 +3,29 @@ import Observation
 import SuiteCore
 
 /// Conduz uma partida em tempo real: cria, avança, pausa e salva.
+///
+/// `run` muda a cada quadro, e quem o lê no `body` é refeito a cada quadro. Fora do tabuleiro, leia só as
+/// outras propriedades (`status`, `options`, `hasRun`, `isRunning`), que mudam poucas vezes por partida.
 @MainActor @Observable
 public final class RealtimeSession<R: RealtimeRules> {
-    public private(set) var run: RealtimeRun<R>?
+    public private(set) var run: RealtimeRun<R>? {
+        didSet {
+            // Guardadas à parte, e só quando mudam, para não acordar a tela inteira.
+            let status = run?.status ?? .playing
+            if self.status != status { self.status = status }
+            if hasRun != (run != nil) { hasRun = run != nil }
+        }
+    }
+    public private(set) var status: GameStatus = .playing
+    public private(set) var hasRun = false
     public private(set) var isPreparing = false
     public private(set) var isPaused = false
     public private(set) var failure: String?
     /// Multiplicador do tempo do jogo.
     public var speed = 1
+
+    /// As opções da partida aberta, ou as últimas escolhidas.
+    public private(set) var options: R.Options
 
     @ObservationIgnored private let game: String
     @ObservationIgnored private let store: SaveStore
@@ -24,14 +39,11 @@ public final class RealtimeSession<R: RealtimeRules> {
     public init(game: String, store: SaveStore) {
         self.game = game
         self.store = store
+        options = store.savedOptions(for: game, rulesVersion: R.rulesVersion) ?? R.defaultOptions
     }
 
-    public var options: R.Options {
-        run?.options ?? store.savedOptions(for: game, rulesVersion: R.rulesVersion) ?? R.defaultOptions
-    }
-    public var status: GameStatus { run?.status ?? .playing }
     /// O relógio do jogo está andando.
-    public var isRunning: Bool { run != nil && !isPreparing && !isPaused && !status.isFinished }
+    public var isRunning: Bool { hasRun && !isPreparing && !isPaused && !status.isFinished }
 
     // MARK: Comandos
 
@@ -39,6 +51,7 @@ public final class RealtimeSession<R: RealtimeRules> {
     public func open() {
         guard run == nil else { return }
         if let data = store.read(game), let saved = try? RealtimeRun<R>(decoding: data, game: game) {
+            options = saved.options
             run = saved
             isPaused = true
         } else {
@@ -55,6 +68,7 @@ public final class RealtimeSession<R: RealtimeRules> {
 
     public func newGame(options: R.Options? = nil, seed: UInt64 = .random(in: .min ... .max)) {
         let options = options ?? self.options
+        // Se não der para criar a partida, continuam valendo as opções da que está aberta.
         store.saveOptions(options, for: game, rulesVersion: R.rulesVersion)
         epoch += 1
         work?.cancel()
@@ -68,6 +82,7 @@ public final class RealtimeSession<R: RealtimeRules> {
             self.isPreparing = false
             switch result {
             case .success(let run):
+                self.options = run.options
                 self.run = run
                 self.isPaused = false
             case .failure: self.failure = "Não foi possível criar este jogo. Tente outras opções."
@@ -96,11 +111,10 @@ public final class RealtimeSession<R: RealtimeRules> {
 
     /// Chamado a cada quadro da tela.
     public func advance(by time: Duration) {
-        guard isRunning, var next = run else { return }
-        next.advance(by: min(time, Self.longestFrame) * speed)
-        run = next
+        guard isRunning else { return }
+        run?.advance(by: min(time, Self.longestFrame) * speed)
         sinceSave += time
-        if next.status.isFinished || sinceSave > .seconds(10) { save() }
+        if status.isFinished || sinceSave > .seconds(10) { save() }
     }
 
     /// Uma partida terminada não fica salva.

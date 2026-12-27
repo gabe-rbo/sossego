@@ -12,7 +12,8 @@ struct LibraryView: View {
     }
 
     @State private var shelf: Shelf? = .all
-    @State private var path: [String] = []
+    /// Para testes, `--args -AbrirJogo xadrez` abre direto em um jogo.
+    @State private var path = UserDefaults.standard.string(forKey: "AbrirJogo").map { [$0] } ?? []
     @State private var search = ""
     /// Jogos com partida em andamento, do mais recente para o mais antigo.
     @State private var inProgress: [String] = []
