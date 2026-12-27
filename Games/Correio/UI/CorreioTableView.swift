@@ -23,6 +23,7 @@ struct CorreioTableView: View {
     @State private var card: Guest?
     @State private var target: Int?
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { space in table(TableFit(space.size)) }
@@ -57,7 +58,7 @@ struct CorreioTableView: View {
             .frame(maxWidth: .infinity)
             if fit != .narrow { GuestList(state: state).frame(width: fit == .roomy ? 236 : 200) }
         }
-        .animation(Theme.motion, value: state.log.count)
+        .animation(reduceMotion ? nil : Theme.motion, value: state.log.count)
     }
 
     // MARK: Meio da mesa

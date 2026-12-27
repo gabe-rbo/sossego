@@ -29,6 +29,7 @@ struct ConchavoTableView: View {
     @State private var isFinishing = false
     @State private var showsLog = false
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private struct Plan {
         let blocks: Bool
@@ -38,7 +39,7 @@ struct ConchavoTableView: View {
 
     var body: some View {
         GeometryReader { space in table(TableFit(space.size)) }
-            .animation(Theme.motion, value: state.coins)
+            .animation(reduceMotion ? nil : Theme.motion, value: state.coins)
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
