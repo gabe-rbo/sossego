@@ -43,8 +43,11 @@ struct TrucoLayout {
         // Quatro alturas de carta e o que há entre elas; nas duplas, a largura também aperta.
         let fixed = Self.controlsHeight + Self.statusHeight + Self.badgeHeight + 5 * Self.gap + 8
         let byHeight = (size.height - fixed) / 4 / 1.4
-        let byWidth = isDuel ? size.width / 6 : (size.width - 190) / 8
-        metrics = CardMetrics(width: max(34, min(110, byHeight, byWidth)))
+        let inRow = min(byHeight, isDuel ? size.width / 6 : (size.width - 190) / 8)
+        // Numa janela estreita, quem está dos lados joga embaixo da própria mão, e não ao lado: as cartas de todos crescem.
+        let inColumn = min((size.height - 150) / 4 / 1.4, (size.width / 2 - 72) / 3)
+        let isStacked = !isDuel && inColumn > inRow * 1.15
+        metrics = CardMetrics(width: max(34, min(110, isStacked ? inColumn : inRow)))
         let (width, height) = (metrics.width, metrics.height)
         // O bastante para ver o número e o naipe de cada carta coberta em parte.
         let step = metrics.width * 0.5
@@ -68,19 +71,21 @@ struct TrucoLayout {
 
         // No meio, os lados e o valor da mão.
         let middleTop = topY + height + Self.gap
-        let middleY = middleTop + max(0, playedY - middleTop - height) / 2
+        // Com os lados em duas fileiras, o painel desce para não ficar na linha das falas.
+        let middleY = isStacked ? playedY - height - 6 : middleTop + max(0, playedY - middleTop - height) / 2
         if !isDuel {
-            let sideY = middleY + 6
+            let sideY = isStacked ? middleTop + Self.badgeHeight : middleY + 6
             for (seat, isLeft) in [(3, true), (1, false)] {
                 let handX = isLeft ? 0 : size.width - handWidth * 0.7
-                let playedX = isLeft ? handWidth * 0.7 + 10 : size.width - handWidth * 0.7 - 10 - handWidth
+                let beside = isStacked ? 0 : handWidth * 0.7 + 10
+                let playedX = isLeft ? beside : size.width - beside - handWidth
                 addHand(seat, state: state, x: handX, y: sideY, step: step * 0.3)
-                addPlayed(seat, state: state, x: playedX, y: sideY, step: step)
+                addPlayed(seat, state: state, x: playedX, y: isStacked ? sideY + height + Self.gap : sideY, step: step)
                 badges[seat] = CGRect(x: isLeft ? 0 : size.width - 170, y: sideY - Self.badgeHeight - 2,
                                       width: 170, height: Self.badgeHeight)
             }
         }
-        let sides = isDuel ? 0 : handWidth * 1.7 + 20
+        let sides = isDuel ? 0 : isStacked ? handWidth + 10 : handWidth * 1.7 + 20
         center = CGRect(x: sides, y: middleY, width: size.width - 2 * sides, height: height)
         if let card = state.vira {
             // A vira fica à esquerda do painel do meio.
@@ -90,13 +95,16 @@ struct TrucoLayout {
             center = CGRect(x: size.width / 2 - 54, y: middleY, width: size.width - sides - size.width / 2 + 54, height: height)
         }
 
-        let handStep = min(width + 10, size.width / 3.2)
+        // Numa carta estreita, o apelido da manilha é mais largo que ela: o passo dá lugar a ele.
+        let handStep = min(max(width + 10, 66), size.width / 3.2)
         let left = (size.width - width - handStep * CGFloat(max(0, state.hands[0].count - 1))) / 2
         for (index, card) in state.hands[0].enumerated() {
             let origin = CGPoint(x: left + CGFloat(index) * handStep, y: handY)
             placements.append(CardPlacement(card, at: origin, isFaceUp: !state.isPlayedBlind))
             hand.append(CGRect(origin: origin, size: metrics.size))
         }
+        // Ao lado das cartas jogadas não há lugar para a fala; ao lado da mão, há.
+        if isStacked { mySpeech = CGRect(x: size.width / 2 + handStep + width / 2 + 10, y: handY, width: 120, height: height) }
         tableZone = CGRect(x: 0, y: topY, width: size.width, height: status.minY - topY)
     }
 

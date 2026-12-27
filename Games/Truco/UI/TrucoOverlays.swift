@@ -31,7 +31,7 @@ struct TrucoOverlays: View {
             }
             center
             if state.vira != nil {
-                Tag(text: "Vira", size: tagSize).placed(in: layout.vira, alignment: .bottom)
+                tag("Vira", in: layout.vira)
             }
             if let cursor {
                 shape.strokeBorder(Self.cursorColor, style: StrokeStyle(lineWidth: 3, dash: [5, 3]))
@@ -46,8 +46,16 @@ struct TrucoOverlays: View {
 
     @ViewBuilder private func nickname(_ card: Card, in frame: CGRect) -> some View {
         if let name = state.options.nickname(card, vira: state.vira) {
-            Tag(text: name, size: tagSize).placed(in: frame, alignment: .bottom)
+            tag(name, in: frame)
         }
+    }
+
+    /// Onde começa a etiqueta: na faixa livre da carta, entre o índice, no alto, e o desenho do naipe, embaixo.
+    private var tagTop: CGFloat { layout.metrics.width * 0.32 + max(0, (layout.metrics.width * 0.32 - Tag.height(tagSize)) / 2) }
+
+    private func tag(_ text: String, in frame: CGRect) -> some View {
+        Tag(text: text, size: tagSize)
+            .placed(in: CGRect(x: frame.minX, y: frame.minY + tagTop, width: frame.width, height: Tag.height(tagSize)))
     }
 
     private func played(_ item: TrucoLayout.Played) -> some View {
@@ -62,12 +70,16 @@ struct TrucoOverlays: View {
                 Image(systemName: "crown.fill")
                     .font(.system(size: tagSize))
                     .foregroundStyle(.white)
-                    .padding(4)
+                    .frame(width: tagSize + 10, height: tagSize + 10)
                     .background(Theme.selection, in: .circle)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .offset(x: 5, y: -5)
+                    // Acima do apelido, que numa carta estreita chega até aqui.
+                    .offset(x: 5, y: min(-5, tagTop - tagSize - 11))
             }
-            if item.isCurrent, !item.isCovered { nickname(item.card, in: CGRect(origin: .zero, size: item.frame.size)) }
+            if item.isCurrent, !item.isCovered {
+                nickname(item.card, in: CGRect(origin: .zero, size: item.frame.size))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
         }
         .placed(in: item.frame)
         .accessibilityHidden(true)
@@ -150,15 +162,17 @@ private struct Tag: View {
     let text: String
     let size: CGFloat
 
+    static func height(_ size: CGFloat) -> CGFloat { (size * 1.2 + 3).rounded() }
+
     var body: some View {
         Text(text)
             .font(.system(size: size, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.onBlock)
             .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 5)
-            .padding(.vertical, 1.5)
+            .frame(height: Self.height(size))
             .background(Theme.block, in: .capsule)
-            .padding(.bottom, 3)
     }
 }
 
