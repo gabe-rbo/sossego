@@ -379,6 +379,11 @@ struct VaivemBoard: View {
     // MARK: Teclado
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
+        // Esc encerra o arrasto do botão esquerdo. A rua já calçada fica; um viaduto só valeria ao soltar.
+        if press.key == .escape, sketch != nil, self.press != nil {
+            sketch = nil
+            return .handled
+        }
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]), session.hasRun,
               !session.status.isFinished, sketch == nil else { return .ignored }
         if let side = direction(press) {

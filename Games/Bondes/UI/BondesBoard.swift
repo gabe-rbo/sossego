@@ -404,6 +404,11 @@ struct BondesBoard: View {
     // MARK: Teclado
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
+        // Esc larga o trajeto que o mouse está puxando. O resto do arrasto já não faz nada.
+        if press.key == .escape, draft != nil {
+            draft = nil
+            return .handled
+        }
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]), session.hasRun,
               !session.status.isFinished, draft == nil else { return .ignored }
         if let step = direction(press.key) {
