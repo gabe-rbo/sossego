@@ -56,6 +56,9 @@ Arraste o app para o Lixo. Para apagar também as partidas salvas, no Finder use
 Precisa do **Windows 11** em um PC com processador Intel ou AMD de 64 bits. O download tem cerca de 90 MB e não pede senha de
 administrador.
 
+Antes, abra **Segurança do Windows** > **Controle de aplicativos e do navegador** e veja se o **Controle Inteligente de
+Aplicativos** está ligado. Se estiver, ele deve bloquear o Sossego: veja [Se algo der errado](#se-algo-der-errado-1).
+
 1. Baixe **Sossego-windows-instalador.exe** na [última versão](https://github.com/gabe-rbo/sossego/releases/latest) e abra.
 2. O programa não tem assinatura digital, que é paga. Por isso o Windows pode avisar que protegeu o computador. Se você confia
    neste repositório, clique em **Mais informações** e em **Executar assim mesmo**.

@@ -23,6 +23,13 @@ na primeira abertura.
 **No Windows 11**, baixe **Sossego-windows-instalador.exe** na [última versão](https://github.com/gabe-rbo/sossego/releases/latest)
 e abra. O passo a passo, os avisos do Windows e o que ainda não foi testado estão em [Instalar](INSTALAR.md#no-windows).
 
+> **Antes de instalar no Windows:** o Sossego não tem assinatura digital, que é paga, e o
+> [Controle Inteligente de Aplicativos](https://support.microsoft.com/pt-BR/Windows/Security/threat-malware-protection/smart-app-control-frequently-asked-questions)
+> do Windows 11 bloqueia programas assim, sem abrir exceção. Para ver se ele está ligado, abra **Segurança do Windows** e
+> entre em **Controle de aplicativos e do navegador**. Desligado, a instalação segue. Ligado, o Sossego não deve abrir. Em
+> avaliação, o Windows ainda está decidindo e pode passar a bloquear depois. Desligá-lo tira essa proteção de todos os
+> programas: leia a página da Microsoft antes de decidir.
+
 Depois de instalar, veja [Como usar](docs/COMO-USAR.md): atalhos, som, níveis e salas.
 
 ## Jogos
