@@ -1,13 +1,13 @@
 # Sossego
 
-**76 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**77 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 29 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 30 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -74,6 +74,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Copas](Games/Copas/README.md) 📶 | Fuja das copas e da dama de espadas, ou leve todas. |
 | [Correio Elegante](Games/Correio/README.md) 📶 | Descubra quem guarda qual carta e proteja o seu amor secreto. |
 | [Mau-mau](Games/MauMau/README.md) 📶 | Livre-se das cartas antes dos outros, e não esqueça de avisar. |
+| [Pôquer](Games/Poquer/README.md) 📶 | Texas hold'em: aposte, blefe e fique com todas as fichas. |
 | [Quermesse](Games/Fair/README.md) | Mãos de pôquer em fila: a ordem das cartas e das prendas faz a conta. |
 | [Truco](Games/Truco/README.md) 📶 | Mineiro ou paulista: três cartas, muito blefe. |
 
