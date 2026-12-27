@@ -16,6 +16,11 @@ struct LibraryView: View {
     /// Para testes, `--args -AbrirJogo xadrez` abre direto em um jogo.
     @State private var path = UserDefaults.standard.string(forKey: "AbrirJogo").map { [$0] } ?? []
     @State private var search = ""
+    @State private var columns = NavigationSplitViewVisibility.all
+    /// A janela é estreita para as estantes e um jogo lado a lado.
+    @State private var isNarrow = false
+    /// As estantes foram recolhidas pelo app, e não por quem joga.
+    @State private var hasTucked = false
     /// Jogos com partida em andamento, do mais recente para o mais antigo.
     @State private var inProgress: [String] = []
     @State private var isJoining = false
@@ -39,7 +44,7 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columns) {
             List(selection: $shelf) {
                 Label("Todos os jogos", systemImage: "square.grid.2x2").tag(Shelf.all)
                 Section("Famílias") {
@@ -57,6 +62,11 @@ struct LibraryView: View {
                     }
             }
         }
+        .onGeometryChange(for: Bool.self) { $0.size.width < Self.roomyWidth } action: {
+            isNarrow = $0
+            tuck()
+        }
+        .onChange(of: path.isEmpty) { tuck() }
         .onChange(of: shelf) {
             // Trocar de estante no meio de uma sala derrubaria a partida dos outros.
             if room.isActive, !path.isEmpty { isConfirmingLeave = true } else { path = [] }
@@ -86,6 +96,15 @@ struct LibraryView: View {
         }
         .onChange(of: path) { refresh() }
         .onAppear(perform: refresh)
+    }
+
+    private nonisolated static let roomyWidth: CGFloat = 1000
+
+    /// Na janela estreita, um jogo aberto fica com a largura toda; as estantes voltam com a biblioteca ou com a janela.
+    private func tuck() {
+        let wantsRoom = isNarrow && !path.isEmpty
+        if wantsRoom, columns != .detailOnly { (columns, hasTucked) = (.detailOnly, true) }
+        if !wantsRoom, hasTucked { (columns, hasTucked) = (.all, false) }
     }
 
     /// Enquanto se digita o código, o aviso aparece ali mesmo.
@@ -136,7 +155,7 @@ struct LibraryView: View {
     private func section(_ title: String, _ games: [AnyGameModule]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 280), spacing: 18)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220, maximum: 300), spacing: 18)],
                       alignment: .leading, spacing: 18) {
                 ForEach(games) { game in GameTile(game: game) { path = [game.id] } }
             }
@@ -163,7 +182,7 @@ private struct GameTile: View {
                     Text(game.info.title).font(.headline)
                     Text(game.info.tagline)
                         .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                         .lineLimit(2, reservesSpace: true)
                 }
                 .padding(14)
