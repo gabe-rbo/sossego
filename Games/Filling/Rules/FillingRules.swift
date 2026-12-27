@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Regiões numeradas (Filling, Fillomino): cada região de números iguais tem tantas casas quanto o número diz.
+/// Regiões numeradas (Filling): cada região de números iguais tem tantas casas quanto o número diz.
 public enum FillingRules: GameRules {
     public typealias Options = FillingOptions
     public typealias State = FillingState

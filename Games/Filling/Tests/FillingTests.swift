@@ -242,6 +242,17 @@ private func solved(_ board: FillingBoard, _ values: [Int]) -> FillingState { Fi
             var count = 0
             while let hint = FillingRules.hint(for: state) {
                 phrases.insert(hint.explanation)
+                if hint.reason == .deduction(.onlyExit) {
+                    // Toda casa vazia em volta da região é a da jogada ou está marcada com ×, e nenhuma delas serviria.
+                    let around = Set(hint.evidence.flatMap { state.board.neighbors[$0] }).filter { state.values[$0] == 0 }
+                    #expect(around == Set(hint.closedExits + [hint.move.changes[0].cell]))
+                    for cell in hint.closedExits {
+                        var values = state.values
+                        values[cell] = hint.move.changes[0].number
+                        let region = FillingRegion.all(in: values, state.board.neighbors).first { $0.cells.contains(cell) }!
+                        #expect(region.cells.count > region.number)
+                    }
+                }
                 state = try #require(FillingRules.applying(hint.move, to: state), "\(hint)")
                 count += 1
                 try #require(count < 300)

@@ -37,11 +37,16 @@ extension FillingRules {
         }
 
         let position = FillingPosition(board.size, state.values)
-        guard let step = position.steps(upTo: .hard, shortest: true)?.first else {
+        guard var step = position.steps(upTo: .hard, shortest: true)?.first else {
             return solution.indices.first { state.values[$0] == 0 }.map { cell in
                 FillingHint(
                     reason: .revealed, move: FillingMove(solution[cell], at: cell), explanation: "Na solução, aqui vai \(solution[cell]).")
             }
+        }
+        if step.technique == .onlyExit {
+            // As outras casas vazias em volta só estão fora porque juntariam regiões demais. Mostra quais são.
+            step.closedExits = Set(step.region.flatMap { board.neighbors[$0] })
+                .filter { state.values[$0] == 0 && $0 != step.cell }.sorted()
         }
         return FillingHint(
             reason: .deduction(step.technique), move: FillingMove(step.number, at: step.cell), evidence: step.region,
@@ -52,7 +57,12 @@ extension FillingRules {
         let number = step.number
         switch step.technique {
         case .onlyExit:
-            return "A região destacada precisa de \(number) casas e só pode crescer por aqui."
+            let reason = switch step.closedExits.count {
+            case 0: ""
+            case 1: " Na casa com ×, ela se juntaria a outra região e passaria de \(number)."
+            default: " Nas casas com ×, ela se juntaria a outra região e passaria de \(number)."
+            }
+            return "A região destacada precisa de \(number) casas e só pode crescer por aqui." + reason
         case .onlyNumber where number == 1:
             return "Aqui só cabe o 1. Qualquer outro número ficaria sem espaço ou aumentaria demais uma região."
         case .onlyNumber:
