@@ -32,7 +32,7 @@ struct PantryBoard: View {
                         }
                     }
                 }
-                Live(session) { state, _ in ReadySign(isShown: state.ready > 0).equatable() }
+                Live(session) { state, _ in ReadySign(isShown: state.ready > 0 && !session.isPaused).equatable() }
             }
             .frame(width: size.width, height: size.height)
             .contentShape(.rect)

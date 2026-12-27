@@ -57,7 +57,7 @@ struct BlastBoard: View {
                         MainActor.assumeIsolated { drawing.drawMoving(state, &context) }
                     }
                 }
-                Live(session) { state, _ in BlastSign(text: sign(state)).equatable() }
+                Live(session) { state, _ in BlastSign(text: session.isPaused ? nil : sign(state)).equatable() }
             }
             .frame(width: drawing.size.width, height: drawing.size.height)
             .clipShape(.rect(cornerRadius: 10))

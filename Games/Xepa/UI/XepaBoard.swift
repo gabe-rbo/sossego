@@ -45,7 +45,8 @@ struct XepaBoard: View {
             .frame(width: size.width)
             .overlay {
                 Live(session) { state, _ in
-                    if let values = ChoiceValues(state) {
+                    // Em pausa, o botão "Continuar" ficaria por cima da carta do meio.
+                    if !session.isPaused, let values = ChoiceValues(state) {
                         ChoiceCards(values: values, focus: focusedCard, isReady: isReady, choose: choose, swap: swap).equatable()
                             .task(id: [values.level, values.waiting]) {
                                 // Uma troca de nível seguida da outra também espera um instante.
@@ -145,8 +146,7 @@ struct XepaBoard: View {
     // MARK: Cartas
 
     private func choose(_ index: Int) {
-        guard isReady, session.run?.state.isChoosing == true else { return }
-        if session.isPaused { session.resume() }
+        guard isReady, !session.isPaused, session.run?.state.isChoosing == true else { return }
         // Dois níveis de uma vez trazem outras cartas na hora, e um clique duplo não pode escolher às cegas.
         if session.send(.choose(index)) { (focusedCard, isReady) = (nil, false) }
         // Retoma o passo de quem ficou segurando uma tecla.
@@ -183,6 +183,12 @@ struct XepaBoard: View {
         }
         if state.isChoosing {
             guard press.phase == .down else { return .handled }
+            // As cartas estão escondidas: a primeira tecla só as traz de volta.
+            if session.isPaused {
+                guard key != nil || press.key == .return || press.key == .space || Int(letter) != nil || letter == "r" else { return .ignored }
+                session.resume()
+                return .handled
+            }
             if let digit = Int(letter), state.offers.indices.contains(digit - 1) { choose(digit - 1); return .handled }
             if letter == "r" { swap(); return .handled }
             if press.key == .return || press.key == .space {
