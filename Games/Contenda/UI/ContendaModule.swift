@@ -155,16 +155,16 @@ private struct ContendaOptionsForm: View {
         }
         PresetPicker(selection: $options, presets: [("Clássica", .classic), ("Aberta", .open), ("Rápida", .quick)], applying: { $0.with(rulesOf: $1) })
         Picker("Para vencer", selection: $options.aim) {
-            Text("objetivo secreto").tag(ContendaOptions.Aim.secret)
-            Text("ter três quintos do mapa").tag(ContendaOptions.Aim.share)
-            Text("eliminar todos").tag(ContendaOptions.Aim.all)
+            Text("Objetivo secreto").tag(ContendaOptions.Aim.secret)
+            Text("Ter três quintos do mapa").tag(ContendaOptions.Aim.share)
+            Text("Eliminar todos").tag(ContendaOptions.Aim.all)
         }
         Picker("Duração", selection: $options.rounds) {
-            ForEach(ContendaOptions.roundLimits, id: \.self) { Text($0 == 0 ? "até alguém vencer" : "\($0) rodadas").tag($0) }
+            ForEach(ContendaOptions.roundLimits, id: \.self) { Text($0 == 0 ? "Até alguém vencer" : "\($0) rodadas").tag($0) }
         }
         Picker("Dados da defesa", selection: $options.defenseDice) {
-            Text("até 3").tag(3)
-            Text("até 2").tag(2)
+            Text("Até 3").tag(3)
+            Text("Até 2").tag(2)
         }
         Picker("Uma tropa por vez a cada", selection: $options.landsPerTroop) {
             Text("2 terras").tag(2)
@@ -172,13 +172,13 @@ private struct ContendaOptionsForm: View {
         }
         Picker("Tropas por terra no começo", selection: $options.opening) { ForEach(ContendaOptions.openings, id: \.self) { Text("\($0)").tag($0) } }
         Picker("Troca de cartas", selection: $options.exchange) {
-            Text("vale cada vez mais").tag(ContendaOptions.Exchange.growing)
-            Text("vale pelas figuras").tag(ContendaOptions.Exchange.fixed)
-            Text("sem cartas").tag(ContendaOptions.Exchange.none)
+            Text("Vale cada vez mais").tag(ContendaOptions.Exchange.growing)
+            Text("Vale pelas figuras").tag(ContendaOptions.Exchange.fixed)
+            Text("Sem cartas").tag(ContendaOptions.Exchange.none)
         }
         Picker("Deslocar no fim da vez", selection: $options.redeploy) {
-            Text("entre vizinhas, à vontade").tag(ContendaOptions.Redeploy.neighbors)
-            Text("uma vez, por qualquer caminho").tag(ContendaOptions.Redeploy.path)
+            Text("Entre vizinhas, à vontade").tag(ContendaOptions.Redeploy.neighbors)
+            Text("Uma vez, por qualquer caminho").tag(ContendaOptions.Redeploy.path)
         }
         Toggle("Levar no máximo 3 tropas ao conquistar", isOn: $options.limitsAdvance)
         Toggle("Bônus da região só entra nela", isOn: $options.keepsBonusHome)

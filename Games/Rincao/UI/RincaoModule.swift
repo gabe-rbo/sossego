@@ -147,7 +147,7 @@ private struct RincaoOptionsForm: View {
             ForEach(Array(RincaoOptions.targetRange), id: \.self) { Text("\($0)").tag($0) }
         }
         Picker("Com um 7, perde metade", selection: $options.handLimit) {
-            ForEach(RincaoOptions.handLimits, id: \.self) { Text($0 == 0 ? "ninguém" : "quem tem mais de \($0) bens").tag($0) }
+            ForEach(RincaoOptions.handLimits, id: \.self) { Text($0 == 0 ? "Ninguém" : "Quem tem mais de \($0) bens").tag($0) }
         }
         Toggle("Trocas entre vizinhos", isOn: $options.tradesWithPeople)
         if options.players == 2, options.tradesWithPeople {

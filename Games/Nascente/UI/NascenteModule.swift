@@ -168,14 +168,14 @@ private struct NascenteOptionsForm: View {
         LevelPicker($options.level)
         // Cada modo tem a sua duração de costume.
         Picker("Para vencer", selection: Binding { options.aim } set: { (options.aim, options.rounds) = ($0, $0.usualRounds) }) {
-            Text("mais prestígio").tag(NascenteOptions.Aim.prestige)
-            Text("derrubar todos").tag(NascenteOptions.Aim.conquest)
+            Text("Mais prestígio").tag(NascenteOptions.Aim.prestige)
+            Text("Derrubar todos").tag(NascenteOptions.Aim.conquest)
         }
         Picker("Duração", selection: $options.rounds) { ForEach(NascenteOptions.roundChoices, id: \.self) { Text("\($0) rodadas").tag($0) } }
         Picker("Mapa", selection: $options.size) {
-            Text("pequeno").tag(NascenteOptions.Size.small)
-            Text("médio").tag(NascenteOptions.Size.medium)
-            Text("grande").tag(NascenteOptions.Size.large)
+            Text("Pequeno").tag(NascenteOptions.Size.small)
+            Text("Médio").tag(NascenteOptions.Size.medium)
+            Text("Grande").tag(NascenteOptions.Size.large)
         }
     }
 }
