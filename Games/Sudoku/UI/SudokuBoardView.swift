@@ -102,7 +102,7 @@ struct SudokuBoardView: View {
                         .frame(width: 26, height: 38)
                     }
                     .buttonStyle(.glass)
-                    .opacity(left == 0 ? 0.45 : 1)
+                    .available(left > 0)
                     .accessibilityLabel("Número \(digit), faltam \(left)")
                 }
             }

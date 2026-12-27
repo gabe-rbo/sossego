@@ -112,7 +112,7 @@ struct SudokuPainter {
             let x = frame.minX + (CGFloat((digit - 1) % columns) + 0.5) * cell / CGFloat(columns)
             let y = frame.minY + (CGFloat((digit - 1) / columns) + 0.5) * cell / CGFloat(rows)
             context.draw(
-                Text(verbatim: "\(digit)").font(.system(size: cell * 0.23, weight: .medium, design: .rounded))
+                Text(verbatim: "\(digit)").font(.system(size: max(10, cell * 0.23), weight: .medium, design: .rounded))
                     .foregroundStyle(Theme.faintInk),
                 at: CGPoint(x: x, y: y))
         }
