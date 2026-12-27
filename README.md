@@ -1,13 +1,13 @@
 # Sossego
 
-**72 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**73 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 25 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 26 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -81,6 +81,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | --- | --- |
 | [Batalha Naval](Games/BatalhaNaval/README.md) 📶 | Esconda a sua frota e afunde a do adversário, tiro a tiro. |
 | [Canteiro](Games/Canteiro/README.md) 📶 | Plante canteiros de flores que só se tocam pela quina e ocupe o jardim. |
+| [Contenda](Games/Contenda/README.md) 📶 | Junte tropas, cruze as divisas e cumpra seu objetivo antes dos outros. |
 | [Damas](Games/Damas/README.md) 📶 | Capture tudo. Brasileira, internacional, russa ou do seu jeito. |
 | [Dominó](Games/Domino/README.md) 📶 | Em duplas ou um contra um: encaixe, tranque e bata. |
 | [Empório](Games/Emporio/README.md) 📶 | Junte mercadorias, encha a prateleira e faça a fama do seu secos e molhados. |

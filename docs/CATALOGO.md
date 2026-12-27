@@ -73,6 +73,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Empório, inspirado em Splendor ★ | Tabuleiro |
 | Tropeada, inspirada em Ticket to Ride ★ | Tabuleiro |
 | Rincão, inspirado em Catan ★ | Tabuleiro |
+| Contenda, inspirado em War | Tabuleiro |
 | Favo, inspirado em Dorfromantik ★ | Tabuleiro |
 | Ilhéu, inspirado em Islanders ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
