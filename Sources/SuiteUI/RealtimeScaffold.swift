@@ -74,11 +74,13 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
         .toolbar {
             ToolbarItemGroup {
                 if speeds.count > 1 {
-                    Button("Velocidade \(session.speed)×") {
+                    // Curto: na menor janela, com "Continuar" por extenso, o que sobra iria para o menu "»".
+                    Button("\(session.speed)×") {
                         let index = speeds.firstIndex(of: session.speed) ?? 0
                         session.speed = speeds[(index + 1) % speeds.count]
                     }
                     .help("Mudar a velocidade")
+                    .accessibilityLabel("Velocidade \(session.speed)×")
                 }
                 if session.isPaused, R.acceptsInputWhilePaused {
                     pauseButton.labelStyle(.titleAndIcon)
