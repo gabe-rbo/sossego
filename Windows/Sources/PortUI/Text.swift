@@ -1,0 +1,117 @@
+import Foundation
+import PortDraw
+@_spi(Backends) import SwiftCrossUI
+
+/// Texto com fonte e cor próprias, que serve tanto de view quanto dentro de um `Canvas`.
+public struct Text: Equatable, Sendable {
+    public var string: String
+    var symbol: String?
+    var ownFont: Font?
+    var ownWeight: Font.Weight?
+    var ownColor: Color?
+    var isItalic = false
+
+    public init(_ string: String) { self.string = string }
+    public init<S: StringProtocol>(_ string: S) { self.string = String(string) }
+    public init(verbatim string: String) { self.string = string }
+    public init(_ image: Image) {
+        string = ""
+        symbol = image.symbol
+    }
+    /// O destaque do Markdown ainda não é desenhado; as palavras ficam.
+    public init(_ string: AttributedString) { self.string = String(string.characters) }
+
+    private func with(_ change: (inout Text) -> Void) -> Text {
+        var copy = self
+        change(&copy)
+        return copy
+    }
+
+    public func font(_ font: Font?) -> Text { with { $0.ownFont = font } }
+    public func fontWeight(_ weight: Font.Weight?) -> Text { with { $0.ownWeight = weight } }
+    public func bold() -> Text { fontWeight(.bold) }
+    public func italic() -> Text { with { $0.isItalic = true } }
+    public func foregroundStyle(_ color: Color) -> Text { with { $0.ownColor = color } }
+    public func foregroundColor(_ color: Color?) -> Text { with { $0.ownColor = color } }
+    /// Os algarismos já têm a mesma largura nas fontes usadas.
+    public func monospacedDigit() -> Text { self }
+
+    @MainActor func run(in environment: EnvironmentValues) -> TextRun {
+        let font = (ownFont ?? environment.font).resolve(in: environment.fontResolutionContext)
+        let design: TextRun.Design = font.pointSize.isSerifSize ? .serif : font.design == .monospaced ? .monospaced : .standard
+        return TextRun(
+            string: symbol ?? string, size: font.pointSize, weight: (ownWeight ?? font.weight).number,
+            design: design, isItalic: isItalic || font.isItalic, isSymbol: symbol != nil)
+    }
+}
+
+extension Font {
+    /// Os desenhos de letra que faltam no SwiftCrossUI.
+    public enum ExtraDesign: Sendable { case serif, rounded }
+
+    /// A fonte do SwiftCrossUI não tem onde guardar a serifa: ela vai em um resto do tamanho, pequeno demais para
+    /// aparecer. O Windows não tem letra arredondada, então `rounded` é a letra comum.
+    public static func system(size: Double, weight: Weight? = nil, design: ExtraDesign) -> Font {
+        system(size: design == .serif ? size.markedAsSerif : size, weight: weight, design: Design?.none)
+    }
+}
+
+extension Double {
+    fileprivate var markedAsSerif: Double { (self * 64).rounded() / 64 + 1.0 / 1024 }
+    fileprivate var isSerifSize: Bool { (self * 1024).truncatingRemainder(dividingBy: 16) == 1 }
+}
+
+extension Font.Weight {
+    var number: Int32 {
+        switch self {
+        case .ultraLight: 200
+        case .thin: 100
+        case .light: 300
+        case .regular: 400
+        case .medium: 500
+        case .semibold: 600
+        case .bold: 700
+        case .heavy: 800
+        case .black: 900
+        }
+    }
+}
+
+/// Um ícone pelo nome. Os desenhos são nossos: os da Apple só podem ser usados nos sistemas dela.
+public struct Image: Equatable, Sendable {
+    let symbol: String
+    public init(systemName: String) { symbol = systemName }
+}
+
+extension Text: View {
+    @MainActor public var body: some View { TextBody(text: self) }
+}
+
+/// Palavras são um texto do sistema, que ele sabe ler em voz alta; ícones e letras com serifa são desenhados por nós.
+private struct TextBody: View {
+    let text: Text
+    @Environment(\.self) private var environment
+
+    var body: some View {
+        let run = text.run(in: environment)
+        if run.isSymbol || run.design == .serif {
+            let size = DrawingSystem.measurer.size(of: run, width: .infinity)
+            Canvas { context, size in context.draw(text, at: CGPoint(x: size.width / 2, y: size.height / 2)) }
+                .frame(width: size.width, height: size.height)
+        } else if let color = text.ownColor {
+            plain.foregroundColor(color)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
+        SwiftCrossUI.Text(text.string)
+            .font((text.ownFont ?? environment.font).weighted(text.ownWeight).slanted(text.isItalic))
+    }
+}
+
+extension Font {
+    fileprivate func weighted(_ weight: Weight?) -> Font { weight.map { self.weight($0) } ?? self }
+    fileprivate func slanted(_ isItalic: Bool) -> Font { isItalic ? italic() : self }
+}

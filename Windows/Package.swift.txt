@@ -46,10 +46,21 @@ let games: [Target] = names(in: "Games").flatMap { name -> [Target] in
 let interface: [Target] = [
     // O que as telas usam do SwiftUI e o SwiftCrossUI não tem.
     .target(name: "PortUI", dependencies: [
+        "PortDraw",
         .product(name: "SwiftCrossUI", package: "swift-cross-ui"),
         .product(name: "DefaultBackend", package: "swift-cross-ui"),
+        .product(name: "AppKitBackend", package: "swift-cross-ui", condition: .when(platforms: [.macOS])),
+        .product(name: "WinUIBackend", package: "swift-cross-ui", condition: .when(platforms: [.windows])),
+        .target(name: "WinDraw", condition: .when(platforms: [.windows])),
+    ] + ["WinUI", "UWP", "CWinRT", "WinAppSDK", "WindowsFoundation"].map {
+        .product(name: $0, package: "swift-winui", condition: .when(platforms: [.windows]))
+    }),
+    .target(name: "WinDraw", linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
+        .linkedLibrary($0, .when(platforms: [.windows]))
+    }),
+    .executableTarget(name: "PortProbe", dependencies: [
+        "PortUI", .product(name: "DefaultBackend", package: "swift-cross-ui"),
     ]),
-    .executableTarget(name: "PortProbe", dependencies: ["PortUI"]),
 ]
 
 let package = Package(
@@ -58,6 +69,7 @@ let package = Package(
     platforms: [.macOS(.v26)],
     dependencies: rulesOnly ? [] : [
         .package(url: "https://github.com/moreSwift/swift-cross-ui", revision: "d5a02e1cb2cc804726c6deae5e95e7032d0dac70"),
+        .package(url: "https://github.com/moreSwift/swift-winui", .upToNextMinor(from: "0.2.2")),
     ],
     targets: shared + games + (rulesOnly ? [] : interface)
 )

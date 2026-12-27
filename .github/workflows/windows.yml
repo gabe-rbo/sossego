@@ -1,6 +1,6 @@
 name: Windows
 
-# Só a pedido: cada minuto de Windows conta em dobro no limite de um repositório privado.
+# Só a pedido: compilar tudo no Windows demora, e a maior parte das mudanças não mexe com ele.
 on:
   workflow_dispatch:
     inputs:
