@@ -53,7 +53,10 @@ struct TrucoOverlays: View {
     private func played(_ item: TrucoLayout.Played) -> some View {
         ZStack {
             // As vazas passadas recuam; a carta que manda na atual ganha um contorno e uma coroa.
-            if !item.isCurrent { shape.fill(.black.opacity(0.28)) }
+            if !item.isCurrent {
+                shape.fill(.black.opacity(0.28))
+                    .mask(alignment: .leading) { Rectangle().frame(width: item.visibleWidth) }
+            }
             if item.isCurrent, item.isWinning, !item.isCovered {
                 shape.strokeBorder(Theme.selection, lineWidth: 3)
                 Image(systemName: "crown.fill")

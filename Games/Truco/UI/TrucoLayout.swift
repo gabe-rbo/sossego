@@ -15,6 +15,8 @@ struct TrucoLayout {
         /// É desta vaza, e não de uma anterior.
         let isCurrent: Bool
         let isWinning: Bool
+        /// Quanto a carta seguinte deixa à vista.
+        let visibleWidth: CGFloat
         var id: Int { card.id }
     }
 
@@ -114,7 +116,8 @@ struct TrucoLayout {
             placements.append(CardPlacement(play.card, at: origin, isFaceUp: !play.isCovered))
             played.append(Played(
                 card: play.card, frame: CGRect(origin: origin, size: metrics.size), isCovered: play.isCovered,
-                isCurrent: index == shown, isWinning: state.result(of: trick).best.contains(seat)))
+                isCurrent: index == shown, isWinning: state.result(of: trick).best.contains(seat),
+                visibleWidth: state.tricks.dropFirst(index + 1).contains { $0.plays.contains { $0.seat == seat } } ? step : metrics.width))
         }
     }
 }
