@@ -6,6 +6,9 @@ import PortUI
 extension View {
     /// Para uma lista de lances ou acontecimentos que rola: vai ao mais novo quando `newest` muda ou o espaço muda.
     public func followsNewest(_ newest: some Hashable) -> some View { modifier(FollowsNewest(newest: AnyHashable(newest))) }
+
+    /// No Mac, a linha cortada pela borda se desfaz. Aqui a barra de rolagem é que mostra que há mais.
+    public func fadesCutLines() -> some View { self }
 }
 
 private struct FollowsNewest: ViewModifier {

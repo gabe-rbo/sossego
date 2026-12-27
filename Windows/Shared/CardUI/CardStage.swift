@@ -21,6 +21,7 @@ import SwiftCrossUI
 
     private struct Sprite {
         var card: Card
+        var visibleHeight: CGFloat?
         var from: CGPoint
         var to: CGPoint
         /// 0 aberta, 1 fechada.
@@ -58,7 +59,7 @@ import SwiftCrossUI
         let ids = RoomCenter.shared.isActive ? identities.ids(for: placements).map(ID.number) : placements.map { .card($0.card) }
         var next: [ID: Sprite] = [:]
         next.reserveCapacity(ids.count)
-        for (id, placement) in zip(ids, placements) {
+        for (index, (id, placement)) in zip(ids, placements).enumerated() {
             let rise = selection.contains(placement.card) ? metrics.height * 0.08 : 0
             let place = CGPoint(x: placement.origin.x, y: placement.origin.y - rise)
             let turn = placement.isFaceUp ? 0.0 : 1
@@ -72,6 +73,7 @@ import SwiftCrossUI
                     sprite.isFlying = old.to != place
                 }
             }
+            sprite.visibleHeight = placements.visibleHeight(at: index)
             next[id] = sprite
         }
         (sprites, order, self.selection, self.metrics) = (next, ids, selection, metrics)
@@ -153,7 +155,8 @@ import SwiftCrossUI
             context.scaleBy(x: max(0.02, abs(cos(item.turn * .pi))), y: 1)
             context.translateBy(x: -metrics.width / 2, y: 0)
         }
-        CardPainter(metrics: metrics).draw(item.sprite.card, isFaceUp: item.turn < 0.5, in: &context)
+        CardPainter(metrics: metrics).draw(
+            item.sprite.card, isFaceUp: item.turn < 0.5, visibleHeight: item.sprite.visibleHeight, in: &context)
         if selection.contains(item.sprite.card) {
             let frame = CGRect(origin: .zero, size: metrics.size).insetBy(dx: 1.5, dy: 1.5)
             context.stroke(Path(roundedRect: frame, cornerRadius: metrics.cornerRadius), with: .color(Theme.selection), lineWidth: 3)

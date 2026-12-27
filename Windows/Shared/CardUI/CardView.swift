@@ -29,6 +29,17 @@ public struct CardMetrics: Equatable, Sendable {
     /// Quanto de uma carta aberta precisa aparecer para se ler o índice.
     public var openStep: CGFloat { (width * 0.32).rounded(.down) }
     public var closedStep: CGFloat { (width * 0.14).rounded(.down) }
+
+    /// Os passos de uma coluna que precisa caber em `room`, a distância da primeira à última carta. As fechadas cedem
+    /// antes, porque nada nelas se lê.
+    public func steps(faceDown: Int, faceUp: Int, room: CGFloat) -> (closed: CGFloat, open: CGFloat) {
+        let (down, up) = (CGFloat(faceDown), CGFloat(max(0, faceUp - 1)))
+        let excess = down * closedStep + up * openStep - max(0, room)
+        guard excess > 0 else { return (closedStep, openStep) }
+        let closed = down > 0 ? max(closedStep * 0.4, closedStep - excess / down) : closedStep
+        let open = up > 0 ? min(openStep, max(openStep * 0.2, (room - down * closed) / up)) : openStep
+        return (closed, open)
+    }
 }
 
 /// Uma carta, desenhada em código. Vira com uma animação quando `isFaceUp` muda.
@@ -36,19 +47,22 @@ public struct CardView: View, Equatable {
     private let card: Card
     private let isFaceUp: Bool
     private let metrics: CardMetrics
+    private let visibleHeight: CGFloat?
 
-    public init(_ card: Card, isFaceUp: Bool, metrics: CardMetrics) {
+    /// - Parameter visibleHeight: quanto do alto da carta aparece, se outra a cobre por baixo. O índice encolhe para caber.
+    public init(_ card: Card, isFaceUp: Bool, metrics: CardMetrics, visibleHeight: CGFloat? = nil) {
         self.card = card
         self.isFaceUp = isFaceUp
         self.metrics = metrics
+        self.visibleHeight = visibleHeight
     }
 
     public nonisolated static func == (a: CardView, b: CardView) -> Bool {
-        a.card == b.card && a.isFaceUp == b.isFaceUp && a.metrics == b.metrics
+        a.card == b.card && a.isFaceUp == b.isFaceUp && a.metrics == b.metrics && a.visibleHeight == b.visibleHeight
     }
 
     public var body: some View {
-        Canvas { context, _ in CardPainter(metrics: metrics).draw(card, isFaceUp: isFaceUp, in: &context) }
+        Canvas { context, _ in CardPainter(metrics: metrics).draw(card, isFaceUp: isFaceUp, visibleHeight: visibleHeight, in: &context) }
             .frame(width: metrics.width, height: metrics.height)
     }
 }
@@ -59,14 +73,14 @@ struct CardPainter {
 
     private var shape: Path { Path(roundedRect: CGRect(origin: .zero, size: metrics.size), cornerRadius: metrics.cornerRadius) }
 
-    @MainActor func draw(_ card: Card, isFaceUp: Bool, in context: inout GraphicsContext) {
-        if isFaceUp { drawFace(card, context) } else { drawBack(context) }
+    @MainActor func draw(_ card: Card, isFaceUp: Bool, visibleHeight: CGFloat? = nil, in context: inout GraphicsContext) {
+        if isFaceUp { drawFace(card, visibleHeight, context) } else { drawBack(context) }
         let edge = Path(
             roundedRect: CGRect(origin: .zero, size: metrics.size).insetBy(dx: 0.375, dy: 0.375), cornerRadius: metrics.cornerRadius)
         context.stroke(edge, with: .color(.black.opacity(0.16)), lineWidth: 0.75)
     }
 
-    @MainActor private func drawFace(_ card: Card, _ context: GraphicsContext) {
+    @MainActor private func drawFace(_ card: Card, _ visibleHeight: CGFloat?, _ context: GraphicsContext) {
         let (width, height) = (metrics.width, metrics.height)
         let ink = card.suit?.color ?? Color(light: 0x7A4FB0, dark: 0x7A4FB0)
         context.fill(shape, with: .color(Color(light: 0xFEFDFA, dark: 0xE9E7E1)))
@@ -80,17 +94,20 @@ struct CardPainter {
         }
 
         // O canto que se lê quando a carta está em leque.
-        let top = width * 0.07 + width * 0.12
+        // Em uma carta quase toda coberta, ele encolhe para caber no que aparece. Um algarismo tem 0,72 do tamanho da letra.
+        let squeezed = visibleHeight.flatMap { $0 < width * 0.31 ? max(6, $0 - 1.5) : nil }
+        let index = min(width * 0.25, squeezed.map { ($0 - 1) / 0.72 } ?? .infinity)
+        let top = squeezed.map { 1 + $0 / 2 } ?? width * 0.19
         // O emblema grande do canto de baixo.
         let corner = CGPoint(x: width - width * 0.08, y: height - width * 0.08)
         guard let rank = card.rank, let suit = card.suit else {
-            _ = put(Text(Image(systemName: "star.fill")), width * 0.2, at: CGPoint(x: width * 0.07, y: top), .leading)
+            _ = put(Text(Image(systemName: "star.fill")), index * 0.8, at: CGPoint(x: width * 0.07, y: top), .leading)
             _ = put(Text(Image(systemName: "theatermasks.fill")), width * 0.46, at: corner, .bottomTrailing)
             return
         }
-        let name = put(Text(rank.symbol), width * 0.25, .semibold, .rounded, at: CGPoint(x: width * 0.07, y: top), .leading)
+        let name = put(Text(rank.symbol), index, .semibold, .rounded, at: CGPoint(x: width * 0.07, y: top), .leading)
         let symbol = Text(Image(systemName: suit.symbolName))
-        _ = put(symbol, width * 0.16, at: CGPoint(x: width * 0.11 + name.width, y: top), .leading)
+        _ = put(symbol, index * 0.64, at: CGPoint(x: width * 0.11 + name.width, y: top), .leading)
         if rank >= .jack {
             _ = put(Text(rank.symbol), width * 0.62, .medium, .serif, at: CGPoint(x: corner.x, y: corner.y - width * 0.33), .trailing)
         } else {
