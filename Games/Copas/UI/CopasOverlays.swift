@@ -32,7 +32,7 @@ struct CopasOverlays: View {
             ForEach(Array(state.hands[0].enumerated()), id: \.element) { index, card in
                 let isLast = index == state.hands[0].count - 1
                 if blocked.contains(card) {
-                    shape.fill(.black.opacity(0.3)).placed(in: layout.hand[index])
+                    shape.fill(.black.opacity(0.2)).placed(in: layout.hand[index])
                         .mask(alignment: .topLeading) {
                             // Só a parte à vista escurece; a de baixo já está sob a carta vizinha.
                             Rectangle().placed(in: visiblePart(of: index, isLast: isLast))

@@ -30,7 +30,7 @@ struct CopasLayout {
 
     init(state: CopasRules.State, size: CGSize) {
         let fixed = Self.badgeSize.height + Self.statusHeight + Self.controlsHeight + 34
-        // A mão, a cruz da vaza (1,6 altura) e meia altura da mão da frente.
+        // A mão, a vaza (1,6 altura) e meia altura da mão da frente.
         let byHeight = (size.height - fixed) / (3.15 * 1.4)
         let byWidth = min(size.width / 7.4, (size.width - 2 * Self.badgeSize.width) / 4.4)
         metrics = CardMetrics(width: max(40, min(108, byHeight, byWidth)))
@@ -97,9 +97,11 @@ struct CopasLayout {
         trickWinner = shown.winner
         let (width, height) = (metrics.width, metrics.height)
         let reach = (cross - height) / 2
+        // Quatro colunas, cada carta mais perto de quem a jogou: nenhuma cobre outra.
         let shift = width * 1.08
         for play in shown.plays {
-            let offset = [CGPoint(x: 0, y: reach), CGPoint(x: -shift, y: 0), CGPoint(x: 0, y: -reach), CGPoint(x: shift, y: 0)][play.seat]
+            let offset = [CGPoint(x: shift * 0.5, y: reach), CGPoint(x: -shift * 1.5, y: 0),
+                          CGPoint(x: -shift * 0.5, y: -reach), CGPoint(x: shift * 1.5, y: 0)][play.seat]
             let origin = CGPoint(x: middle.x - width / 2 + offset.x, y: middle.y - height / 2 + offset.y)
             placements.append(CardPlacement(play.card, at: origin))
             trick.append((play, CGRect(origin: origin, size: metrics.size)))
