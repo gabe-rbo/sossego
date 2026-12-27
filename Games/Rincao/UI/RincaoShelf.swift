@@ -22,11 +22,11 @@ struct GoodsPicker: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(Good.allCases, id: \.self) { good in
                 column(good)
                     .padding(.vertical, 3)
-                    .frame(minWidth: current == nil ? 37 : 56, maxWidth: current == nil ? 52 : 60)
+                    .frame(minWidth: current == nil ? 34 : 56, maxWidth: current == nil ? 54 : 62)
                     .frame(height: 66)
                     .background {
                         if current?.column == good.rawValue {
@@ -114,15 +114,16 @@ struct ShelfButton: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                HStack(spacing: 4) {
+                HStack(spacing: 3) {
                     Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-                    Text(title).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(title).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                 }
+                .padding(.horizontal, 4)
                 if let price { icons(price) } else {
                     Image(systemName: "arrow.left.arrow.right").font(.system(size: 15, weight: .semibold)).frame(height: 30)
                 }
             }
-            .frame(minWidth: 57, maxWidth: 72)
+            .frame(minWidth: 54, maxWidth: 72)
             .frame(height: 62)
             .background(Theme.cell, in: .rect(cornerRadius: 10, style: .continuous))
             .overlay {
@@ -157,17 +158,18 @@ struct ShelfButton: View {
     }
 }
 
-/// As cartas na mão, em duas fileiras.
+/// As cartas na mão, em uma ou duas fileiras.
 struct CardGrid: View {
     let view: RincaoRules.Observation
     let isLive: Bool
+    let rows: Int
     let use: (Card) -> Void
 
     private static let keys: [Card: Int] = [.sieve: 6, .roadwork: 7, .plenty: 8, .broker: 9]
 
     var body: some View {
         let held = Card.allCases.filter { view.cards[$0] > 0 }
-        LazyHGrid(rows: held.count == 1 ? [GridItem(.fixed(30))] : [GridItem(.fixed(30), spacing: 3), GridItem(.fixed(30))], spacing: 4) {
+        LazyHGrid(rows: rows == 1 || held.count == 1 ? [GridItem(.fixed(30))] : [GridItem(.fixed(30), spacing: 3), GridItem(.fixed(30))], spacing: 4) {
             ForEach(held, id: \.self) { card in
                 let canUse = isLive && view.canPlay(card)
                 Button { use(card) } label: {
@@ -188,7 +190,7 @@ struct CardGrid: View {
                 .accessibilityLabel("\(card.name). \(card.note)" + note(card))
             }
         }
-        .frame(height: 63)
+        .frame(height: rows == 1 ? 32 : 63)
         .fixedSize(horizontal: true, vertical: false)
     }
 

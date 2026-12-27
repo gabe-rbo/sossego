@@ -61,12 +61,13 @@ struct RincaoTableView: View {
 
     var body: some View {
         GeometryReader { space in
+            let isNarrow = space.size.width <= 860
             VStack(spacing: 10) {
                 HStack(spacing: 12) {
                     board
-                    RincaoPanel(view: view).frame(width: space.size.width > 860 ? 250 : 206)
+                    RincaoPanel(view: view).frame(width: isNarrow ? 206 : 250)
                 }
-                bar
+                bar(isNarrow)
             }
         }
         .focusable()
@@ -153,23 +154,31 @@ struct RincaoTableView: View {
 
     // MARK: Parte de baixo
 
-    private var bar: some View {
+    /// Na janela estreita, as cartas sobem para a linha da frase, e a resposta a uma proposta desce para o lugar das
+    /// construções: assim os termos da troca aparecem inteiros.
+    private func bar(_ isNarrow: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Text(sentence)
                     .font(.headline)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(isNarrow ? 3 : 2)
+                    .minimumScaleFactor(0.75)
                     .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
-                buttons
+                Spacer(minLength: 0)
+                if isNarrow, isIdle { cards(rows: 1) }
+                if !(isNarrow && isAnswering) { buttons(isNarrow) }
             }
             .frame(minHeight: 34)
-            HStack(alignment: .center, spacing: 10) {
-                GoodsPicker(view: view, draft: picking, change: change)
-                Divider().frame(height: 52)
-                // Na janela pequena, quem encolhe primeiro são os bens.
-                shelf.layoutPriority(1)
+            HStack(alignment: .center, spacing: isNarrow ? 6 : 10) {
+                if !(isNarrow && isChoosing) {
+                    GoodsPicker(view: view, draft: picking, change: change)
+                    Divider().frame(height: 52)
+                }
+                // Quem encolhe primeiro são os bens.
+                Group {
+                    if isNarrow, isAnswering { answers } else { shelf(isNarrow) }
+                }
+                .layoutPriority(1)
                 Spacer(minLength: 0)
             }
             .frame(height: 66)
@@ -215,14 +224,43 @@ struct RincaoTableView: View {
         }
     }
 
+    /// Há uma proposta de um vizinho esperando a resposta da pessoa.
+    private var isAnswering: Bool {
+        guard canPlay, mode == .none, case .answer(let offer, _) = table.phase else { return false }
+        return view.hand.contains(offer.take) && quietTurn != table.turns
+    }
+
+    private var isChoosing: Bool { if canPlay, case .choose = table.phase { true } else { false } }
+
+    /// As construções e as cartas estão à mostra.
+    private var isIdle: Bool { !isChoosing && !isAnswering && picking == .idle }
+
     private var nobodyAgreed: Bool { if case .replied = table.news.last { true } else { false } }
 
-    @ViewBuilder private var buttons: some View {
+    /// As respostas a uma proposta, em duas linhas.
+    private var answers: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                choice("Topar", "S", isMain: true) { _ = play(.reply(.yes)) }
+                choice("Recusar", "N") { _ = play(.reply(.no)) }
+            }
+            .controlSize(.large)
+            HStack(spacing: 8) {
+                choice("Outra proposta", "C", counter)
+                Button { quietTurn = table.turns } label: { Text("Recusar todas").lineLimit(1).fixedSize() }
+                    .buttonStyle(.borderless)
+                    .help("Recusar todas as propostas desta vez")
+            }
+            .controlSize(.regular)
+        }
+    }
+
+    @ViewBuilder private func buttons(_ isNarrow: Bool) -> some View {
         Group {
             if canPlay {
                 switch (table.phase, mode) {
                 case (.answer, .none):
-                    if case .answer(let offer, _) = table.phase, view.hand.contains(offer.take), quietTurn != table.turns {
+                    if isAnswering {
                         Button { quietTurn = table.turns } label: { Text("Recusar todas nesta vez").lineLimit(1) }.buttonStyle(.borderless)
                         choice("Outra proposta", "C", counter)
                         choice("Recusar", "N") { _ = play(.reply(.no)) }
@@ -234,9 +272,9 @@ struct RincaoTableView: View {
                 case (.main, .trade(let draft)):
                     choice("Voltar", "esc") { mode = .none }
                     if view.exchanges(for: draft.offer) != nil {
-                        choice("Trocar no armazém", canOffer(draft) ? "A" : "↩", isMain: !canOffer(draft), exchange)
+                        choice(isNarrow ? "Armazém" : "Trocar no armazém", canOffer(draft) ? "A" : "↩", isMain: !canOffer(draft), exchange)
                     }
-                    if table.options.tradesWithPeople { choice("Propor aos vizinhos", "↩", isMain: true, confirm).disabled(!canOffer(draft)) }
+                    if table.options.tradesWithPeople { choice(isNarrow ? "Propor" : "Propor aos vizinhos", "↩", isMain: true, confirm).disabled(!canOffer(draft)) }
                 case (.roll, .plenty), (.main, .plenty), (.roll, .broker), (.main, .broker):
                     choice("Voltar", "esc") { mode = .none }
                     if case .plenty(let draft) = mode { choice("Pegar", "↩", isMain: true, confirm).disabled(draft.take.total != 2) }
@@ -274,7 +312,7 @@ struct RincaoTableView: View {
     }
 
     /// À direita da mão: respostas a uma proposta, ou o que dá para construir e as cartas.
-    @ViewBuilder private var shelf: some View {
+    @ViewBuilder private func shelf(_ isNarrow: Bool) -> some View {
         if canPlay, case .choose(let offer, let replies) = table.phase {
             HStack(spacing: 8) {
                 ForEach(Array(partners(replies).enumerated()), id: \.element) { index, seat in
@@ -298,11 +336,13 @@ struct RincaoTableView: View {
                 ShelfButton(number: 5, title: "Trocar", price: nil, left: nil, isOn: isTrading, isEnabled: canTrade) {
                     mode = isTrading ? .none : .trade(Draft())
                 }
-                if view.cards.total > 0 {
-                    CardGrid(view: view, isLive: canPlay && mode == .none, use: use)
-                }
+                if !isNarrow { cards(rows: 2) }
             }
         }
+    }
+
+    @ViewBuilder private func cards(rows: Int) -> some View {
+        if view.cards.total > 0 { CardGrid(view: view, isLive: canPlay && mode == .none, rows: rows, use: use) }
     }
 
     /// Uma ajuda curta enquanto se escolhem bens.
