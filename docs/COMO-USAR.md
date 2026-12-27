@@ -36,7 +36,7 @@ a música, só se você pedir. A escolha vale para todos os jogos.
 
 ## Jogar em sala
 
-Em 30 jogos por jogadas, cada pessoa pode jogar no próprio Mac, com todos no mesmo Wi-Fi.
+Em 34 jogos por jogadas, cada pessoa pode jogar no próprio Mac, com todos no mesmo Wi-Fi.
 
 1. Quem vai abrir a sala entra no jogo, clica em **Jogar em sala**, escolhe um nome e clica em **Abrir sala**.
 2. Aparece um código, como `ABC-234`. Passe-o para as outras pessoas.

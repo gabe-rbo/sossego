@@ -1,13 +1,13 @@
 # Sossego
 
-**81 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**82 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
-- **Em sala:** 33 jogos funcionam entre Macs no mesmo Wi-Fi.
+- **Em sala:** 34 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar
 
@@ -100,6 +100,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Ludo](Games/Ludo/README.md) 📶 | Dê a volta no tabuleiro sem ser mandado de volta. |
 | [Mancala](Games/Mancala/README.md) 📶 | Semeie de casa em casa e encha o seu armazém. |
 | [Mutirão](Games/Mutirao/README.md) 📶 | Ache quatro curas antes que as doenças tomem o país. |
+| [Nascente](Games/Nascente/README.md) 📶 | Explore, funde vilas e faça seu povo crescer. |
 | [Quatro em linha](Games/QuatroEmLinha/README.md) 📶 | Solte as peças nas colunas e feche uma linha de quatro. |
 | [Reversi](Games/Reversi/README.md) 📶 | Cerque as peças do adversário e vire o tabuleiro a seu favor. |
 | [Rincão](Games/Rincao/README.md) 📶 | Abra estradas, erga ranchos e negocie com os vizinhos. |
