@@ -4,9 +4,10 @@ import SuiteCore
 
 /// Como o computador decide. Use `players` para jogos com adversários.
 public struct ComputerTurn<R: GameRules>: Sendable {
-    /// Se é a vez do computador nesta posição.
-    let isDue: @Sendable (R.State, R.Options) -> Bool
-    let decide: @Sendable (R.State, R.Options, inout SeededGenerator) throws -> R.Move
+    typealias Decision = @Sendable (inout SeededGenerator) throws -> R.Move
+    /// A decisão a calcular nesta posição, ou `nil` se não é a vez do computador. Quem joga se resolve na thread
+    /// principal, onde estão a sala e a tela; só a conta roda fora dela.
+    let decision: @MainActor @Sendable (R.State, R.Options) -> Decision?
     /// Tempo mínimo entre a jogada anterior e a resposta, para dar para acompanhar.
     let pause: Duration
 }
@@ -16,18 +17,14 @@ extension ComputerTurn where R: MultiplayerRules {
     /// lugar, nunca a posição completa.
     public static func players(
         pause: Duration = .milliseconds(350),
-        _ seats: @escaping @Sendable (R.State, R.Options) -> [Seat: any ComputerPlayer<R>]
+        _ seats: @escaping @MainActor @Sendable (R.State, R.Options) -> [Seat: any ComputerPlayer<R>]
     ) -> ComputerTurn {
         ComputerTurn(
-            isDue: { state, options in
-                R.seatToMove(in: state).map { seats(state, options)[$0] != nil } ?? false
-            },
-            decide: { state, options, random in
-                guard let seat = R.seatToMove(in: state), let player = seats(state, options)[seat] else {
-                    throw CancellationError()
+            decision: { state, options in
+                guard let seat = R.seatToMove(in: state), let player = seats(state, options)[seat] else { return nil }
+                return { random in
+                    try player.chooseMove(from: R.observation(of: state, for: seat), seat: seat, random: &random)
                 }
-                return try player.chooseMove(
-                    from: R.observation(of: state, for: seat), seat: seat, random: &random)
             },
             pause: pause)
     }
@@ -206,17 +203,17 @@ public final class GameSession<R: GameRules> {
     func resumeComputer() {
         // Quem entrou em uma sala nunca chama o computador: isso é do Mac que a abriu, com a partida de verdade.
         guard isOpen, !isThinking, !isPreparing, let computer, let match = room == nil ? match : table,
-              !match.status.isFinished, computer.isDue(match.state, match.options), !isPersonsTurn(in: match.state)
+              !match.status.isFinished, !isPersonsTurn(in: match.state),
+              let decide = computer.decision(match.state, match.options)
         else { return }
         stopWork()
         isThinking = true
         let ticket = epoch
-        let (state, options) = (match.state, match.options)
         // Mesma partida, mesma posição, mesmo sorteio.
         let seed = match.seed ^ (UInt64(match.cursor) &* 0x9E37_79B9_7F4A_7C15)
         let job = Task.detached(priority: .userInitiated) {
             var random = SeededGenerator(seed: seed)
-            return try computer.decide(state, options, &random)
+            return try decide(&random)
         }
         work = Task { [weak self] in
             async let pause: Void? = try? Task.sleep(for: computer.pause)
