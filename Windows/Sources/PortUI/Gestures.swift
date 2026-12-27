@@ -113,11 +113,11 @@ public struct MagnifyGesture: Gesture {
 }
 
 /// Um valor que só vale enquanto o gesto dura.
-@MainActor @propertyWrapper public struct GestureState<Value>: DynamicProperty {
+@propertyWrapper public struct GestureState<Value>: DynamicProperty {
     @State private var value: Value
     private let rest: Value
 
-    public nonisolated init(wrappedValue: Value) {
+    public init(wrappedValue: Value) {
         _value = State(wrappedValue: wrappedValue)
         rest = wrappedValue
     }
@@ -127,7 +127,7 @@ public struct MagnifyGesture: Gesture {
     func set(_ value: Value) { self.value = value }
     func reset() { value = rest }
 
-    public nonisolated func update(with environment: EnvironmentValues, previousValue: Self?) {
+    public func update(with environment: EnvironmentValues, previousValue: Self?) {
         _value.update(with: environment, previousValue: previousValue?._value)
     }
 }
@@ -137,7 +137,7 @@ public struct MagnifyGesture: Gesture {
 public enum HoverPhase: Equatable, Sendable { case active(CGPoint), ended }
 
 extension View {
-    public func gesture<G: Gesture>(_ gesture: G) -> some View { gesture(gesture, isEnabled: true) }
+    public func gesture<G: Gesture>(_ gesture: G) -> some View { self.gesture(gesture, isEnabled: true) }
 
     public func gesture<G: Gesture>(_ gesture: G, isEnabled: Bool) -> some View {
         PointerArea(base: self) { pointer, memory in
@@ -174,12 +174,12 @@ extension View {
 
 private struct PointerArea<Base: View>: View {
     let base: Base
-    let action: (SurfacePointer, GestureMemory) -> Bool
+    let action: @MainActor (SurfacePointer, GestureMemory) -> Bool
     @State private var box = PointerBox()
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        let handler = isEnabled ? { [box, action] in action($0, box.memory) } : nil
+        let handler: (@MainActor (SurfacePointer) -> Bool)? = isEnabled ? { [box, action] in action($0, box.memory) } : nil
         #if os(Windows)
         let _ = box.handler = handler
         Placed(base, box: box)
@@ -191,7 +191,7 @@ private struct PointerArea<Base: View>: View {
 
 @MainActor final class PointerBox: SwiftCrossUI.ObservableObject {
     let memory = GestureMemory()
-    var handler: ((SurfacePointer) -> Bool)? {
+    var handler: (@MainActor (SurfacePointer) -> Bool)? {
         didSet {
             #if os(Windows)
             reader?.handler = handler
