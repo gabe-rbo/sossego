@@ -42,6 +42,8 @@ struct LoopBoardView: View {
             onPointer: point,
             onKey: key,
             draw: painter.draw)
+            // O cursor fica em um canto. Redondo e pequeno, não cobre os números em volta.
+            .roundCursor(size: 0.5)
             .onGeometryChange(for: CGSize.self, of: \.size) { boardSpace = $0 }
             .onChange(of: state) { gesture = nil }
     }
