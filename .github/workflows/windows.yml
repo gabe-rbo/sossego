@@ -129,6 +129,8 @@ jobs:
           # A cópia guardada perde os atalhos de arquivo desta biblioteca; sem a pasta, o Swift a busca de novo.
           Remove-Item -Recurse -Force C:\s\.build\checkouts\swift-issue-reporting -ErrorAction SilentlyContinue
           python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
+          python Windows/remendar.py C:\s
+          if ($LASTEXITCODE) { exit 1 }
           cd C:\s
           # Sem dados de depuração: ao escrevê-los, este compilador para em alguns tipos de tela (Mangler.cpp, 6.4.4).
           foreach ($produto in 'PortProbe', 'Sossego') {

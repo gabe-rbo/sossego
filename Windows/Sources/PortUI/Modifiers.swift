@@ -302,9 +302,73 @@ public struct ContentTransition: Sendable {
 
 extension View {
     public func transition(_ transition: AnyTransition) -> some View { self }
+    /// Aqui um texto que não cabe perde sempre o fim.
+    public func truncationMode(_ mode: TextTruncation) -> some View { self }
     public func contentTransition(_ transition: ContentTransition) -> some View { self }
 }
 
 extension View where Self: Equatable {
-    public func equatable() -> some View { self }
+    /// Só se refaz quando o valor muda. As barras de um jogo em tempo real dependem disto para não custar a cada quadro.
+    public func equatable() -> some View { EquatableView(body: TupleView1(self)) }
+}
+
+public enum TextTruncation: Sendable { case head, middle, tail }
+
+private struct EquatableView<Base: View & Equatable>: View {
+    let body: TupleView1<Base>
+    @State private var kept = Kept()
+
+    /// O que o conteúdo recebe de fora e pode mudar sem o valor mudar.
+    struct Surroundings: Equatable {
+        let scheme: ColorScheme, font: Font, color: Color?, scale: Double, isEnabled: Bool
+        init(_ environment: EnvironmentValues) {
+            scheme = environment.colorScheme
+            font = environment.font
+            color = environment.foregroundColor
+            scale = environment.windowScaleFactor
+            isEnabled = environment.isEnabled
+        }
+    }
+
+    /// Guarda sem avisar ninguém.
+    final class Kept: SwiftCrossUI.ObservableObject {
+        var value: Base?
+        var surroundings: Surroundings?
+        var results: [ProposedViewSize: ViewLayoutResult] = [:]
+        /// A medida com que o conteúdo está arrumado agora.
+        var current: ProposedViewSize?
+        var isCommitted = false
+    }
+
+    func computeLayout<B: BaseAppBackend>(
+        _ widget: B.Widget, children: any ViewGraphNodeChildren, proposedSize: ProposedViewSize,
+        environment: EnvironmentValues, backend: B
+    ) -> ViewLayoutResult {
+        let surroundings = Surroundings(environment)
+        if kept.value != body.view0 || kept.surroundings != surroundings { kept.results = [:] }
+        // Uma medida de sondagem não mexe no conteúdo; a definitiva só pode ser poupada se ele já estiver nela.
+        if let result = kept.results[proposedSize], environment.allowLayoutCaching || kept.current == proposedSize { return result }
+        (kept.value, kept.surroundings) = (body.view0, surroundings)
+        // Uma parte que muda de tamanho sozinha pede outra conta.
+        let resize = environment.onResize
+        let result = defaultComputeLayout(
+            widget, children: children, proposedSize: proposedSize,
+            environment: environment.with(\.onResize) { [kept] size in
+                kept.results = [:]
+                resize(size)
+            }, backend: backend)
+        kept.results[proposedSize] = result
+        kept.current = environment.allowLayoutCaching ? nil : proposedSize
+        kept.isCommitted = false
+        return result
+    }
+
+    func commit<B: BaseAppBackend>(
+        _ widget: B.Widget, children: any ViewGraphNodeChildren, layout: ViewLayoutResult,
+        environment: EnvironmentValues, backend: B
+    ) {
+        guard !kept.isCommitted else { return }
+        kept.isCommitted = true
+        defaultCommit(widget, children: children, layout: layout, environment: environment, backend: backend)
+    }
 }

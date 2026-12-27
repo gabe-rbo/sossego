@@ -22,6 +22,16 @@ extension View {
         MainQueueWaker.start(on: window.dispatcherQueue)
         // Na volta seguinte da fila, para valer sobre o tamanho que o SwiftCrossUI dá à janela.
         _ = try? window.dispatcherQueue.tryEnqueue { _ = wd_window_fit(1096, 780, 736, 600) }
+        // Só para desenvolver: quanto a primeira tela demora, contado desde que o programa começou.
+        if ProcessInfo.processInfo.environment["SOSSEGO_MEDIR"] != nil {
+            _ = try? window.dispatcherQueue.tryEnqueue(.low) {
+                var (made, exited, kernel, user, now) = (FILETIME(), FILETIME(), FILETIME(), FILETIME(), FILETIME())
+                GetProcessTimes(GetCurrentProcess(), &made, &exited, &kernel, &user)
+                GetSystemTimePreciseAsFileTime(&now)
+                func ticks(_ time: FILETIME) -> UInt64 { UInt64(time.dwHighDateTime) << 32 | UInt64(time.dwLowDateTime) }
+                FileHandle.standardError.write(Data("medida: abriu em \((ticks(now) - ticks(made)) / 10_000) ms\n".utf8))
+            }
+        }
         let icon = Bundle.main.bundleURL.appendingPathComponent("Sossego.ico").path(percentEncoded: false)
         if FileManager.default.fileExists(atPath: icon) {
             // O caminho vem com barras do Swift; o Windows só aceita as dele aqui.
