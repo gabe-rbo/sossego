@@ -25,7 +25,11 @@ func modules(of game: String) -> [String] {
 
 func dependencies(_ names: [String]) -> [Target.Dependency] { names.map { .init(stringLiteral: $0) } }
 
+// A biblioteca de C++ do Visual Studio pede um clang mais novo que o do Swift, mas funciona com este.
+let mismatch: [CXXSetting] = [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]
+
 let shared: [Target] = [
+    .target(name: "WinSound", cxxSettings: mismatch),
     // Contornos com os nomes do SwiftUI, só geometria.
     .target(name: "PortDraw"),
     .testTarget(name: "PortDrawTests", dependencies: ["PortDraw"]),
@@ -33,7 +37,7 @@ let shared: [Target] = [
     .target(name: "CardCore", dependencies: ["SuiteCore"], path: "Shared/CardCore"),
     .target(name: "SuiteTestSupport", dependencies: ["SuiteCore"], path: "Shared/SuiteTestSupport"),
 ] + names(in: "Kits").map {
-    let sound: [Target.Dependency] = $0 == "ChimeKit" && !rulesOnly
+    let sound: [Target.Dependency] = $0 == "ChimeKit"
         ? [.target(name: "WinSound", condition: .when(platforms: [.windows]))] : []
     return .target(name: $0, dependencies: ["SuiteCore", "CardCore"] + sound, path: "Kits/\($0)/Sources")
 }
@@ -54,9 +58,6 @@ let games: [Target] = names(in: "Games").flatMap { name -> [Target] in
     }
     return targets
 }
-
-// A biblioteca de C++ do Visual Studio pede um clang mais novo que o do Swift, mas funciona com este.
-let mismatch: [CXXSetting] = [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]
 
 let rooms: [Target] = [
     .target(name: "WinNet", cxxSettings: mismatch),
@@ -89,7 +90,6 @@ let interface: [Target] = [
     .target(name: "WinDraw", cxxSettings: mismatch, linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite", "comctl32"].map {
         .linkedLibrary($0, .when(platforms: [.windows]))
     }),
-    .target(name: "WinSound", cxxSettings: mismatch),
     .executableTarget(name: "Sossego", dependencies: dependencies(
         ["SuiteCore", "SuiteUI", "RoomCore", "PortUI"] + names(in: "Games").map { "\($0)UI" }
     ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")], linkerSettings: [
