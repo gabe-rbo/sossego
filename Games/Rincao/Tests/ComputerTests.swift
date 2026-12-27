@@ -125,19 +125,21 @@ enum Arena {
         }
     }
 
-    /// Quem está a um ponto de vencer não recebe o que falta para a vila, por melhor que seja a oferta.
+    /// A mesma oferta generosa é aceita de quem está longe de vencer e recusada de quem fecharia a partida com ela.
     @Test func doesNotSellTheGame() throws {
-        var scene = try Scene(Options(players: 2, target: 7))
-        for corner in scene.state.table.townSpots(0) { scene.state.table.putTown(0, corner) }
-        for _ in 0..<2 { scene.state.table.putRanch(0, scene.state.table.buildings.indices.first(where: scene.state.table.isOpen)!) }
-        scene.give(0, Goods([.corn: 2, .stone: 2, .wood: 4]))
-        scene.give(1, Goods([.stone: 1]))
-        #expect(scene.state.table.points(0) == 6)
-        scene.play(.offer(Offer(give: Goods([.wood: 4]), take: Goods([.stone: 1]))))
-        var random = SeededGenerator(seed: 1)
-        let move = try RincaoComputer(level: .forte).chooseMove(
-            from: RincaoRules.observation(of: scene.state, for: Seat(1)), seat: Seat(1), random: &random)
-        #expect(move != .reply(.yes))
+        for (target, sells) in [(13, true), (7, false)] {
+            var scene = try Scene(Options(players: 4, target: target))
+            for corner in scene.state.table.townSpots(0) { scene.state.table.putTown(0, corner) }
+            for _ in 0..<2 { scene.state.table.putRanch(0, scene.state.table.buildings.indices.first(where: scene.state.table.isOpen)!) }
+            #expect(scene.state.table.points(0) == 6)
+            scene.give(0, Goods([.corn: 2, .stone: 2, .wood: 2, .clay: 2]))
+            scene.give(1, Goods([.stone: 1]))
+            scene.play(.offer(Offer(give: Goods([.wood: 2, .clay: 2]), take: Goods([.stone: 1]))))
+            var random = SeededGenerator(seed: 1)
+            let move = try RincaoComputer(level: .forte).chooseMove(
+                from: RincaoRules.observation(of: scene.state, for: Seat(1)), seat: Seat(1), random: &random)
+            #expect((move == .reply(.yes)) == sells, "meta \(target): \(move)")
+        }
     }
 
     @Test func cancellationStopsTheMaster() async throws {

@@ -51,6 +51,8 @@ struct RincaoTableView: View {
     @State private var mode = Mode.none
     @State private var discard = Draft()
     @State private var cursor: Spot?
+    /// A última proposta da pessoa, enquanto os vizinhos respondem.
+    @State private var proposed: Draft?
     /// A vez em que a pessoa pediu para não ouvir mais propostas.
     @State private var quietTurn: Int?
     @FocusState private var isFocused: Bool
@@ -72,14 +74,20 @@ struct RincaoTableView: View {
         .focusEffectDisabled()
         .onAppear { isFocused = true }
         .onKeyPress(phases: .down, action: handleKey)
-        .onChange(of: table.phase) { old, new in
-            // Montar uma troca sobrevive a uma recusa, para poder ajustar os termos.
-            if case .trade = mode, new == .main { return }
+        .onChange(of: table.phase) {
             mode = .none
             discard = Draft()
             cursor = nil
         }
-        .onChange(of: canPlay) { if !canPlay { mode = .none } }
+        .onChange(of: canPlay) {
+            // Depois de uma recusa, a troca volta aberta para a pessoa ajustar os termos.
+            if canPlay, table.phase == .main, nobodyAgreed, let proposed { mode = .trade(proposed) } else if !canPlay { mode = .none }
+            proposed = canPlay ? nil : proposed
+        }
+        .onChange(of: view.hand) {
+            // Continua construindo o mesmo enquanto der.
+            if case .build(let tool) = mode, !canBuild(tool) { mode = .none }
+        }
         .onChange(of: table.newsCount) { old, new in
             guard new > old else { return }
             let lines = table.news.suffix(new - old).compactMap { RincaoText.line($0, theft: view.lastTheft) }
@@ -141,8 +149,6 @@ struct RincaoTableView: View {
             let victims = table.victims(at: tile)
             if victims.count > 1 { mode = .rob(tile: tile) } else { _ = play(.haunt(tile: tile, victim: victims.first)) }
         }
-        // Continua construindo o mesmo enquanto der.
-        if case .build = mode, spots.isEmpty { mode = .none }
     }
 
     // MARK: Parte de baixo
@@ -162,7 +168,8 @@ struct RincaoTableView: View {
             HStack(alignment: .center, spacing: 10) {
                 GoodsPicker(view: view, draft: picking, change: change)
                 Divider().frame(height: 52)
-                shelf
+                // Na janela pequena, quem encolhe primeiro são os bens.
+                shelf.layoutPriority(1)
                 Spacer(minLength: 0)
             }
             .frame(height: 66)
@@ -195,6 +202,8 @@ struct RincaoTableView: View {
         case .choose: return "Com quem você fecha?"
         case .main:
             switch mode {
+            case .trade(let draft) where nobodyAgreed && table.offers.last == draft.offer:
+                return table.offers.count < Supply.offers ? "Ninguém topou. Mude os termos ou volte." : "Ninguém topou, e as propostas desta vez acabaram."
             case .trade(let draft): return draft.offer.isSensible
                 ? "Dar \(RincaoText.list(draft.give)) por \(RincaoText.list(draft.take))" : "O que você dá (−) e o que você quer (+)?"
             case .plenty(let draft): return "Fartura: escolha dois bens. Escolheu \(draft.take.total)."
@@ -364,7 +373,9 @@ struct RincaoTableView: View {
         case (.answer, .trade(let draft)):
             if canCounter(draft) { _ = play(.reply(.counter(Offer(give: draft.take, take: draft.give)))) }
         case (.main, .trade(let draft)):
-            if canOffer(draft) { _ = play(.offer(draft.offer)) } else { exchange() }
+            guard canOffer(draft) else { return exchange() }
+            proposed = draft
+            _ = play(.offer(draft.offer))
         case (_, .plenty(let draft)):
             let goods = Good.allCases.flatMap { Array(repeating: $0, count: draft.take[$0]) }
             if goods.count == 2 { _ = play(.playPlenty(goods[0], goods[1])) }

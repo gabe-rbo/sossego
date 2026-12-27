@@ -26,7 +26,7 @@ struct GoodsPicker: View {
             ForEach(Good.allCases, id: \.self) { good in
                 column(good)
                     .padding(.vertical, 3)
-                    .frame(minWidth: current == nil ? 42 : 56, maxWidth: current == nil ? 52 : 60)
+                    .frame(minWidth: current == nil ? 37 : 56, maxWidth: current == nil ? 52 : 60)
                     .frame(height: 66)
                     .background {
                         if current?.column == good.rawValue {
