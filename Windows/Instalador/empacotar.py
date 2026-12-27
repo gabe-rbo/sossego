@@ -134,6 +134,8 @@ def main() -> None:
         copy = shutil.copytree if item.is_dir() else shutil.copyfile
         copy(item, target / item.name)
 
+    # A janela usa o ícone deste arquivo; o de dentro do programa serve aos atalhos.
+    shutil.copyfile(HERE / "Sossego.ico", target / "Sossego.ico")
     write_licenses(libraries, target / "LICENCAS.txt")
     set_icon(program, HERE / "Sossego.ico")
     hide_console(program)

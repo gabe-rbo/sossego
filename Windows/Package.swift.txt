@@ -92,7 +92,10 @@ let interface: [Target] = [
     .target(name: "WinSound", cxxSettings: mismatch),
     .executableTarget(name: "Sossego", dependencies: dependencies(
         ["SuiteCore", "SuiteUI", "RoomCore", "PortUI"] + names(in: "Games").map { "\($0)UI" }
-    ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")]),
+    ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")], linkerSettings: [
+        // O Windows dá 1 MB de pilha, e o SwiftCrossUI passa disso ao arrumar uma tela com muitas partes, uma dentro da outra.
+        .unsafeFlags(["-Xlinker", "/STACK:33554432"], .when(platforms: [.windows])),
+    ]),
     .executableTarget(name: "PortProbe", dependencies: [
         "PortUI", .product(name: "DefaultBackend", package: "swift-cross-ui"),
     ]),

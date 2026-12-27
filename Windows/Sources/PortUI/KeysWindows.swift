@@ -1,4 +1,5 @@
 #if os(Windows)
+import Foundation
 import SwiftCrossUI
 import WinSDK
 import WinUI
@@ -18,6 +19,12 @@ extension View {
         guard hook == nil else { return }
         self.window = window
         MainQueueWaker.start(on: window.dispatcherQueue)
+        let icon = Bundle.main.bundleURL.appendingPathComponent("Sossego.ico").path(percentEncoded: false)
+        if FileManager.default.fileExists(atPath: icon) {
+            // O caminho vem com barras do Swift; o Windows só aceita as dele aqui.
+            let path = icon.replacingOccurrences(of: "/", with: "\\")
+            try? window.appWindow.setIcon(path.hasPrefix("\\") ? String(path.dropFirst()) : path)
+        }
         window.activated.addHandler { _, event in
             KeyCenter.shared.isWindowActive = event?.windowActivationState != .deactivated
         }
