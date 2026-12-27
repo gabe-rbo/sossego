@@ -88,6 +88,7 @@ struct CorreioTableView: View {
         }
         guard canPlay else { return state.isIn(0) ? "Vez de \(name(state.turn))." : "Você saiu desta rodada." }
         guard let card else { return "Sua vez. Qual carta você joga?" }
+        if card == .crush { return "Largar o Amor Secreto? Você sai da rodada." }
         guard let target else { return "\(card.name): com quem?" }
         return "Que carta \(name(target)) tem?"
     }
@@ -111,6 +112,8 @@ struct CorreioTableView: View {
                     }
                 } else if state.targets(of: card).contains(0) {
                     Button { choose(0) } label: { choice("Eu", "0") }.buttonStyle(.glass)
+                } else if card == .crush {
+                    Button { finish(.play(.crush)) } label: { choice("Largar", "return") }.buttonStyle(.glass)
                 }
                 Button { cancel() } label: { choice("Voltar", "esc") }.buttonStyle(.glass)
             }
@@ -199,7 +202,8 @@ struct CorreioTableView: View {
         guard canPlay, isPlayable(guest) else { return }
         if card == guest { return cancel() }
         let targets = state.targets(of: guest)
-        guard !targets.isEmpty else { return finish(.play(guest)) }
+        // Largar o 8 tira a pessoa da rodada e não se desfaz: pede para confirmar.
+        guard !targets.isEmpty || guest == .crush else { return finish(.play(guest)) }
         card = guest
         target = nil
         // Com uma só pessoa possível não há o que escolher.
@@ -240,6 +244,10 @@ struct CorreioTableView: View {
         if press.key == .escape {
             guard card != nil else { return .ignored }
             cancel()
+            return .handled
+        }
+        if card == .crush, press.key == .return {
+            finish(.play(.crush))
             return .handled
         }
         guard let number = Int(press.characters) else { return .ignored }
