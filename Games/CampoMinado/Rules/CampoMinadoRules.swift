@@ -6,7 +6,7 @@ public enum CampoMinadoRules: GameRules {
     public typealias State = MineState
     public typealias Move = MineMove
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = MineOptions()
 
     public static func newGame(options: MineOptions, seed: UInt64) throws -> MineState {

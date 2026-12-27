@@ -1,4 +1,4 @@
-import CampoMinadoRules
+@testable import CampoMinadoRules
 import SuiteCore
 import Testing
 
@@ -20,6 +20,12 @@ private let allOptions = MineSize.allCases.flatMap { size in
             #expect(state.opened.indices.contains { i in
                 state.opened[i] && state.number(i) == 0 && state.field.neighbors(of: i).allSatisfy { state.opened[$0] }
             })
+
+            // O nível anterior não chega perto: deixa ao menos um sexto das casas sem mina fechadas.
+            if let previous = MineDifficulty(rawValue: options.difficulty.rawValue - 1) {
+                let left = MineGenerator.closedSafeCells(try MineGenerator.play(state, upTo: previous))
+                #expect(6 * left >= state.field.count - state.mineCount, "semente \(seed)")
+            }
 
             // Sem chute: o juiz, que só abre o que é seguro em toda disposição possível, limpa o campo.
             let judge = Judge(rows: state.field.rows, columns: state.field.columns)
@@ -54,7 +60,7 @@ private let allOptions = MineSize.allCases.flatMap { size in
     /// Só atualize o valor se a mudança no gerador for proposital, e aumente `rulesVersion`.
     @Test func seedIsStableForever() throws {
         let state = try CampoMinadoRules.newGame(options: MineOptions(difficulty: .medium), seed: 42)
-        #expect(state.mines.indices.filter { state.mines[$0] } == [10, 13, 16, 17, 18, 20, 28, 30, 45, 61])
+        #expect(state.mines.indices.filter { state.mines[$0] } == [1, 4, 15, 31, 42, 49, 53, 55, 63, 71])
     }
 
     @Test func stopsWhenCancelled() async {
