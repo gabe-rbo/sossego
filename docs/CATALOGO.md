@@ -34,10 +34,12 @@ a aparência do jogo.
 | Copas ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
+| Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
 | Cobrinha, inspirada em Snake ★ | Ação e estratégia |
 | Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
 | Cinturão, inspirado em Asteroids ★ | Ação e estratégia |
 | Cerco, inspirado em Space Invaders ★ | Ação e estratégia |
+| Dobra, inspirada em 2048 ★ | Clássicos |
 
 Nas tabelas abaixo, ✓ marca os que já estão no app.
 
@@ -201,7 +203,7 @@ Em tempo real, sobre `RealtimeRules`, salvo quando indicado.
 | Inspirado em | O que é | |
 | --- | --- | --- |
 | Desktop Tower Defense ★ | Campo aberto, em que as torres formam o labirinto | D |
-| Kingdom Rush ★ | Caminhos fixos, tropas, heróis e melhorias | XD |
+| Kingdom Rush ★ ✓ | Caminhos fixos, tropas, heróis e melhorias | XD |
 | Vampire Survivors ★ | Sobreviver a hordas, com melhorias a cada nível | D |
 
 ### A3. Redes de transporte
@@ -235,7 +237,7 @@ lista é o primeiro passo.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Juntar números até 2048 ★ | F | Memória | F |
+| Juntar números até 2048 ★ ✓ | F | Memória | F |
 | Caixas no depósito | D | Torre de Hanói | F |
 | Quebra-cabeça de peças | D | Tangram | D |
 

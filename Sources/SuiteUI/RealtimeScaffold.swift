@@ -48,7 +48,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
 
     public var body: some View {
         GameFrame(
-            info: info, backdrop: backdrop, caption: subtitle,
+            info: info, backdrop: backdrop, caption: session.isPaused && R.acceptsInputWhilePaused ? "Em pausa · \(subtitle)" : subtitle,
             isPreparing: session.isPreparing, failure: session.failure,
             result: finalResult,
             options: session.options, undo: nil, redo: nil,
@@ -60,7 +60,8 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
         ) {
             ZStack {
                 LiveBoard(session: session, board: board)
-                if session.isPaused, !session.isPreparing {
+                // Se dá para jogar em pausa, o botão cobriria o campo: aí o da barra ganha o nome por extenso.
+                if session.isPaused, !session.isPreparing, !R.acceptsInputWhilePaused {
                     Button("Continuar", systemImage: "play.fill") { session.resume() }
                         .buttonStyle(.glassProminent)
                         .controlSize(.extraLarge)
@@ -78,13 +79,11 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
                     }
                     .help("Mudar a velocidade")
                 }
-                Button(session.isPaused ? "Continuar" : "Pausar",
-                       systemImage: session.isPaused ? "play.fill" : "pause.fill") {
-                    session.isPaused ? session.resume() : session.pause()
+                if session.isPaused, R.acceptsInputWhilePaused {
+                    pauseButton.labelStyle(.titleAndIcon)
+                } else {
+                    pauseButton
                 }
-                .keyboardShortcut("p", modifiers: [])
-                .disabled(!session.hasRun || session.status.isFinished)
-                .help(session.isPaused ? "Continuar (P)" : "Pausar (P)")
             }
         }
         .onAppear { session.open() }
@@ -100,6 +99,16 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             session.save()
         }
+    }
+
+    private var pauseButton: some View {
+        Button(session.isPaused ? "Continuar" : "Pausar",
+               systemImage: session.isPaused ? "play.fill" : "pause.fill") {
+            session.isPaused ? session.resume() : session.pause()
+        }
+        .keyboardShortcut("p", modifiers: [])
+        .disabled(!session.hasRun || session.status.isFinished)
+        .help(session.isPaused ? "Continuar (P)" : "Pausar (P)")
     }
 
     /// Lê a posição só depois do fim, quando ela já não muda.

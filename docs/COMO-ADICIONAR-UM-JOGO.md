@@ -103,6 +103,8 @@ Defesa de torres, arcade e afins implementam `RealtimeRules` no lugar de `GameRu
 - `apply` recebe a ação do jogador entre dois passos.
 - O mesmo começo com as mesmas ações nos mesmos passos dá o mesmo resultado. Prove isso em um teste, e
   confira também que salvar no meio e continuar termina igual. `Tests/SuiteCoreTests` tem um exemplo.
+- Com `acceptsInputWhilePaused`, dá para agir em pausa. Nesse caso o botão Continuar fica só na barra de
+  ferramentas, para não cobrir o campo.
 - Não há desfazer. O arquivo salvo é a posição, gravada a cada 10 segundos e ao pausar ou sair.
 - `State` é copiado a cada quadro: prefira vetores de `struct` pequenos. Centenas de inimigos cabem bem.
 
