@@ -21,13 +21,14 @@ private typealias Theirs = AppleRoomCore.NetworkLink
     var hostClosed = false, guestClosed = false
 }
 
+@MainActor private final class Box { var link: Theirs? }
+
 @MainActor @Suite(.serialized) struct InteropTests {
     private let salt = Data(0..<16)
     private let messages = [Data([1]), Data(repeating: 7, count: 60_000), Data("olá".utf8)]
 
     private func listen(key: Data) async throws -> (NWListener, () -> Theirs?) {
         let listener = try NWListener(using: Theirs.parameters(key: key))
-        final class Box { var link: Theirs? }
         let box = Box()
         listener.newConnectionHandler = { connection in
             MainActor.assumeIsolated {

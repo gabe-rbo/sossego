@@ -92,7 +92,7 @@ jobs:
           python3 Windows/preparar.py $pasta salas
           cd $pasta
           swift build --build-system native --build-tests 2>&1 | Tee-Object compilar.txt | Select-Object -Last 5
-          if ($LASTEXITCODE) { Select-String -Path compilar.txt -Pattern 'error:' | Select-Object -Unique -First 60; exit 1 }
+          if ($LASTEXITCODE) { (Select-String -Path compilar.txt -Pattern 'error:').Line | Select-Object -Unique -First 60; exit 1 }
           swift test --build-system native --skip-build 2>&1 | Tee-Object testar.txt | Select-Object -Last 80
           if ($LASTEXITCODE) { exit 1 }
           if (-not (Select-String -Path testar.txt -Pattern 'Test run with [1-9]\d* test')) { "Nenhum teste rodou."; exit 1 }
@@ -124,7 +124,7 @@ jobs:
           cd C:\s
           foreach ($produto in 'PortProbe', 'Sossego') {
             swift build -c release --product $produto 2>&1 | Tee-Object -Append C:\compilar.txt | Select-Object -Last 60
-            if ($LASTEXITCODE) { Select-String -Path C:\compilar.txt -Pattern 'error:' | Select-Object -Unique -First 60; exit 1 }
+            if ($LASTEXITCODE) { (Select-String -Path C:\compilar.txt -Pattern 'error:').Line | Select-Object -Unique -First 60; exit 1 }
           }
       # Mesmo quando um jogo não compila, as bibliotecas já compiladas servem à próxima vez.
       - uses: actions/cache/save@v6
