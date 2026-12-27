@@ -116,7 +116,7 @@ struct TrucoOverlays: View {
         VStack(spacing: 5) {
             Text(state.pendingStake.map { "Vale \($0)?" } ?? "Vale \(state.stake)")
                 .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(state.phase == .answer ? Theme.error : .primary)
+                .foregroundStyle(state.phase == .answer ? Theme.errorInk : .primary)
             HStack(spacing: 6) { ForEach(0..<3, id: \.self) { trickMark($0) } }
             Text("\(names.team(0)) \(state.scores[0]) × \(state.scores[1]) \(names.team(1))")
                 .font(.system(size: 12, weight: .medium))

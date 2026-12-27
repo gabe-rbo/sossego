@@ -46,27 +46,23 @@ struct GamaoSidePanel: View {
     }
 
     private var recent: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 6) {
-                    ForEach(history) { turn in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            GamaoChecker(player: turn.player).frame(width: 11, height: 11)
-                            Text(turn.text)
-                                .fontWeight(turn.id == history.last?.id ? .semibold : .regular)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(turn.player.name): \(turn.text)")
-                        .id(turn.id)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 6) {
+                ForEach(history) { turn in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        GamaoChecker(player: turn.player).frame(width: 11, height: 11)
+                        Text(turn.text)
+                            .fontWeight(turn.id == history.last?.id ? .semibold : .regular)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(turn.player.name): \(turn.text)")
+                    .id(turn.id)
                 }
-                .font(.callout.monospacedDigit())
             }
-            .onChange(of: history.last?.text, initial: true) {
-                if let last = history.last { proxy.scrollTo(last.id, anchor: .bottom) }
-            }
+            .font(.callout.monospacedDigit())
         }
+        .followsNewest(history.last?.text)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Jogadas recentes")

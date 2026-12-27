@@ -128,7 +128,7 @@ struct TowersBoardView: View {
                         }
                         .frame(width: (isWide ? (row.count == 1 ? width : half) : 48) - 22, height: 38)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .available(left > 0)
                     .accessibilityLabel("Altura \(digit), faltam \(left)")
                     .gridCellColumns(isWide && row.count == 1 ? 2 : 1)
@@ -149,7 +149,7 @@ struct TowersBoardView: View {
                 }
                 .help("Escreve em cada casa vazia as alturas que ainda não estão na linha nem na coluna")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .frame(width: isWide ? width : nil)
         }
         .fixedSize()

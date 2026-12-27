@@ -209,7 +209,7 @@ struct CasaraoTableView: View {
                     row(.room, narrow)
                 }
                 HStack(spacing: 8) {
-                    Button { confirm() } label: { choice("Acusar", narrow ? nil : "return") }.buttonStyle(.glassProminent).disabled(theory == nil)
+                    Button { confirm() } label: { choice("Acusar", narrow ? nil : "return") }.buttonStyle(.mainAction).disabled(theory == nil)
                     Button { reset() } label: { choice("Voltar", narrow ? nil : "esc") }.buttonStyle(.glass)
                     if narrow { Button { showsNotebook = true } label: { choice("Caderno", nil) }.buttonStyle(.glass) }
                 }
@@ -227,7 +227,7 @@ struct CasaraoTableView: View {
                         row(.tool, narrow)
                     }
                     HStack(spacing: 8) {
-                        Button { confirm() } label: { choice("Perguntar", narrow ? nil : "return") }.buttonStyle(.glassProminent)
+                        Button { confirm() } label: { choice("Perguntar", narrow ? nil : "return") }.buttonStyle(.mainAction)
                             .disabled(picks[.suspect] == nil || picks[.tool] == nil)
                         Button { play(.end) } label: { choice("Não perguntar", narrow ? nil : "N") }.buttonStyle(.glass)
                         accuseButton(narrow)

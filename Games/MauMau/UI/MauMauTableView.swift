@@ -171,7 +171,7 @@ struct MauMauTableView: View {
                 if state.phase == .over {
                     if !state.isMatchOver {
                         Button("Próxima rodada") { _ = play(.nextRound) }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.mainAction)
                             .disabled(!canAct)
                             .help("Próxima rodada (Return)")
                     }
@@ -192,7 +192,7 @@ struct MauMauTableView: View {
                     if canPass { Button("Passar") { _ = play(.pass) }.help("Passar a vez (P)") }
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
         }
     }
 

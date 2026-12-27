@@ -309,7 +309,7 @@ struct RincaoTableView: View {
             .lineLimit(1)
             .fixedSize()
         }
-        if isMain { button.buttonStyle(.glassProminent) } else { button.buttonStyle(.glass) }
+        if isMain { button.buttonStyle(.mainAction) } else { button.buttonStyle(.action) }
     }
 
     /// À direita da mão: respostas a uma proposta, ou o que dá para construir e as cartas.

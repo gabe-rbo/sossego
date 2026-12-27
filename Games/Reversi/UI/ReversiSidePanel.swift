@@ -45,29 +45,25 @@ struct ReversiSidePanel: View {
     /// As pretas sempre começam e quem passa também ocupa o lugar, então cada linha tem uma de cada cor.
     private var moves: some View {
         let list = reversiTurns(session.match)
-        return ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
-                    ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
-                        HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 34, alignment: .trailing)
-                            ForEach([2 * row, 2 * row + 1], id: \.self) { index in
-                                Text(index < list.count ? list[index].text : "")
-                                    .fontWeight(index == list.count - 1 ? .semibold : .regular)
-                                    .foregroundStyle(index < list.count && list[index].point == nil ? Theme.quietInk : Color.primary)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+        return ScrollView {
+            LazyVStack(spacing: 4) {
+                if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
+                ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
+                    HStack(spacing: 8) {
+                        Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 34, alignment: .trailing)
+                        ForEach([2 * row, 2 * row + 1], id: \.self) { index in
+                            Text(index < list.count ? list[index].text : "")
+                                .fontWeight(index == list.count - 1 ? .semibold : .regular)
+                                .foregroundStyle(index < list.count && list[index].point == nil ? Theme.quietInk : Color.primary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .accessibilityElement(children: .combine)
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .font(.body.monospacedDigit())
             }
-            .onChange(of: list.count, initial: true) {
-                if !list.isEmpty { proxy.scrollTo((list.count - 1) / 2, anchor: .bottom) }
-            }
+            .font(.body.monospacedDigit())
         }
+        .followsNewest(list.count)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Jogadas")

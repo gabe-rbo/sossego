@@ -38,6 +38,9 @@ public enum Theme {
     public static let selection = Color(light: 0x326EA7, dark: 0x6FB1EC)
     public static let error = Color(light: 0xBC4137, dark: 0xF07F74)
     public static let done = Color(light: 0x347853, dark: 0x79C79B)
+    /// `error` e `done` mais fechados, para texto sobre o feltro.
+    public static let errorInk = Color(light: 0x96302A, dark: 0xF07F74)
+    public static let doneInk = Color(light: 0x245A3C, dark: 0x79C79B)
     public static let glow = Color(light: 0xFFE59A, dark: 0x8A7232)
 
     /// Movimento padrão das peças e cartas.

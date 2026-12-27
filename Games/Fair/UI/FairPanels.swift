@@ -145,7 +145,7 @@ struct FairShop: View {
                 Button("Renovar por R$ \(state.rerollPrice)", systemImage: "arrow.clockwise") {
                     session.play(.reroll)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.action)
                 .disabled(state.money < state.rerollPrice)
                 Button("Próxima rodada", systemImage: "arrow.right") { session.play(.leaveShop) }
                     .buttonStyle(.glassProminent)
@@ -160,7 +160,7 @@ struct FairShop: View {
             face(offer.item)
             Spacer(minLength: 0)
             Button(offer.isSold ? "Vendido" : "R$ \(offer.price)") { session.play(.buy(number)) }
-                .buttonStyle(.glass)
+                .buttonStyle(.action)
                 .disabled(offer.isSold || state.money < offer.price || isFull)
                 .help(isFull ? "Venda uma prenda para abrir vaga" : "Comprar")
         }

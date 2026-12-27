@@ -81,7 +81,7 @@ struct TopBar: View, Equatable {
                         }
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.mainAction)
                 .disabled(!values.canCallWave)
                 .help("Chamar a próxima onda (N). Cada segundo adiantado vale uma moeda.")
             }

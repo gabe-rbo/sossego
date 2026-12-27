@@ -146,7 +146,7 @@ struct StallView: View {
                 Text("Melhorias").font(.headline).accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Devolver tudo", systemImage: "arrow.counterclockwise") { progress.refundTalents() }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .controlSize(.small)
                     .disabled(progress.talents.allSatisfy { $0 == 0 })
                     .help("Devolve todos os trocados gastos em melhorias")
@@ -174,7 +174,7 @@ struct StallView: View {
             Spacer(minLength: 4)
             if let price = progress.price(of: talent) {
                 Button { progress.buy(talent) } label: { Coins(amount: price).frame(minWidth: 50) }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .disabled(progress.coins < price)
                     .accessibilityLabel("Comprar \(talent.name) por \(price) trocados")
             } else {

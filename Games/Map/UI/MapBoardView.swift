@@ -170,7 +170,7 @@ struct MapBoardView: View {
                 .disabled(needsShapes)
                 .help("Mostra uma forma para cada cor")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .frame(width: isWide ? 120 : nil)
         }
         .fixedSize()

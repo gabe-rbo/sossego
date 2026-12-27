@@ -13,28 +13,28 @@ struct GoActions {
 
     var pass: some View {
         Button { session.play(.pass) } label: { Text("Passar").frame(maxWidth: .infinity) }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!canMove)
             .help("Passar a vez (P)")
     }
 
     var resign: some View {
         Button { confirmsResign = true } label: { Text("Desistir").frame(maxWidth: .infinity) }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!canMove)
             .help("Desistir da partida (D)")
     }
 
     var accept: some View {
         Button { session.play(.accept) } label: { Text("Aceitar resultado").frame(maxWidth: .infinity) }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.mainAction)
             .disabled(!session.acceptsInput)
             .help("Aceitar o resultado (Return)")
     }
 
     var resume: some View {
         Button { session.play(.resume) } label: { Text("Continuar jogando").frame(maxWidth: .infinity) }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!session.acceptsInput)
             .help("Voltar a jogar (C)")
     }

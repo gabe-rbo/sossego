@@ -64,29 +64,25 @@ struct ChessSidePanel: View {
 
     private var moves: some View {
         let count = record.count
-        return ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    if count == 0 {
-                        Text("Nenhum lance ainda").foregroundStyle(Theme.quietInk)
-                    }
-                    ForEach(0..<(count + 1) / 2, id: \.self) { row in
-                        HStack(spacing: 8) {
-                            Text("\(row + 1).")
-                                .foregroundStyle(Theme.quietInk)
-                                .frame(width: 34, alignment: .trailing)
-                            move(at: 2 * row)
-                            move(at: 2 * row + 1)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+        return ScrollView {
+            LazyVStack(spacing: 4) {
+                if count == 0 {
+                    Text("Nenhum lance ainda").foregroundStyle(Theme.quietInk)
                 }
-                .font(.body.monospacedDigit())
+                ForEach(0..<(count + 1) / 2, id: \.self) { row in
+                    HStack(spacing: 8) {
+                        Text("\(row + 1).")
+                            .foregroundStyle(Theme.quietInk)
+                            .frame(width: 34, alignment: .trailing)
+                        move(at: 2 * row)
+                        move(at: 2 * row + 1)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
             }
-            .onChange(of: count, initial: true) {
-                if count > 0 { proxy.scrollTo((count - 1) / 2, anchor: .bottom) }
-            }
+            .font(.body.monospacedDigit())
         }
+        .followsNewest(count)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lances")

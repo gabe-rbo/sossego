@@ -100,10 +100,10 @@ struct MauMauOverlays: View {
             HStack(spacing: 6) {
                 if state.phase == .play, isAlive {
                     Label("\(count)", systemImage: "rectangle.portrait.on.rectangle.portrait")
-                        .foregroundStyle(count == 1 ? Theme.error : Theme.ink)
+                        .foregroundStyle(count == 1 ? Theme.errorInk : Theme.ink)
                 }
-                if hasPoints { Text(isAlive ? "\(state.points[seat]) pts" : "Fora").foregroundStyle(Theme.faintInk) }
-                if cost > 0 { Text("−\(cost)").foregroundStyle(Theme.error) }
+                if hasPoints { Text(isAlive ? "\(state.points[seat]) pts" : "Fora").foregroundStyle(Theme.quietInk) }
+                if cost > 0 { Text("−\(cost)").foregroundStyle(Theme.errorInk) }
             }
             .labelStyle(CompactLabel())
             .font(.system(size: 11, weight: .medium))

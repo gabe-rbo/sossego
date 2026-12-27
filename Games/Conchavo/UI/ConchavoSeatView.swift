@@ -116,7 +116,7 @@ struct ConchavoLogView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .defaultScrollAnchor(.bottom)
+            .followsNewest(events.count)
             .scrollIndicators(.automatic)
         }
         .padding(12)

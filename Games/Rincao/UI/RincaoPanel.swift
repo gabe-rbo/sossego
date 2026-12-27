@@ -9,8 +9,6 @@ struct RincaoPanel: View {
     let finalPoints: [Int]?
 
     @AppStorage("rincao-conta-bens") private var countsGoods = true
-    @State private var position = ScrollPosition(edge: .bottom)
-    @State private var height: CGFloat = 0
 
     private var table: RincaoTable { view.table }
 
@@ -49,15 +47,7 @@ struct RincaoPanel: View {
                 }
             }
         }
-        .defaultScrollAnchor(.bottom)
-        .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-        .task(id: [CGFloat(table.newsCount), height]) {
-            position.scrollTo(edge: .bottom)
-            // De novo depois que o aviso de fim de partida termina de empurrar a mesa.
-            try? await Task.sleep(for: .milliseconds(450))
-            if !Task.isCancelled { position.scrollTo(edge: .bottom) }
-        }
+        .followsNewest(table.newsCount)
         .scrollIndicators(.never)
         .frame(maxHeight: .infinity)
     }

@@ -222,9 +222,13 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
   `Theme.quietInk`.
 - O que está indisponível continua legível: `.buttonStyle(.drawn)` nos botões desenhados à mão e `.available(_:)`
   no resto, em vez de `.opacity(0.4)`.
+- Botão do sistema que pode ficar indisponível usa `.action`, `.mainAction` ou `.borderedAction` no lugar de `.glass`,
+  `.glassProminent` ou `.borderedProminent`; sem estilo, já sai certo. Para vermelho e verde escritos sobre o feltro,
+  use `Theme.errorInk` e `Theme.doneInk`.
 - Texto não passa por cima de peça, linha, carta nem de outro texto. Meça com `textSize` e teste onde cada nome cai,
   como em `Games/Contenda/Rules/MapLabels.swift`. Se não couber inteiro, mostre só ao apontar.
 - Avisos, contagens e barras têm lugar reservado fora do campo de jogo, que existe mesmo sem aviso para nada pular.
+- Lista de lances ou de acontecimentos que rola leva `.followsNewest(quantos)`: fica no mais novo e não corta linha ao meio.
 - Botões empilhados têm a mesma largura e alinham com o que está em cima e embaixo.
 - A frase da biblioteca (`tagline`) cabe em duas linhas do menor cartão.
 - Olhe fotos da tela em 760 × 560, no tamanho comum e em tela cheia, no claro e no escuro, no começo e no fim da

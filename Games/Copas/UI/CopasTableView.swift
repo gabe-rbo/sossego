@@ -124,7 +124,7 @@ struct CopasTableView: View {
     @ViewBuilder private var controls: some View {
         if state.phase == .pass, state.passed[0] == nil {
             Button("Passar 3 cartas \(state.passTarget)", action: pass)
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.mainAction)
                 .disabled(!isPassing || chosen.count != 3)
                 .help("Passar as cartas escolhidas (Return)")
         } else if state.phase == .over, !state.isMatchOver {

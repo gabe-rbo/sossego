@@ -56,9 +56,9 @@ struct BatalhaNavalPlacement: View {
                 .minimumScaleFactor(0.85)
                 HStack(spacing: 12) {
                     Button("Sortear", systemImage: "shuffle") { session.play(.shuffle) }
-                        .buttonStyle(.glass)
+                        .buttonStyle(.action)
                     Button("Começar a batalha", systemImage: "flag.fill") { session.play(.start) }
-                        .buttonStyle(.glassProminent)
+                        .buttonStyle(.mainAction)
                 }
                 // Em uma sala, quem já está pronto espera o outro.
                 .disabled(!session.acceptsInput)

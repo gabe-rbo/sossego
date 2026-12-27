@@ -323,7 +323,7 @@ struct NascenteTableView: View {
             }
             .fixedSize()
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.action)
         .controlSize(isNarrow ? .small : .regular)
         .disabled(order.move == nil)
         .help(order.help + (order.id < 9 ? " (\(order.id + 1))" : ""))
@@ -597,7 +597,7 @@ private struct NewsList: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .defaultScrollAnchor(.bottom)
+        .followsNewest(state.news.count)
         .frame(width: 330, height: 300)
     }
 }

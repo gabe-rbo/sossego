@@ -119,7 +119,7 @@ struct KeenBoardView: View {
                         }
                         .frame(width: (isWide ? (row.count == 1 ? width : half) : 48) - 22, height: 38)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .available(left > 0)
                     .accessibilityLabel("Número \(digit), faltam \(left)")
                     .gridCellColumns(isWide && row.count == 1 ? 2 : 1)
@@ -140,7 +140,7 @@ struct KeenBoardView: View {
                 }
                 .help("Escreve em cada casa vazia os números que ainda não estão na linha nem na coluna")
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .frame(width: isWide ? width : nil)
         }
         .fixedSize()

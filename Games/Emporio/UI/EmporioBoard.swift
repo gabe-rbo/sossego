@@ -470,7 +470,7 @@ struct EmporioBoard: View {
                 chips(returning.back, label: "Devolver") { self.returning?.back.remove(at: $0); warning = nil }
                 Button("Desistir") { clear() }
                 Button("Confirmar") { confirmReturn() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.borderedAction)
                     .disabled(returning.back.count != excess(returning.kind))
             } else if !basket.isEmpty, canAct {
                 chips(basket, label: "Escolhido:") { basket.remove(at: $0); warning = nil }
@@ -508,7 +508,7 @@ struct EmporioBoard: View {
                 switch opened {
                 case .card(let id):
                     Button { buy(id) } label: { Text("Comprar").frame(width: 76) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedAction)
                         .disabled(!table.canBuy(id))
                     if table.market.contains(id) {
                         Button { order(opened) } label: { Text("Encomendar").frame(width: 76) }
@@ -516,7 +516,7 @@ struct EmporioBoard: View {
                     }
                 case .deck:
                     Button("Encomendar sem ver") { order(opened) }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.borderedAction)
                         .disabled(!table.canOrder)
                 case .pile:
                     EmptyView()

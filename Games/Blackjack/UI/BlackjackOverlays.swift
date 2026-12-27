@@ -121,10 +121,10 @@ struct BlackjackOverlays: View {
                 Text(state.name(seat)).font(.system(size: 12, weight: .semibold)).minimumScaleFactor(0.85)
             }
             HStack(spacing: 6) {
-                Text(isAlive ? tally(player.chips) : "Fora").foregroundStyle(Theme.faintInk)
+                Text(isAlive ? tally(player.chips) : "Fora").foregroundStyle(Theme.quietInk)
                 if state.phase == .over, !player.hands.isEmpty {
                     Text((player.net > 0 ? "+" : "") + tally(player.net))
-                        .foregroundStyle(player.net > 0 ? Theme.done : player.net < 0 ? Theme.error : Theme.ink)
+                        .foregroundStyle(player.net > 0 ? Theme.doneInk : player.net < 0 ? Theme.errorInk : Theme.ink)
                 } else if stake > 0 {
                     HStack(spacing: 2) {
                         Image(systemName: "circle.circle.fill").font(.system(size: 10))

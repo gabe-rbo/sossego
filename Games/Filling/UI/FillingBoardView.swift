@@ -153,7 +153,7 @@ struct FillingBoardView: View {
                     Button { write(digit, in: selected) } label: {
                         Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded).frame(width: 20, height: 28)
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .accessibilityLabel("Escrever \(digit)")
                 }
             }

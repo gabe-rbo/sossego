@@ -223,7 +223,7 @@ struct ShopBar: View, Equatable {
             .frame(minWidth: 44)
             .frame(height: 38)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.action)
         .help(help)
         .accessibilityLabel(help)
     }

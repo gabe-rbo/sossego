@@ -185,7 +185,6 @@ struct ToolBar: View, Equatable {
             button("Borracha", "B", "eraser.fill", note: "Apaga. O botão direito também apaga, com qualquer ferramenta.", isActive: tool == .eraser) { choose(.eraser) }
             button("Desfazer", "Z", "arrow.uturn.backward", note: "Volta a última obra. Shift e Z refaz.", isActive: false, action: undo)
                 .disabled(!canUndo)
-                .available(canUndo)
         }
         .frame(height: 50)
     }
@@ -202,7 +201,7 @@ struct ToolBar: View, Equatable {
             .frame(width: side, height: 44)
             .contentShape(.rect(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .overlay { if isActive { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection, lineWidth: 2.5) } }
         .help("\(name) (\(key)): \(note)")

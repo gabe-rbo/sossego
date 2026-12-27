@@ -105,7 +105,7 @@ struct PoquerTableView: View {
                 if state.isOver {
                     if !state.isMatchOver {
                         Button("Próxima mão") { send(.nextHand) }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.mainAction)
                             .disabled(!canAct)
                             .help("Próxima mão (Return)")
                     }
@@ -128,7 +128,7 @@ struct PoquerTableView: View {
                     if let range, range.lowerBound < range.upperBound { sizes(range) }
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .frame(maxHeight: .infinity, alignment: .top)
         }
     }

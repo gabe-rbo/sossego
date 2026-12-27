@@ -377,7 +377,7 @@ struct GamaoTable: View {
                 Text("Placar: claras \(state.score[0]) × \(state.score[1]) escuras · até \(state.scoring.target)")
                     .foregroundStyle(Theme.quietInk)
                 Button("Próximo jogo") { session.play(.nextGame) }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.mainAction)
                     .controlSize(.large)
                     .disabled(!canAct)
                     .help("Próximo jogo (Espaço)")

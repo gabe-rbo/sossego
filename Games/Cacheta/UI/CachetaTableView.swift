@@ -173,7 +173,7 @@ struct CachetaTableView: View {
                 default: EmptyView()
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
         }
     }
 

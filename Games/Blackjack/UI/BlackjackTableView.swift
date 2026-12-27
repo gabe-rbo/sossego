@@ -103,7 +103,7 @@ struct BlackjackTableView: View {
                 if state.phase == .over {
                     if !state.isMatchOver {
                         Button("Próxima rodada") { send(.nextRound) }
-                            .buttonStyle(.glassProminent)
+                            .buttonStyle(.mainAction)
                             .disabled(!canAct)
                             .help("Próxima rodada (Return)")
                     }
@@ -121,7 +121,7 @@ struct BlackjackTableView: View {
                     }
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
         }
     }
 

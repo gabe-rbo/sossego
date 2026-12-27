@@ -590,7 +590,7 @@ private struct NewsList: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .defaultScrollAnchor(.bottom)
+        .followsNewest(table.news.count)
         .frame(width: 330, height: 320)
     }
 }

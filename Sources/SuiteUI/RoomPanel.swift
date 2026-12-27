@@ -63,6 +63,7 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
                 opening
             }
         }
+        .buttonStyle(.legible)
         .padding(16)
         .frame(width: 330)
         .onChange(of: draft) { fitSeats() }
@@ -317,6 +318,7 @@ public struct JoinRoomView: View {
                 }
             }
         }
+        .buttonStyle(.legible)
         .padding(20)
         .frame(width: 380)
         .onAppear {

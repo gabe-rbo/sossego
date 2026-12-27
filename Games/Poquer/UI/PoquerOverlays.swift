@@ -91,9 +91,9 @@ struct PoquerOverlays: View {
 
     private func amounts(_ player: PoquerRules.Player, isIn: Bool, hasIcon: Bool) -> some View {
         HStack(spacing: 4) {
-            Text(isIn || player.chips > 0 ? tally(player.chips) : "Fora").foregroundStyle(Theme.faintInk)
+            Text(isIn || player.chips > 0 ? tally(player.chips) : "Fora").foregroundStyle(Theme.quietInk)
             if state.isOver, player.won > 0 {
-                Text("+\(tally(player.won))").foregroundStyle(Theme.done)
+                Text("+\(tally(player.won))").foregroundStyle(Theme.doneInk)
             } else if player.bet > 0, !state.isOver {
                 HStack(spacing: 2) {
                     if hasIcon { Image(systemName: "circle.circle.fill").font(.system(size: 10)) }

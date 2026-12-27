@@ -392,7 +392,7 @@ struct DominoTableView: View {
                 .multilineTextAlignment(.center)
             if state.phase == .over, state.winner == nil {
                 Button("Próxima rodada") { act(.nextRound) }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.mainAction)
                     .disabled(!canAct)
                     .fixedSize()
                     .help("Próxima rodada (Return)")

@@ -108,9 +108,10 @@ struct CachetaLayout {
         // Cabe entre as mãos dos lados, que ocupam 0,65 de carta cada uma.
         let room = width - (state.seatCount > 2 ? 2 * (metrics.width * 0.65 + 8) : 0)
         let covered = groups.reduce(0) { $0 + $1.count - 1 }
-        let step = min(metrics.width * 0.36, (room - metrics.width * CGFloat(groups.count))
-            / (CGFloat(covered) + CGFloat(groups.count - 1) * 2 / 3))
-        let gap = step * 2 / 3, middle = width / 2
+        // O valor e o naipe das cartas cobertas valem mais que o intervalo entre os jogos, que se aperta primeiro.
+        let free = room - metrics.width * CGFloat(groups.count), gaps = CGFloat(max(1, groups.count - 1)), narrow = metrics.width * 0.08
+        let step = min(metrics.width * 0.38, (free - gaps * narrow) / CGFloat(max(1, covered)))
+        let gap = min(step * 2 / 3, (free - step * CGFloat(covered)) / gaps), middle = width / 2
         let total = groups.reduce(CGFloat(groups.count - 1) * gap) { $0 + metrics.width + CGFloat($1.count - 1) * step }
         var x = middle - total / 2
         for group in groups {

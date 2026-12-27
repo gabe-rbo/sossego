@@ -214,7 +214,6 @@ struct ToolBar: View, Equatable {
             button("Demolir", "B", "hammer.fill", note: "Arraste sobre o que vai abaixo. O botão direito também demole.", isActive: tool == .eraser) { choose(.eraser) }
             button("Desfazer", "Z", "arrow.uturn.backward", note: "Volta a última obra e devolve o dinheiro, por alguns dias.", isActive: false, action: undo)
                 .disabled(!canUndo)
-                .available(canUndo)
             lenses
         }
         .frame(height: 50)
@@ -229,7 +228,7 @@ struct ToolBar: View, Equatable {
             face(lens == .none ? "Mapas" : lens.name, "M", lens == .none ? "square.3.layers.3d" : lens.symbol)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .menuIndicator(.hidden)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .overlay { if lens != .none { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection, lineWidth: 2.5).allowsHitTesting(false) } }

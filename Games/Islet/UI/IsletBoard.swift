@@ -154,7 +154,7 @@ struct IsletBoard: View {
             }
             if state.canSail {
                 Button("Navegar para outra ilha", systemImage: "sailboat") { session.play(.sail) }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.mainAction)
                     .disabled(!state.offer.isEmpty)
             }
             if !session.status.isFinished, state.offer.isEmpty {

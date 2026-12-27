@@ -237,7 +237,7 @@ struct BuracoTableView: View {
                     playButtons
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
         }
     }
 

@@ -337,7 +337,7 @@ private struct UpgradeList: View {
                 UpgradeRow(progress: $progress, track: track)
             }
             Button("Redistribuir", systemImage: "arrow.counterclockwise") { progress.resetTalents() }
-                .buttonStyle(.glass)
+                .buttonStyle(.action)
                 .disabled(progress.talents.cost == 0)
                 .help("Devolve todas as estrelas gastas")
         }
@@ -399,12 +399,12 @@ private struct UpgradeRow: View {
                 }
                 .frame(minWidth: 44)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!progress.canAfford(track))
             .accessibilityLabel("Melhorar \(track.name) por \(price) \(unit)")
         } else {
             Button("Completa") {}
-                .buttonStyle(.glass)
+                .buttonStyle(.action)
                 .disabled(true)
                 .accessibilityLabel("\(track.name): completa")
         }

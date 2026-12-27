@@ -140,7 +140,7 @@ struct TrucoTableView: View {
                     }
                 }
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
         }
     }
 

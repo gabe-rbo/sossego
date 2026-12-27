@@ -227,7 +227,7 @@ struct LudoTable: View {
                 }
                 .padding(.horizontal, 4)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!canAct || state.die != nil)
             .help("Lançar o dado (Espaço)")
             .accessibilityLabel("Lançar o dado")

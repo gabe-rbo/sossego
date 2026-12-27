@@ -34,14 +34,18 @@ import Testing
                 #expect(value >= 4.5, "\(name) sobre \(place), \(dark ? "escuro" : "claro"): \(value)")
             }
         }
-        for (place, paper) in [("cell", Theme.cell), ("backdrop", Theme.backdrop), ("felt", Theme.felt)] {
-            let value = Self.contrast(Self.channels(Theme.quietInk, dark: dark), Self.channels(paper, dark: dark))
-            #expect(value >= 4.5, "quietInk sobre \(place), \(dark ? "escuro" : "claro"): \(value)")
+        for (name, ink) in [("quietInk", Theme.quietInk), ("errorInk", Theme.errorInk), ("doneInk", Theme.doneInk)] {
+            for (place, paper) in [("cell", Theme.cell), ("backdrop", Theme.backdrop), ("felt", Theme.felt)] {
+                let value = Self.contrast(Self.channels(ink, dark: dark), Self.channels(paper, dark: dark))
+                #expect(value >= 4.5, "\(name) sobre \(place), \(dark ? "escuro" : "claro"): \(value)")
+            }
         }
         // O que está indisponível também se lê.
         let paper = Self.channels(Theme.cell, dark: dark)
-        let faded = zip(Self.channels(Theme.ink, dark: dark), paper).map { $0 * Availability.opacity + $1 * (1 - Availability.opacity) }
-        #expect(Self.contrast(faded, paper) >= 4.5)
+        for ink in [Theme.ink, Theme.quietInk] {
+            let faded = zip(Self.channels(ink, dark: dark), paper).map { $0 * Availability.opacity + $1 * (1 - Availability.opacity) }
+            #expect(Self.contrast(faded, paper) >= 4.5)
+        }
     }
 
     /// Linhas de código das telas que fazem letras menores que 10 pontos ou apagam botões à mão.
@@ -60,6 +64,15 @@ import Testing
             if line.contains(".opacity("), let fade = line.firstMatch(of: /\.opacity\([^?]*\? *(?:1 *: *)?(0?\.[0-9]+)/), Double(fade.1)! < 0.7, !line.contains("isPreparing"),
                lines[max(0, index - 3)...min(lines.count - 1, index + 3)].contains(where: { $0.contains(".disabled(") }) {
                 flag("botão apagado à mão, em vez de .drawn ou .available")
+            }
+            if line.contains(/buttonStyle\(\.(glass|glassProminent|bordered|borderedProminent)\)/) {
+                // O resto do mesmo botão: as linhas seguidas que começam com ponto, antes e depois desta.
+                func continues(_ line: String) -> Bool { line.trimmingCharacters(in: .whitespaces).hasPrefix(".") }
+                var chain = [line] + lines[(index + 1)...].prefix(while: continues)
+                if continues(line) { chain += lines[..<index].reversed().prefix(while: continues) }
+                if chain.contains(where: { $0.contains(".disabled(") }) {
+                    flag("botão que o sistema apaga, em vez de .action, .mainAction ou .borderedAction")
+                }
             }
         }
         return found
@@ -103,6 +116,9 @@ import Testing
         #expect(Self.problems(in: "Text(a).font(.system(size: max(8, cell * 0.2)))").count == 1)
         #expect(Self.problems(in: "Text(a).minimumScaleFactor(0.7)").count == 1)
         #expect(Self.problems(in: "Text(a).foregroundStyle(.secondary)").count == 1)
+        #expect(Self.problems(in: ".buttonStyle(.glass)\n.disabled(!ready)").count == 1)
+        #expect(Self.problems(in: ".disabled(!ready)\nButton(a) {}.buttonStyle(.glass)").isEmpty)
+        #expect(Self.problems(in: ".buttonStyle(.action)\n.disabled(!ready)").isEmpty)
         #expect(Self.problems(in: ".disabled(!ready)\n.opacity(ready ? 1 : 0.45)").count == 1)
         #expect(Self.problems(in: "Image(systemName: a).font(.system(size: 8))\nText(a).font(.system(size: 10))").isEmpty)
     }

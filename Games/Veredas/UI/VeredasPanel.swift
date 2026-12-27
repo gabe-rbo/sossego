@@ -131,11 +131,11 @@ struct VeredasPanel: View {
                 .help("Girar (R)")
                 .disabled(!canPlay || draft == nil)
             Button(action: confirm) { Text("Confirmar").frame(maxWidth: .infinity) }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.mainAction)
                 .help("Confirmar a jogada (Return)")
                 .disabled(!canPlay || draft == nil)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.action)
     }
 
     private var zoomButtons: some View {
@@ -146,7 +146,7 @@ struct VeredasPanel: View {
             Button("Ver tudo") { view = VeredasZoom() }.disabled(view == VeredasZoom())
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.glass)
+        .buttonStyle(.action)
         .controlSize(.small)
     }
 

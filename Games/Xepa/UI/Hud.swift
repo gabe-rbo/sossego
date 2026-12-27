@@ -228,7 +228,7 @@ struct ChoiceCards: View, Equatable {
             }
             .fixedSize(horizontal: false, vertical: true)
             Button("Trocar as cartas (\(values.swaps))", systemImage: "arrow.triangle.2.circlepath", action: swap)
-                .buttonStyle(.glass)
+                .buttonStyle(.action)
                 .disabled(values.swaps == 0 || !isReady)
                 .help("Trocar todas (R)")
         }

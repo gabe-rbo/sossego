@@ -97,7 +97,7 @@ struct FairBoard: View {
                     .font(.caption.weight(.semibold))
                 Text(state.auctioneer.text).font(.caption)
             }
-            .foregroundStyle(state.rule == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.error))
+            .foregroundStyle(state.rule == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.errorInk))
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Tipos de mão", systemImage: "list.number") { isShowingHands = true }
@@ -228,11 +228,11 @@ struct FairBoard: View {
         GlassEffectContainer {
             HStack(spacing: isNarrow ? 8 : 12) {
                 Button("Jogar mão", systemImage: "play.fill") { play() }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.mainAction)
                     .disabled(counting != nil || !FairRules.canPlay(selected, in: state))
                     .help("Jogar mão (Return)")
                 Button("Descartar", systemImage: "trash") { discard() }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.action)
                     .disabled(counting != nil || selected.isEmpty || state.discardsLeft == 0 || state.isShopping)
                     .help("Descartar (D)")
                 Picker("Ordem", selection: $order) {

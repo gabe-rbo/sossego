@@ -76,7 +76,7 @@ struct CopasOverlays: View {
                 if state.phase == .play, handPoints != 0 {
                     Label(handPoints > 0 ? "+\(handPoints)" : tally(handPoints), systemImage: "suit.heart.fill")
                         .labelStyle(.titleAndIcon)
-                        .foregroundStyle(handPoints > 0 ? Theme.error : Theme.done)
+                        .foregroundStyle(handPoints > 0 ? Theme.errorInk : Theme.doneInk)
                 }
             }
             .font(.system(size: 12, weight: .medium))

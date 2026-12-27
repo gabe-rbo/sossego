@@ -153,6 +153,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         ZStack {
             backdrop.ignoresSafeArea()
             content
+                .buttonStyle(.legible)
                 .padding(20)
                 .disabled(isPreparing)
                 .opacity(isPreparing ? 0.35 : 1)
@@ -236,6 +237,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
+        .buttonStyle(.legible)
         .padding(16)
         .frame(minWidth: 290)
     }

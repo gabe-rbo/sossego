@@ -104,7 +104,7 @@ struct CachetaOverlays: View {
             HStack(spacing: 6) {
                 Text(isAlive ? points(state.lives[seat]) : "Fora").foregroundStyle(Theme.quietInk)
                 if state.phase == .over, let result = state.result, result.cost > 0, !isWinner, !state.hands[seat].isEmpty {
-                    Text("−\(result.cost)").foregroundStyle(Theme.error)
+                    Text("−\(result.cost)").foregroundStyle(Theme.errorInk)
                 }
             }
             .font(.system(size: 12, weight: .medium))

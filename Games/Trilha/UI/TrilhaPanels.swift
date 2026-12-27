@@ -50,29 +50,25 @@ struct TrilhaMoveList: View {
 
     var body: some View {
         let list = session.match.map { $0.entries.prefix($0.cursor).map(\.move.name) } ?? []
-        ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
-                    ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
-                        HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 30, alignment: .trailing)
-                            ForEach([2 * row, 2 * row + 1], id: \.self) { index in
-                                Text(index < list.count ? list[index] : "")
-                                    .fontWeight(index == list.count - 1 ? .semibold : .regular)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+        ScrollView {
+            LazyVStack(spacing: 4) {
+                if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
+                ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
+                    HStack(spacing: 8) {
+                        Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 30, alignment: .trailing)
+                        ForEach([2 * row, 2 * row + 1], id: \.self) { index in
+                            Text(index < list.count ? list[index] : "")
+                                .fontWeight(index == list.count - 1 ? .semibold : .regular)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .accessibilityElement(children: .combine)
                     }
+                    .accessibilityElement(children: .combine)
                 }
-                .font(.body.monospacedDigit())
             }
-            .onChange(of: list.count, initial: true) {
-                if !list.isEmpty { proxy.scrollTo((list.count - 1) / 2, anchor: .bottom) }
-            }
+            .font(.body.monospacedDigit())
         }
+        .followsNewest(list.count)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Jogadas")
     }

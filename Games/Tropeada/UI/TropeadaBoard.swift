@@ -547,7 +547,7 @@ struct TropeadaBoard: View {
                  + "Não cumprida, ela tira pontos.", color: warning == nil ? TropeadaArt.ink : Theme.error)
             if !layout.isWide { Spacer(minLength: 0) }
             Button("Ficar com \(picked.count)") { keep() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.borderedAction)
                 .disabled(picked.count < minimum)
                 .focusable(false)
         }

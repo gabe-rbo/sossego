@@ -48,7 +48,7 @@ struct CanteiroSidePanel: View {
                 .help("Virar no espelho (F)")
             }
             .labelStyle(CanteiroButtonLabel())
-            .buttonStyle(.glass)
+            .buttonStyle(.action)
             .disabled(!canTurn)
         }
     }
