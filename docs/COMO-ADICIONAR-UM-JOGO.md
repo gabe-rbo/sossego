@@ -41,6 +41,18 @@ Implemente `GameRules` em `Rules/`, sem importar interface (o script recusa).
 
 Desfazer, refazer, salvar, continuar e recomeçar vêm prontos.
 
+Em jogos contra adversários, desfazer não pode servir para espiar. Diga em `reveals` quais jogadas mostraram ao
+jogador algo que estava escondido, e desfazer e recomeçar param ali:
+
+```swift
+static func reveals(_ move: Move, from old: State, to new: State) -> Bool
+```
+
+Vale para jogadas de qualquer autor: a carta comprada do monte, a resposta do adversário, a mão do parceiro que
+apareceu, o fim da rodada. Compare `old` e `new` quando a revelação for consequência da jogada. A função é chamada
+ao desenhar a tela, então deve ser barata. O padrão é `false`: em paciências, quebra-cabeças e jogos sem nada
+escondido, desfazer é livre. `Games/Buraco` é o exemplo, e `checkRules` confere o limite.
+
 ### Código dividido entre jogos parecidos
 
 Um solucionador de quadrado latino serve a vários jogos. Crie `Kits/LatinKit/Sources/` (e `Tests/`) e
@@ -187,7 +199,8 @@ O script deixa no máximo duas compilações ao mesmo tempo.
 - [ ] Cada regra especial tem um teste.
 - [ ] Dá para jogar inteiro só com o mouse e só com o teclado.
 - [ ] Nos jogos em tempo real: pausa sozinho ao perder o foco e mantém 60 quadros por segundo com a tela cheia.
-- [ ] Desfazer volta até a última decisão do jogador, mesmo com o computador pensando.
+- [ ] Desfazer volta até a última decisão do jogador, mesmo com o computador pensando, e não passa de algo que
+      estava escondido.
 - [ ] Fechar no meio e abrir de novo continua a partida.
 - [ ] Fica bom no claro, no escuro e na menor janela.
 - [ ] Parado, o app usa perto de 0% de CPU.

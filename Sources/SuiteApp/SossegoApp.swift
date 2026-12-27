@@ -27,9 +27,9 @@ private struct GameMenu: Commands {
             Button("Novo jogo…", systemImage: "plus") { game?.newGame() }
                 .keyboardShortcut("n")
                 .disabled(game == nil)
-            Button("Recomeçar", systemImage: "arrow.counterclockwise") { game?.restart() }
+            Button("Recomeçar", systemImage: "arrow.counterclockwise") { game?.restart?() }
                 .keyboardShortcut("r")
-                .disabled(game == nil)
+                .disabled(game?.restart == nil)
         }
         CommandGroup(replacing: .undoRedo) {
             Button("Desfazer", systemImage: "arrow.uturn.backward") { game?.undo?() }

@@ -52,14 +52,30 @@ public struct Match<R: GameRules>: Sendable {
         return true
     }
 
-    public var canUndo: Bool { entries[..<cursor].contains { $0.author == .human } }
+    /// A última jogada humana, se nada escondido apareceu a partir dela.
+    private var undoTarget: Int? {
+        guard let index = entries[..<cursor].lastIndex(where: { $0.author == .human }),
+              !hasReveal(since: index) else { return nil }
+        return index
+    }
+
+    private func hasReveal(since start: Int) -> Bool {
+        (start..<cursor).contains { R.reveals(entries[$0].move, from: states[$0], to: states[$0 + 1]) }
+    }
+
+    public var canUndo: Bool { undoTarget != nil }
+    /// Recomeçar repete as mesmas cartas, então também espera que nada escondido tenha aparecido.
+    public var canRestart: Bool {
+        entries[..<cursor].contains { $0.author == .human } && !hasReveal(since: 0)
+    }
     public var canRedo: Bool { cursor < entries.count }
 
-    /// Volta para antes da última jogada humana, junto com as respostas que vieram depois dela.
+    /// Volta para antes da última jogada humana, junto com as respostas que vieram depois dela. Não passa de
+    /// uma jogada que revelou algo escondido.
     @discardableResult
     public mutating func undo() -> Bool {
-        guard let index = entries[..<cursor].lastIndex(where: { $0.author == .human }) else { return false }
-        cursor = index
+        guard let undoTarget else { return false }
+        cursor = undoTarget
         return true
     }
 

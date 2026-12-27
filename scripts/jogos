@@ -12,6 +12,7 @@
 #   GAMES=Klondike,Chess   compila só esses jogos, os kits que eles usam e o código comum
 #   SCRATCH=.build-nome    pasta de compilação própria, para vários trabalhos ao mesmo tempo
 #   JOBS=3                 limite de processos de compilação
+#   TEST_LIMIT=300         segundos que os testes de cada jogo podem levar antes de serem interrompidos
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -117,6 +118,21 @@ wait_for_slot() {
     done
 }
 
+# Um teste sem fim seguraria uma das duas vagas de compilação para todos.
+watch_tests() {
+    local limit="${TEST_LIMIT:-300}" current="" elapsed=0 driver helper
+    while sleep 5; do
+        driver="$(pgrep -P $$ -f swift-test | head -1)" || true
+        helper="$([ -n "$driver" ] && pgrep -P "$driver" -f swiftpm-testing-helper | head -1)" || true
+        if [ -z "$helper" ] || [ "$helper" != "$current" ]; then current="$helper"; elapsed=0; continue; fi
+        elapsed=$((elapsed + 5))
+        if [ $elapsed -ge "$limit" ]; then
+            echo "Testes interrompidos: passaram de $limit s sem terminar. Aumente com TEST_LIMIT se for normal." >&2
+            kill -9 "$helper"
+        fi
+    done
+}
+
 command="${1:-build}"
 [ $# -gt 0 ] && shift
 check_layout
@@ -125,8 +141,13 @@ case "$command" in
     build) xcrun swift build "${FLAGS[@]}" "$@" 2>&1 | quiet ;;
     test)
         # Release porque solucionadores e motores são lentos demais sem otimização.
-        if [ $# -gt 0 ]; then xcrun swift test -c release "${FLAGS[@]}" --filter "$1" 2>&1 | quiet
-        else xcrun swift test -c release "${FLAGS[@]}" 2>&1 | quiet; fi ;;
+        [ $# -gt 0 ] && FLAGS+=(--filter "$1")
+        watch_tests 8>&- 9>&- >/dev/null &
+        watcher=$!
+        status=0
+        xcrun swift test -c release "${FLAGS[@]}" 2>&1 | quiet || status=$?
+        kill "$watcher" 2>/dev/null
+        exit $status ;;
     app) build_app ;;
     run) build_app; open -n "$APP" 8>&- 9>&- ;;
     new) new_game "$@" ;;

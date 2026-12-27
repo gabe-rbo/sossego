@@ -54,6 +54,19 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
 @Suite struct TurnTests {
     let long = "4c 7d 9s Jc Qd"
 
+    @Test func undoNeverGoesBackPastAHiddenCard() throws {
+        // Sorteia partidas até a pessoa abrir a rodada.
+        var match = try (0..<20).lazy.map { try Match<BuracoRules>(options: .closed, seed: $0) }.first { $0.state.turn == 0 }!
+        match.play(.draw)
+        #expect(!match.canUndo && !match.canRestart)
+        match.play(.discard(match.state.hands[0][0]))
+        #expect(match.canUndo) // Ninguém respondeu ainda.
+        match.play(.draw, by: .computer)
+        #expect(match.canUndo) // A carta comprada pelo outro continua escondida.
+        match.play(.discard(match.state.hands[1][0]), by: .computer)
+        #expect(!match.canUndo)
+    }
+
     @Test func drawThenDiscardPassesTheTurn() throws {
         let state = try #require(State(options: .closed, hands: [cards(long), cards("3d 5s 8c")], phase: .draw))
         #expect(state.after(.discard(card("4c"))) == nil)

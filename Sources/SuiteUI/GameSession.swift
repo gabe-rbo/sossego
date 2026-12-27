@@ -68,6 +68,7 @@ public final class GameSession<R: GameRules> {
     /// O jogador pode agir agora.
     public var acceptsInput: Bool { match != nil && !isPreparing && !isThinking && !status.isFinished }
     public var canUndo: Bool { !isPreparing && match?.canUndo == true }
+    public var canRestart: Bool { !isPreparing && match?.canRestart == true }
     public var canRedo: Bool { !isPreparing && match?.canRedo == true }
 
     // MARK: Comandos
@@ -102,7 +103,7 @@ public final class GameSession<R: GameRules> {
 
     /// Recomeça o mesmo tabuleiro.
     public func restart() {
-        guard let match, !isPreparing else { return }
+        guard canRestart, let match else { return }
         change(to: match.restarted())
     }
 

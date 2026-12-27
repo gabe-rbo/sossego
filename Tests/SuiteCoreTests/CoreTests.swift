@@ -57,6 +57,35 @@ enum Nim: MultiplayerRules {
         }
     }
 
+    /// O monte mostra uma carta ao comprar; o computador mostra a dele ao jogar.
+    private enum Deck: GameRules {
+        enum Move: Codable, Sendable { case draw, arrange }
+        static let rulesVersion = 1
+        static let defaultOptions = 0
+        static func newGame(options: Int, seed: UInt64) -> Int { 0 }
+        static func applying(_ move: Move, to state: Int) -> Int? { state + 1 }
+        static func status(of state: Int) -> GameStatus { .playing }
+        static func reveals(_ move: Move, from old: Int, to new: Int) -> Bool { move == .draw }
+    }
+
+    @Test func undoStopsWhereSomethingHiddenWasRevealed() throws {
+        var match = try Match<Deck>(options: 0, seed: 0)
+        match.play(.arrange)
+        #expect(match.canUndo && match.canRestart)
+        match.play(.draw)
+        #expect(!match.canUndo && !match.canRestart)
+        match.play(.arrange)
+        match.play(.arrange)
+        let undid = [match.undo(), match.undo(), match.undo()]
+        #expect(undid == [true, true, false] && match.state == 2)
+        // Vale também depois de salvar e abrir, e para a resposta de um adversário.
+        var restored = try Match<Deck>(decoding: match.encoded(game: "monte"), game: "monte")
+        #expect(!restored.canUndo && restored.canRedo)
+        restored.play(.arrange)
+        restored.play(.draw, by: .computer)
+        #expect(!restored.canUndo)
+    }
+
     @Test func undoSkipsComputerReplies() throws {
         var match = try Match<Nim>(options: 21, seed: 0)
         match.play(1, by: .computer)

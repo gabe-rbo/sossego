@@ -218,6 +218,17 @@ public enum BuracoRules: MultiplayerRules {
         return .finished(.won(by: (0..<state.options.seatCount).filter { $0 % 2 == winner }.map(Seat.init)))
     }
 
+    /// Desfazer serve para arrumar os próprios jogos. Não volta para antes de ver uma carta comprada, um morto,
+    /// o placar da rodada ou o que os outros fizeram com a mão deles.
+    public static func reveals(_ move: Move, from old: State, to new: State) -> Bool {
+        if new.phase == .over || new.tookMorto != old.tookMorto { return true }
+        switch move {
+        case .draw: return old.turn == 0
+        case .takePile, .lay, .discard: return old.turn != 0
+        case .nextHand: return true
+        }
+    }
+
     /// Entre rodadas, quem decide é o jogador humano: ele vê o placar e pede a próxima.
     public static func seatToMove(in state: State) -> Seat? {
         if state.isMatchOver { return nil }

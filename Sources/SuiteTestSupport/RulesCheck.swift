@@ -30,9 +30,11 @@ public func checkRules<R: GameRules>(
 
     var random = SeededGenerator(seed: seed ^ 0xA5A5_5A5A)
     var states = [match.state]
+    var moves: [R.Move] = []
     while states.count <= maxMoves, !match.status.isFinished, let move = choose(match.state, &random) {
         guard match.play(move) else { throw RulesViolation("choose devolveu uma jogada ilegal: \(move)") }
         try invariant(match.state)
+        moves.append(move)
         states.append(match.state)
     }
 
@@ -41,10 +43,13 @@ public func checkRules<R: GameRules>(
     guard restored.state == match.state, restored.initialState == match.initialState else {
         throw RulesViolation("a partida salva não voltou igual")
     }
-    for expected in states.dropLast().reversed() {
+    // Desfazer para na última jogada que revelou algo escondido.
+    let limit = moves.indices.last { R.reveals(moves[$0], from: states[$0], to: states[$0 + 1]) }.map { $0 + 1 } ?? 0
+    for expected in states[limit...].dropLast().reversed() {
         guard match.undo(), match.state == expected else { throw RulesViolation("desfazer não restaurou a posição") }
     }
-    for expected in states.dropFirst() {
+    guard !match.canUndo else { throw RulesViolation("desfazer passou de uma informação revelada") }
+    for expected in states[limit...].dropFirst() {
         guard match.redo(), match.state == expected else { throw RulesViolation("refazer não restaurou a posição") }
     }
     return match

@@ -26,6 +26,17 @@ public protocol GameRules: Sendable {
 
     /// Deve sair das regras do jogo, nunca da comparação com uma solução guardada.
     static func status(of state: State) -> GameStatus
+
+    /// Se esta jogada legal mostrou ao jogador algo que estava escondido: a carta comprada, a mão de outro
+    /// lugar, a resposta de um adversário. Desfazer e recomeçar não voltam para antes dela.
+    ///
+    /// Vale para jogadas de qualquer autor, inclusive do computador. É chamada ao desenhar a tela, então
+    /// deve ser barata. O padrão é `false`: em paciências e quebra-cabeças, desfazer é livre.
+    static func reveals(_ move: Move, from old: State, to new: State) -> Bool
+}
+
+extension GameRules {
+    public static func reveals(_ move: Move, from old: State, to new: State) -> Bool { false }
 }
 
 public enum GameStatus: Codable, Equatable, Sendable {

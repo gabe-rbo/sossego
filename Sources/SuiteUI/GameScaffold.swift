@@ -5,7 +5,7 @@ import SwiftUI
 /// Comandos do jogo aberto, para a barra de menus.
 public struct GameCommands {
     public var newGame: () -> Void
-    public var restart: () -> Void
+    public var restart: (() -> Void)?
     public var undo: (() -> Void)?
     public var redo: (() -> Void)?
     public var help: () -> Void
@@ -73,7 +73,7 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
             options: session.options,
             undo: session.canUndo ? { session.undo() } : nil,
             redo: session.canRedo ? { session.redo() } : nil,
-            canRestart: session.canUndo,
+            canRestart: session.canRestart,
             restart: { session.restart() },
             newGame: { session.newGame(options: $0) },
             optionsForm: optionsForm
@@ -154,7 +154,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         .navigationSubtitle(caption)
         .toolbar { toolbar }
         .focusedSceneValue(\.gameCommands, GameCommands(
-            newGame: chooseNewGame, restart: restart, undo: undo, redo: redo, help: showHelp))
+            newGame: chooseNewGame, restart: canRestart ? restart : nil, undo: undo, redo: redo, help: showHelp))
         .onChange(of: result) { isResultHidden = false }
     }
 
@@ -188,12 +188,12 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Novo jogo").font(.headline)
             if OptionsForm.self != EmptyView.self {
-                // Jogos com muitas regras personalizáveis rolam em vez de estourar a tela.
-                ViewThatFits(in: .vertical) {
-                    form
-                    ScrollView { form }
-                }
-                .frame(maxHeight: 460)
+                // Jogos com muitas regras personalizáveis rolam em vez de estourar a tela. A altura é sempre a
+                // do conteúdo, até o limite, para a janela crescer junto quando aparecem mais opções.
+                ScrollView { form }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(maxHeight: 460)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Button("Recomeçar este") {

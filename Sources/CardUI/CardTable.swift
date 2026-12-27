@@ -52,6 +52,21 @@ public struct CardZone<ID: Hashable>: Equatable {
     }
 }
 
+extension Array {
+    /// Um lugar com uma carta no canto dele some do VoiceOver, e a primeira carta à vista ali passa a dizer o
+    /// nome dele: "sete de copas, Lixo".
+    func namesOfCovered<ID>(by visible: [CardPlacement]) -> (covered: [ID: Card], byCard: [Card: String])
+    where Element == CardZone<ID> {
+        var covered: [ID: Card] = [:], byCard: [Card: String] = [:]
+        for zone in self {
+            guard let card = visible.first(where: { $0.origin == zone.frame.origin })?.card else { continue }
+            covered[zone.id] = card
+            byCard[card] = byCard[card].map { "\($0), \(zone.label)" } ?? zone.label
+        }
+        return (covered, byCard)
+    }
+}
+
 /// Mesa de cartas em um único sistema de coordenadas.
 ///
 /// O jogo calcula `placements` e `zones` a partir da posição; a mesa cuida de animação, arrasto e
@@ -151,14 +166,15 @@ public struct CardTable<ZoneID: Hashable>: View {
     /// Sem isso, uma carta aberta disputaria o toque com as fechadas que ela cobre.
     private var accessibleTable: some View {
         let visible = placements.visibleFrames(size: metrics.size)
-        let covered = visible.map(\.placement.origin)
+        let names = zones.namesOfCovered(by: visible.map(\.placement))
         return ZStack(alignment: .topLeading) {
-            ForEach(zones.filter { !covered.contains($0.frame.origin) }, id: \.id) { zone in
+            ForEach(zones.filter { names.covered[$0.id] == nil }, id: \.id) { zone in
                 accessibleArea(CGRect(origin: zone.frame.origin, size: metrics.size), zone.label) { onTapZone(zone.id) }
             }
             ForEach(visible, id: \.placement.card) { item in
                 let card = item.placement.card
                 accessibleArea(item.frame, item.placement.isFaceUp ? card.name : "carta fechada") { onTapCard(card) }
+                    .accessibilityValue(names.byCard[card] ?? "")
                     .accessibilityAddTraits(selection.contains(card) ? .isSelected : [])
             }
         }

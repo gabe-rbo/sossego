@@ -22,8 +22,20 @@ a aparência do jogo.
 | Jogo | Família |
 | --- | --- |
 | Akari (Light Up) | Lógica |
+| Diagonais (Slant) | Lógica |
+| Laço (Loopy) | Lógica |
+| Pontes (Bridges) | Lógica |
+| Rede (Net) | Lógica |
 | Klondike | Paciências |
+| Buraco ★ | Cartas |
+| Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
+| Cobrinha, inspirada em Snake ★ | Ação e estratégia |
+| Quebra-muro, inspirado em Breakout ★ | Ação e estratégia |
+| Cinturão, inspirado em Asteroids ★ | Ação e estratégia |
+| Cerco, inspirado em Space Invaders ★ | Ação e estratégia |
+
+Nas tabelas abaixo, ✓ marca os que já estão no app.
 
 ## Lógica: os 40 da coleção de Simon Tatham
 
@@ -55,9 +67,9 @@ Compartilham a interação por arestas e a checagem de conectividade.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Laço (Loopy) | XD | Pérolas (Pearl) | XD |
-| Trilhos (Tracks) | D | Diagonais (Slant) | D |
-| Pontes (Bridges) | D | Retângulos (Rectangles) | D |
+| Laço (Loopy) ✓ | XD | Pérolas (Pearl) | XD |
+| Trilhos (Tracks) | D | Diagonais (Slant) ✓ | D |
+| Pontes (Bridges) ✓ | D | Retângulos (Rectangles) | D |
 | Galáxias (Galaxies) | XD | Cercas (Palisade) | D |
 | Mapa de quatro cores (Map) | D | Setas em sequência (Signpost) | D |
 
@@ -67,7 +79,7 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Rede (Net) | D | Rede deslizante (Netslide) | M |
+| Rede (Net) ✓ | D | Rede deslizante (Netslide) | M |
 | Quinze (Fifteen) | F | Dezesseis (Sixteen) | F |
 | Giros (Twiddle) | F | Cubo rolante (Cube) | M |
 | Inverter (Flip) | F | Inundação (Flood) | M |
@@ -146,7 +158,7 @@ Compartilham um motor de busca alfa-beta genérico.
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
 | Gamão ★ | D | Dominó, de dois ou em duplas ★ | D |
-| Hex ★ | D | Go 9 por 9 ★ | XD |
+| Hex ★ ✓ | D | Go 9 por 9 ★ | XD |
 | Batalha naval ★ | M | Ludo | F |
 | Xadrez chinês (xiangqi) | XD | Shogi | XD |
 
@@ -173,10 +185,10 @@ Em tempo real, sobre `RealtimeRules`, salvo quando indicado.
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Snake ★ | Cobrinha | F |
-| Breakout ★ | Rebater a bola e quebrar blocos | F |
-| Asteroids ★ | Nave em campo de pedras | M |
-| Space Invaders ★ | Defender-se de fileiras que descem | M |
+| Snake ★ ✓ | Cobrinha | F |
+| Breakout ★ ✓ | Rebater a bola e quebrar blocos | F |
+| Asteroids ★ ✓ | Nave em campo de pedras | M |
+| Space Invaders ★ ✓ | Defender-se de fileiras que descem | M |
 | Tetris ★ | Encaixar blocos que caem | M |
 | Pac-Man ★ | Labirinto com perseguidores | M |
 

@@ -63,6 +63,7 @@ public struct GridBoard<Overlay: View>: View {
     private let onKey: (GridPoint, KeyPress) -> Bool
     private let draw: Draw
     private let overlay: (GridMetrics) -> Overlay
+    private var cursorSize: CGFloat = 1
 
     @State private var cursor = GridPoint(0, 0)
     @State private var isCursorVisible = false
@@ -100,10 +101,11 @@ public struct GridBoard<Overlay: View>: View {
                 overlay(metrics)
                     .allowsHitTesting(false)
                 if isCursorVisible, isFocused {
-                    RoundedRectangle(cornerRadius: metrics.cell * 0.16)
+                    let side = metrics.cell * cursorSize
+                    RoundedRectangle(cornerRadius: cursorSize < 1 ? side / 2 : side * 0.16)
                         .strokeBorder(Theme.selection, lineWidth: 3)
-                        .frame(width: metrics.cell, height: metrics.cell)
-                        .offset(x: metrics.rect(cursor).minX, y: metrics.rect(cursor).minY)
+                        .frame(width: side, height: side)
+                        .position(metrics.center(cursor))
                         .allowsHitTesting(false)
                 }
                 PointerCatcher { phase, button, location, isShiftDown in
@@ -126,6 +128,14 @@ public struct GridBoard<Overlay: View>: View {
         .onKeyPress(phases: [.down, .repeat], action: handleKey)
         .onAppear { isFocused = true }
         .onChange(of: size) { cursor = GridPoint(0, 0) }
+    }
+
+    /// Cursor do teclado redondo e menor que a célula, para jogos em que ela é um ponto, como um canto ou uma
+    /// ilha. `size` é a fração do lado da célula.
+    public func roundCursor(size: CGFloat) -> GridBoard {
+        var copy = self
+        copy.cursorSize = size
+        return copy
     }
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
