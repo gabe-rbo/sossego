@@ -130,8 +130,9 @@ jobs:
           Remove-Item -Recurse -Force C:\s\.build\checkouts\swift-issue-reporting -ErrorAction SilentlyContinue
           python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
           cd C:\s
+          # Sem dados de depuração: ao escrevê-los, este compilador para em alguns tipos de tela (Mangler.cpp, 6.4.4).
           foreach ($produto in 'PortProbe', 'Sossego') {
-            swift build -c release --product $produto 2>&1 | Tee-Object -Append C:\compilar.txt | Select-Object -Last 60
+            swift build -c release -debug-info-format none --product $produto 2>&1 | Tee-Object -Append C:\compilar.txt | Select-Object -Last 60
             if ($LASTEXITCODE) { (Select-String -Path C:\compilar.txt -Pattern 'error:').Line | Select-Object -Unique -First 60; exit 1 }
           }
       # Mesmo quando um jogo não compila, as bibliotecas já compiladas servem à próxima vez.
@@ -153,7 +154,7 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force C:\fotos | Out-Null
           cd C:\s
-          $bin = swift build -c release --show-bin-path
+          $bin = swift build -c release -debug-info-format none --show-bin-path
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           Copy-Item "$env:GITHUB_WORKSPACE\Windows\Instalador\Sossego.ico" $bin
           # A tela começa em 1024 por 768, menor que a janela.
@@ -164,6 +165,7 @@ jobs:
             [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
             $i.Save("C:\fotos\$nome.png")
           }
+          $env:SOSSEGO_MEDIR = '1'
           # A lista de jogos e depois cada jogo pedido, com algumas teclas.
           $falhas = 0
           $pastas = if ($env:JOGOS -eq 'todos') { (Get-ChildItem C:\s\Games -Directory).Name } else { $env:JOGOS.Split(' ') }
@@ -199,7 +201,7 @@ jobs:
           VERSAO: ${{ inputs.versao }}
         run: |
           if ($env:VERSAO -notmatch '^\d+\.\d+(\.\d+)?$') { "Versão inválida."; exit 1 }
-          $bin = swift build --package-path C:\s -c release --show-bin-path
+          $bin = swift build --package-path C:\s -c release -debug-info-format none --show-bin-path
           python Windows/Instalador/empacotar.py $bin C:\s\.build\checkouts C:\pacote
           if ($LASTEXITCODE) { exit 1 }
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
