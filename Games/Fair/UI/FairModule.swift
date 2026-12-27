@@ -8,23 +8,23 @@ public enum FairModule: GameModule {
     public static let info = GameInfo(
         id: "fair",
         title: "Quermesse",
-        tagline: "Mãos de pôquer, prendas que se combinam e metas que sobem a cada noite.",
+        tagline: "Mãos de pôquer em fila: a ordem das cartas e das prendas faz a conta.",
         family: .cards,
         rules: [
-            "Vença **8 noites** de três rodadas. Em cada rodada, junte a meta de pontos antes de acabarem as mãos.",
-            "Jogue de uma a cinco cartas. O tipo de mão dá **pontos** e **multiplicador**; cada carta que pontua soma "
-                + "o seu valor (figuras valem 10, ás vale 11). No fim, pontos × multiplicador.",
-            "Descartar troca cartas sem gastar mão.",
-            "Entre as rodadas, a **barraca** vende prendas (até cinco), receitas que sobem um tipo de mão e "
-                + "serviços para o baralho.",
-            "**A ordem das prendas importa:** elas contam da esquerda para a direita, então um **×** rende mais "
-                + "depois dos **+**.",
+            "Vença **7 noites** de três rodadas. Em cada rodada, junte a meta de pontos antes de acabarem as mãos.",
+            "Jogue de uma a cinco cartas **em fila**: a ordem em que você escolhe é a ordem em que elas contam.",
+            "O tipo de mão dá **pontos** e **multiplicador**; cada carta que pontua soma o seu valor (o número; "
+                + "valete 11, dama 12, rei 13, ás 15). No fim, pontos × multiplicador.",
+            "**Cor** é um tipo novo: cinco cartas da mesma cor, vermelhas ou pretas.",
+            "Entre as rodadas, a **barraca** vende prendas (até seis), receitas que sobem um tipo de mão e "
+                + "serviços para o baralho. Efeito de carta só vale para carta que pontua.",
+            "As prendas contam da esquerda para a direita, então um **×** rende mais depois dos **+**.",
             "Todo fim de noite é um **leilão**, com uma regra que atrapalha.",
-            "Dinheiro guardado rende juros: R$ 1 a cada R$ 5, até R$ 5 por rodada.",
+            "O prêmio cresce com as mãos que sobram e com os pontos acima da meta.",
         ],
         controls: [
-            "**Clique** nas cartas para escolher e use **Jogar mão** ou **Descartar**.",
-            "No teclado, **1** a **9** e **0** escolhem, **Return** joga, **D** descarta e **S** muda a ordem.",
+            "**Clique** nas cartas para montar a fila e use **Jogar mão** ou **Descartar**.",
+            "No teclado, **1** a **9** escolhem, **Return** joga, **D** descarta e **S** muda a ordem da mão.",
             "Na barraca, **R** renova e **Return** segue. Clique numa prenda sua para mover ou vender.",
         ])
 

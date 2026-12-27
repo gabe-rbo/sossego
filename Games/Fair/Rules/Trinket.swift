@@ -1,107 +1,188 @@
-/// As prendas: tudo o que muda a conta, as regras das mãos ou o dinheiro.
+/// Uma prenda muda a conta, as regras ou o dinheiro. "A fila" são as cartas jogadas, na ordem escolhida.
 public enum Trinket: String, CaseIterable, Codable, Sendable {
-    // Por naipe.
-    case loveNote, ringToss, greasyPole, fishing, fourCorners, bunting
-    // Por valor.
-    case greenCorn, hominy, peanutCandy, candyApple, cornQueen, accordionist, wedding, luckySeven
-    // Contar de novo.
-    case opener, encore, echo, lastLap
-    // Cartas que ficam na mão.
-    case bestMan, savedPlate, checkedCloth, bridesmaid
-    // Pela mão jogada.
-    case cottonCandy, pastryStall, hotAirBalloon, countryDuo, forroTrio, squareDance, barnRaising, fullHouseParty
-    case loneCard, lastCall, earlyBird, highStakes, debut, longShot
-    // Dinheiro que vira pontos.
-    case piggyBank, coinPurse, strongbox
-    // Contagens.
-    case emptyStall, stickerAlbum, potatoSack, broom, seamstress
-    // Que crescem.
-    case bonfire, bingo, yeast, raffle, fireworks, stubborn
-    // Que mudam as regras.
-    case shortcut, bonfireJump, cord, dusk, kinfolk, accordion, secondWind, swap
-    // Que imitam.
-    case parrot, mirrorStall
-    // De dinheiro.
-    case savingsBook, tip, houseprize, haggle
+    // A ordem da fila, carta a carta.
+    case staircase, downhill, checkedCloth, neighbours, twins, caller, farewell, filling, vanguard, tailLight
+    case loveNote, ringToss, greasyPole, fishing, peanutBrittle, cornQueen, candyApple, luckySeven
+    // A soma dos valores.
+    case twentyOne, roundSum, lightWeight, fullPlate, primeNumber, evenSum, oddSum, shortHop, bothEnds
+    // O tipo de mão e o jeito de enfileirar.
+    case bookends, squareDance, twoStep, uniform, huddle, redString, nightParty
+    // As cartas que ficaram na mão.
+    case savedPlate, cheerleaders, upTheSleeve, backRow
+    // A história da rodada.
+    case crescendo, repertoire, halfway, comeback
+    // O dinheiro.
+    case countedCoins, kitty, bigSpender, tip, haggle, houseGift
+    // As que crescem.
+    case bonfire, bingoCard, houseRecord, rocket, vow, album
+    // As que mudam as regras.
+    case carousel, almostEqual, wildSeven, halfColour, accordion, cleanSwap, extraToken, sackRace
+    // O lugar da própria prenda.
+    case middleStall, gate, backOfSquare
 
-    public enum Rarity: Int, Sendable {
+    public enum Rarity: Int, Codable, Sendable {
         case common, uncommon, rare
 
         public var name: String { ["comum", "incomum", "rara"][rawValue] }
     }
 
-    private var sheet: (String, Rarity, Int, String) {
+    public var rarity: Rarity {
         switch self {
-        case .loveNote: ("Correio elegante", .common, 4, "Cada carta de copas que pontua: +3 de mult.")
-        case .ringToss: ("Jogo da argola", .common, 4, "Cada carta de espadas que pontua: +25 pontos.")
-        case .greasyPole: ("Pau de sebo", .common, 5, "Cada carta de paus que pontua: +12 pontos e +2 de mult.")
-        case .fishing: ("Pescaria", .uncommon, 6, "Cada carta de ouros que pontua: R$ 1.")
-        case .fourCorners: ("Quatro cantos", .uncommon, 6, "Se pontuarem os quatro naipes: ×3.")
-        case .bunting: ("Bandeirinhas", .uncommon, 6, "Três ou mais pontuando, todas da mesma cor: ×1,5.")
-        case .greenCorn: ("Milho verde", .common, 4, "Cada 2, 4, 6, 8 ou 10 que pontua: +4 de mult.")
-        case .hominy: ("Canjica", .common, 4, "Cada ás, 3, 5, 7 ou 9 que pontua: +30 pontos.")
-        case .peanutCandy: ("Pé de moleque", .common, 5, "Cada 2 a 5 que pontua: +20 pontos e +4 de mult.")
-        case .candyApple: ("Maçã do amor", .common, 5, "Cada ás que pontua: +20 pontos e +5 de mult.")
-        case .cornQueen: ("Rainha do milho", .rare, 8, "Cada dama que pontua: ×1,5.")
-        case .accordionist: ("Sanfoneiro", .common, 4, "Cada valete, dama ou rei que pontua: +30 pontos.")
-        case .wedding: ("Casamento na roça", .uncommon, 6, "Se pontuarem um rei e uma dama: ×3.")
-        case .luckySeven: ("Sete da sorte", .common, 5, "Cada 7 que pontua: +7 de mult.")
-        case .opener: ("Abre-alas", .uncommon, 6, "A primeira carta que pontua conta mais duas vezes.")
-        case .encore: ("Bis", .uncommon, 6, "Cada valete, dama ou rei conta mais uma vez.")
-        case .echo: ("Eco no galpão", .uncommon, 6, "Cada 2 a 5 conta mais uma vez.")
-        case .lastLap: ("Última volta", .uncommon, 7, "A última carta que pontua: ×2.")
-        case .bestMan: ("Padrinho", .rare, 8, "Cada rei que fica na mão: ×1,5.")
-        case .savedPlate: ("Prato guardado", .common, 5, "Soma ao mult o dobro da menor carta que fica na mão.")
-        case .checkedCloth: ("Toalha xadrez", .common, 4, "Cada carta vermelha que fica na mão: +20 pontos.")
-        case .bridesmaid: ("Madrinha", .common, 5, "Cada dama que fica na mão: +6 de mult.")
-        case .cottonCandy: ("Algodão-doce", .common, 4, "+60 pontos.")
-        case .pastryStall: ("Barraca de pastel", .common, 4, "+8 de mult.")
-        case .hotAirBalloon: ("Balão", .common, 5, "Jogando até três cartas: +18 de mult.")
-        case .countryDuo: ("Dupla caipira", .common, 4, "Se a mão tem um par: +8 de mult.")
-        case .forroTrio: ("Trio de forró", .common, 5, "Se a mão tem uma trinca: +100 pontos.")
-        case .squareDance: ("Quadrilha", .rare, 8, "Se a mão tem sequência: ×3.")
-        case .barnRaising: ("Mutirão", .uncommon, 6, "Se a mão tem naipe: +60 pontos e +10 de mult.")
-        case .fullHouseParty: ("Arraial lotado", .common, 5, "Jogando cinco cartas: +40 pontos e +6 de mult.")
-        case .loneCard: ("Carta solitária", .uncommon, 6, "Jogando uma carta só: ×4.")
-        case .lastCall: ("Saideira", .uncommon, 6, "Na última mão da rodada: ×3.")
-        case .earlyBird: ("Chegou cedo", .common, 5, "Na primeira mão da rodada: +20 de mult.")
-        case .highStakes: ("Tudo ou nada", .common, 4, "Sem descartes sobrando: +15 de mult.")
-        case .debut: ("Estreia", .common, 5, "Tipo de mão ainda não jogado na rodada: +10 de mult.")
-        case .longShot: ("Azarão", .uncommon, 5, "Se a mão for só carta alta: ×3.")
-        case .piggyBank: ("Cofrinho", .uncommon, 6, "+1 de mult a cada R$ 3 guardados.")
-        case .coinPurse: ("Porta-níquel", .common, 4, "+4 pontos por real guardado.")
-        case .strongbox: ("Baú do festeiro", .rare, 8, "Com R$ 20 ou mais: ×2.")
-        case .emptyStall: ("Barraca vazia", .uncommon, 7, "×1, mais 0,5 por vaga de prenda livre.")
-        case .stickerAlbum: ("Álbum de figurinhas", .common, 5, "+4 de mult por prenda que você tem.")
-        case .potatoSack: ("Saco de batatas", .common, 4, "+2 pontos por carta que resta no monte.")
-        case .broom: ("Vassoura", .rare, 9, "×1, mais 0,25 por carta que falta para as 52 do baralho.")
-        case .seamstress: ("Costureira", .uncommon, 6, "+5 de mult por carta enfeitada no baralho.")
-        case .bonfire: ("Fogueira", .uncommon, 6, "Ganha +2 de mult a cada mão com par, já contando esta.")
-        case .bingo: ("Bingo", .common, 5, "Ganha +20 pontos a cada mão de cinco cartas, já contando esta.")
-        case .yeast: ("Fermento", .uncommon, 6, "Ganha +3 de mult a cada rodada vencida.")
-        case .raffle: ("Rifa", .common, 5, "Ganha +4 pontos a cada carta descartada.")
-        case .fireworks: ("Foguetório", .rare, 9, "×1, e ganha +0,5 a cada leilão vencido.")
-        case .stubborn: ("Teimoso", .uncommon, 6, "+4 de mult por mão seguida do mesmo tipo, depois da primeira.")
-        case .shortcut: ("Atalho", .uncommon, 7, "Sequência e naipe valem com quatro cartas.")
-        case .bonfireJump: ("Pula-fogueira", .uncommon, 6, "A sequência pode pular um número a cada passo.")
-        case .cord: ("Cordão", .uncommon, 6, "Todas as cartas jogadas pontuam.")
-        case .dusk: ("Lusco-fusco", .uncommon, 6, "Para o naipe, copas vale ouros e espadas vale paus.")
-        case .kinfolk: ("Parentada", .uncommon, 6, "Valetes, damas e reis formam par entre si.")
-        case .accordion: ("Fole aberto", .uncommon, 6, "Você segura duas cartas a mais.")
-        case .secondWind: ("Fôlego", .uncommon, 6, "Uma mão a mais por rodada.")
-        case .swap: ("Troca-troca", .common, 5, "Dois descartes a mais por rodada.")
-        case .parrot: ("Papagaio", .rare, 10, "Imita a conta da prenda à direita.")
-        case .mirrorStall: ("Sala de espelhos", .rare, 10, "Imita a conta da primeira prenda.")
-        case .savingsBook: ("Caderneta", .common, 5, "Os juros vão até R$ 10.")
-        case .tip: ("Gorjeta", .common, 4, "R$ 1 por descarte que sobrar na rodada vencida.")
-        case .houseprize: ("Prêmio da casa", .common, 5, "R$ 4 a mais por rodada vencida.")
-        case .haggle: ("Pechincha", .common, 4, "Tudo na barraca custa R$ 1 a menos.")
+        case .staircase, .downhill, .checkedCloth, .caller, .farewell, .tailLight, .loveNote, .ringToss, .greasyPole,
+             .fishing, .peanutBrittle, .luckySeven, .lightWeight, .fullPlate, .evenSum, .oddSum, .bothEnds, .bookends,
+             .uniform, .redString, .nightParty, .cheerleaders, .repertoire, .halfway, .countedCoins, .bigSpender, .tip,
+             .haggle, .backOfSquare:
+            .common
+        case .neighbours, .twins, .filling, .vanguard, .candyApple, .twentyOne, .roundSum, .primeNumber, .shortHop,
+             .squareDance, .twoStep, .huddle, .savedPlate, .upTheSleeve, .backRow, .crescendo, .kitty, .houseGift,
+             .bonfire, .bingoCard, .houseRecord, .album, .carousel, .wildSeven, .halfColour, .cleanSwap, .extraToken,
+             .sackRace, .gate:
+            .uncommon
+        case .cornQueen, .comeback, .rocket, .vow, .almostEqual, .accordion, .middleStall:
+            .rare
         }
     }
 
-    public var name: String { sheet.0 }
-    public var rarity: Rarity { sheet.1 }
-    public var price: Int { sheet.2 }
-    public var text: String { sheet.3 }
-    public var sellPrice: Int { max(1, price / 2) }
+    public var price: Int { [4, 6, 9][rarity.rawValue] }
+    public var sellPrice: Int { price / 2 }
+
+    public var name: String {
+        switch self {
+        case .staircase: "Escadinha"
+        case .downhill: "Ladeira abaixo"
+        case .checkedCloth: "Toalha xadrez"
+        case .neighbours: "Vizinhos de porta"
+        case .twins: "Gêmeas"
+        case .caller: "Puxador de quadrilha"
+        case .farewell: "Saideira"
+        case .filling: "Miolo"
+        case .vanguard: "Abre-alas"
+        case .tailLight: "Lanterninha"
+        case .loveNote: "Bilhetinho"
+        case .ringToss: "Argola"
+        case .greasyPole: "Pau de sebo"
+        case .fishing: "Pescaria"
+        case .peanutBrittle: "Pé de moleque"
+        case .cornQueen: "Rainha do milho"
+        case .candyApple: "Maçã do amor"
+        case .luckySeven: "Número da sorte"
+        case .twentyOne: "Vinte e um"
+        case .roundSum: "Conta redonda"
+        case .lightWeight: "Peso leve"
+        case .fullPlate: "Prato cheio"
+        case .primeNumber: "Número primo"
+        case .evenSum: "Troco certo"
+        case .oddSum: "Conta quebrada"
+        case .shortHop: "Pulo curto"
+        case .bothEnds: "Os dois extremos"
+        case .bookends: "Casal na roça"
+        case .squareDance: "Quadrilha"
+        case .twoStep: "Dois pra lá"
+        case .uniform: "Uniforme"
+        case .huddle: "Roda de conversa"
+        case .redString: "Cordão vermelho"
+        case .nightParty: "Festa noturna"
+        case .savedPlate: "Prato guardado"
+        case .cheerleaders: "Torcida"
+        case .upTheSleeve: "Par na manga"
+        case .backRow: "Canto da sala"
+        case .crescendo: "Crescendo"
+        case .repertoire: "Repertório"
+        case .halfway: "Meio caminho"
+        case .comeback: "Virada"
+        case .countedCoins: "Dinheiro contado"
+        case .kitty: "Vaquinha"
+        case .bigSpender: "Folgado"
+        case .tip: "Gorjeta"
+        case .haggle: "Pechincha"
+        case .houseGift: "Brinde da casa"
+        case .bonfire: "Fogueira"
+        case .bingoCard: "Cartela de bingo"
+        case .houseRecord: "Recorde da casa"
+        case .rocket: "Rojão"
+        case .vow: "Promessa"
+        case .album: "Álbum de figurinhas"
+        case .carousel: "Carrossel"
+        case .almostEqual: "Quase igual"
+        case .wildSeven: "Sete coringa"
+        case .halfColour: "Meia cor"
+        case .accordion: "Sanfona"
+        case .cleanSwap: "Troca limpa"
+        case .extraToken: "Ficha extra"
+        case .sackRace: "Corrida do saco"
+        case .middleStall: "Barraca do meio"
+        case .gate: "Porteira"
+        case .backOfSquare: "Fundo da praça"
+        }
+    }
+
+    public var text: String {
+        switch self {
+        case .staircase: "Carta maior que a anterior na fila: +3 de mult."
+        case .downhill: "Carta menor que a anterior na fila: +25 pontos."
+        case .checkedCloth: "Carta de cor diferente da anterior: +18 pontos."
+        case .neighbours: "Carta de número seguido ao da anterior, acima ou abaixo: +5 de mult."
+        case .twins: "Carta com o mesmo número da anterior conta outra vez."
+        case .caller: "Carta do mesmo naipe da primeira da fila, fora ela: +4 de mult."
+        case .farewell: "A última carta da fila soma o dobro do seu valor a mais."
+        case .filling: "Em fila de três ou cinco, a carta do meio conta mais duas vezes."
+        case .vanguard: "Se a primeira da fila for a maior, ela dá ×2."
+        case .tailLight: "Se a última da fila for a menor, ela dá +12 de mult."
+        case .loveNote: "Carta de copas ao lado de outra de copas na fila: +5 de mult."
+        case .ringToss: "Espadas no 1º, 3º ou 5º lugar da fila: +30 pontos."
+        case .greasyPole: "Carta de paus: +6 pontos por lugar dela na fila."
+        case .fishing: "Carta de ouros na ponta da fila rende R$ 1."
+        case .peanutBrittle: "Carta de 2 a 6 logo depois de uma figura: +12 de mult."
+        case .cornQueen: "Dama logo depois de um rei na fila: ×2,5."
+        case .candyApple: "Ás no fim da fila: ×2."
+        case .luckySeven: "Se a soma da fila for ímpar, cada 7 dá +10 de mult."
+        case .twentyOne: "Se os valores jogados somam 21: ×4."
+        case .roundSum: "Se a soma dos valores é múltipla de 10: ×2."
+        case .lightWeight: "Soma até 20: +14 de mult."
+        case .fullPlate: "Soma de 50 ou mais: +80 pontos."
+        case .primeNumber: "Se a soma é um número primo: +12 de mult."
+        case .evenSum: "Soma par: +40 pontos."
+        case .oddSum: "Soma ímpar: +7 de mult."
+        case .shortHop: "Quatro cartas ou mais, com no máximo 5 entre a maior e a menor: ×2."
+        case .bothEnds: "Um 2 e um ás na mesma fila: +100 pontos."
+        case .bookends: "Três cartas ou mais, a primeira e a última de mesmo número: +12 de mult."
+        case .squareDance: "Sequência escolhida em ordem, subindo ou descendo: ×2,5."
+        case .twoStep: "Dois pares intercalados no começo da fila (a, b, a, b): ×3."
+        case .uniform: "Cor ou naipe enfileirados do menor para o maior: +120 pontos."
+        case .huddle: "Trinca, casa ou quadra com os iguais juntos na fila: +60 pontos e +6 de mult."
+        case .redString: "Cor ou naipe só de vermelhas: +12 de mult."
+        case .nightParty: "Cor ou naipe só de pretas: +100 pontos."
+        case .savedPlate: "Cada carta na mão com o número de uma que pontua: +10 de mult."
+        case .cheerleaders: "Cada carta na mão do naipe da primeira da fila: +15 pontos."
+        case .upTheSleeve: "Se sobrar um par na mão: ×1,8."
+        case .backRow: "Se toda carta na mão for menor que toda carta da fila: ×2."
+        case .crescendo: "Tipo de mão melhor que o da mão anterior da rodada: ×2."
+        case .repertoire: "+5 de mult por tipo de mão diferente na rodada, contando este."
+        case .halfway: "Com metade da meta já feita: +15 de mult."
+        case .comeback: "Na última mão, com menos de um quarto da meta feito: ×4."
+        case .countedCoins: "Com dinheiro em número par (zero vale): +9 de mult."
+        case .kitty: "Com menos de R$ 5: ×2."
+        case .bigSpender: "O bônus de sobra conta a cada 20% da meta, até R$ 8."
+        case .tip: "Fila de três ou mais, sempre subindo: rende R$ 1."
+        case .haggle: "Renovar a barraca começa na metade do preço."
+        case .houseGift: "A cada noite nova, o tipo de mão que você mais jogou sobe um nível."
+        case .bonfire: "Ganha +2 de mult a cada fila de três ou mais sempre subindo, já contando esta."
+        case .bingoCard: "Marca cada número já jogado: +5 pontos por número marcado, dos treze."
+        case .houseRecord: "Ganha +3 de mult cada vez que uma mão sua é a maior da partida, da próxima em diante."
+        case .rocket: "Ganha ×0,4 por leilão vencido com ela."
+        case .vow: "+6 de mult por rodada vencida sem descartar. Um descarte zera."
+        case .album: "+4 de mult por enfeite diferente no baralho."
+        case .carousel: "Sequências dão a volta: rei, ás e 2 se seguem."
+        case .almostEqual: "Sem par de verdade, duas cartas de números seguidos formam um Par."
+        case .wildSeven: "O 7 vale qualquer naipe."
+        case .halfColour: "A Cor precisa de só quatro cartas."
+        case .accordion: "A mão cresce uma carta a cada mão jogada na rodada."
+        case .cleanSwap: "Descartar cinco cartas da mesma cor não gasta descarte."
+        case .extraToken: "+1 mão por rodada, mas a meta sobe um décimo."
+        case .sackRace: "+2 descartes por rodada, e uma carta a menos na mão."
+        case .middleStall: "Com uma prenda de cada lado: ×2."
+        case .gate: "+4 de mult por prenda à direita dela."
+        case .backOfSquare: "+20 pontos por prenda à esquerda dela."
+        }
+    }
 }

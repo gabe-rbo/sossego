@@ -7,17 +7,16 @@ public enum FairRules: GameRules {
     public typealias State = FairState
     public typealias Move = FairMove
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = FairOptions()
 
     /// Meta da primeira rodada de cada noite.
-    static let nightTargets = [300, 800, 2_000, 4_500, 9_000, 17_000, 32_000, 60_000]
-    static let startingMoney = 4
+    static let nightTargets = [250, 700, 1_800, 4_500, 10_000, 22_000, 45_000]
+    static let startingMoney = 6
 
     public static func target(night: Int, stage: Stage, difficulty: FairOptions.Difficulty, rule: Auctioneer?) -> Int {
-        var value = nightTargets[night - 1] * [2, 3, 4][stage.rawValue] / 2
-        value = value * [6, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
-        if rule == .greedy { value = value * 3 / 2 }
+        var value = nightTargets[night - 1] * [10, 14, 22][stage.rawValue] / 10
+        value = value * [7, 10, 14][FairOptions.Difficulty.allCases.firstIndex(of: difficulty)!] / 10
         return value
     }
 
@@ -26,19 +25,25 @@ public enum FairRules: GameRules {
         let auctioneer = random.element(of: Auctioneer.allCases)!
         var state = FairState(
             difficulty: options.difficulty, deckStyle: options.deck, deck: deck(options.deck),
-            money: startingMoney + (options.deck == .rich ? 12 : 0), auctioneer: auctioneer, random: random)
+            money: startingMoney, auctioneer: auctioneer, random: random)
         state.seenAuctioneers = [auctioneer]
+        switch options.deck {
+        case .magician:
+            for index in state.random.shuffled(Array(state.deck.indices)).prefix(8) {
+                state.deck[index].enhancement = .chameleon
+            }
+        case .godmother:
+            let gifts = Trinket.allCases.filter { $0.rarity == .common }
+            state.trinkets = [OwnedTrinket(state.random.element(of: gifts)!)]
+        case .plain, .short: break
+        }
         deal(&state)
         return state
     }
 
     static func deck(_ style: FairOptions.Deck) -> [FairCard] {
-        let cards: [Card] =
-            switch style {
-            case .plain, .rich: .decks(1)
-            case .short: [Card].decks(1).filter { $0.rank == .ace || $0.rank! >= .six }
-            case .twoSuits: [Card].decks(2).filter { $0.suit == .hearts || $0.suit == .spades }
-            }
+        var cards = [Card].decks(1)
+        if style == .short { cards = cards.filter { $0.rank == .ace || $0.rank! >= .six } }
         return cards.map { FairCard($0) }
     }
 
@@ -67,9 +72,12 @@ public enum FairRules: GameRules {
             play(cards, &next)
         case .discard(let cards):
             guard !state.isShopping, state.discardsLeft > 0, isSelection(cards, in: state) else { return nil }
-            next.discardsLeft -= 1
-            for number in next.trinkets.indices where next.trinkets[number].kind == .raffle {
-                next.trinkets[number].counter += cards.count
+            let isFree = state.has(.cleanSwap) && cards.count == 5 && Set(cards.map(\.suit!.isRed)).count == 1
+            if !isFree { next.discardsLeft -= 1 }
+            next.hasDiscarded = true
+            if state.rule == .toll { next.money = max(0, next.money - 2) }
+            for number in next.trinkets.indices where next.trinkets[number].kind == .vow {
+                next.trinkets[number].counter = 0
             }
             replace(cards, &next)
             // Sem carta na mão nem no monte, não há como continuar.
@@ -108,56 +116,43 @@ public enum FairRules: GameRules {
     }
 
     public static func canPlay(_ cards: [Card], in state: FairState) -> Bool {
-        guard !state.isShopping, state.handsLeft > 0, isSelection(cards, in: state) else { return false }
-        // Com o monte no fim, pode não haver cinco cartas: aí vale jogar todas.
-        if state.rule == .fiveOnly, cards.count < min(FairState.cardsPerHand, state.hand.count) { return false }
-        if state.rule == .noRepeat, state.kindsThisRound.contains(FairScoring.classify(cards, in: state).kind) {
-            return false
-        }
-        return true
+        !state.isShopping && state.handsLeft > 0 && isSelection(cards, in: state)
     }
 
     private static func play(_ cards: [Card], _ state: inout FairState) {
-        let (kind, _, traits) = FairScoring.classify(cards, in: state)
-        state.streak = state.lastKind == kind ? state.streak + 1 : 1
-        // O que cresce com a mão cresce antes de contar.
+        let line = cards.compactMap(state.card)
+        // O que cresce com a fila cresce antes de contar.
         for number in state.trinkets.indices {
             switch state.trinkets[number].kind {
-            case .bonfire where traits.hasPair: state.trinkets[number].counter += 1
-            case .bingo where cards.count == 5: state.trinkets[number].counter += 1
+            case .bonfire where FairScoring.isRising(line): state.trinkets[number].counter += 1
+            case .bingoCard:
+                for card in line { state.trinkets[number].counter |= 1 << (card.card.rank!.rawValue - 1) }
             default: break
             }
         }
-        if state.rule == .tax { state.money = max(0, state.money - 2) }
         let tally = FairScoring.score(cards, in: state)
+        if tally.total > state.bestHand {
+            for number in state.trinkets.indices where state.trinkets[number].kind == .houseRecord {
+                state.trinkets[number].counter += 1
+            }
+        }
         state.handsLeft -= 1
         state.handsPlayed += 1
         state.money += tally.money
         state.score += tally.total
         state.bestHand = max(state.bestHand, tally.total)
-        state.plays[kind.rawValue] += 1
-        state.kindsThisRound.append(kind)
-        state.lastKind = kind
+        state.plays[tally.kind.rawValue] += 1
+        state.kindsThisRound.append(tally.kind)
+        state.lastKind = tally.kind
         state.lastTally = tally
         state.lastReward = nil
+        if state.rule == .cleanTable { state.hand = [] }
         replace(cards, &state)
         if state.score >= state.target {
             win(&state)
-        } else if state.handsLeft == 0 || state.hand.isEmpty || !hasPlayableHand(state) {
+        } else if state.handsLeft == 0 || state.hand.isEmpty {
             state.isLost = true
         }
-    }
-
-    /// Se ainda há alguma mão que a regra do leilão aceite.
-    static func hasPlayableHand(_ state: FairState) -> Bool {
-        guard state.rule == .noRepeat else { return true }
-        // Basta achar um tipo não usado entre as escolhas de até cinco cartas.
-        func search(_ start: Int, _ chosen: [Card]) -> Bool {
-            if !chosen.isEmpty, canPlay(chosen, in: state) { return true }
-            guard chosen.count < FairState.cardsPerHand else { return false }
-            return (start..<state.hand.count).contains { search($0 + 1, chosen + [state.hand[$0]]) }
-        }
-        return search(0, [])
     }
 
     private static func replace(_ cards: [Card], _ state: inout FairState) {
@@ -177,9 +172,10 @@ public enum FairRules: GameRules {
         state.score = 0
         state.kindsThisRound = []
         state.lastKind = nil
-        state.streak = 0
+        state.hasDiscarded = false
         state.lastTally = nil
         state.target = target(night: state.night, stage: state.stage, difficulty: state.difficulty, rule: state.rule)
+        if state.has(.extraToken) { state.target = state.target * 11 / 10 }
         state.handsLeft = state.handsPerRound
         state.discardsLeft = state.discardsPerRound
         state.pile = state.random.shuffled(state.deck.map(\.card))
@@ -188,17 +184,15 @@ public enum FairRules: GameRules {
     }
 
     private static func win(_ state: inout FairState) {
-        var reward = Reward(stage: 3 + state.stage.rawValue, hands: state.handsLeft)
-        reward.interest = min(state.money / 5, state.has(.savingsBook) ? 10 : 5)
-        reward.extra = state.hand.count { state.card($0)?.enhancement == .coin } * 3
-        if state.has(.tip) { reward.extra += state.discardsLeft }
-        if state.has(.houseprize) { reward.extra += 4 }
+        var reward = Reward(stage: [4, 5, 7][state.stage.rawValue], hands: 2 * state.handsLeft)
+        let (step, cap) = state.has(.bigSpender) ? (20, 8) : (25, 4)
+        reward.surplus = min(cap, (state.score - state.target) * 100 / max(1, state.target) / step)
         state.money += reward.total
         state.lastReward = reward
         for number in state.trinkets.indices {
             switch state.trinkets[number].kind {
-            case .yeast: state.trinkets[number].counter += 1
-            case .fireworks where state.stage == .auction: state.trinkets[number].counter += 1
+            case .rocket where state.stage == .auction: state.trinkets[number].counter += 1
+            case .vow where !state.hasDiscarded: state.trinkets[number].counter += 1
             default: break
             }
         }
@@ -207,7 +201,7 @@ public enum FairRules: GameRules {
             return
         }
         state.isShopping = true
-        state.rerollPrice = 4
+        state.rerollPrice = state.has(.haggle) ? 2 : 4
         stock(&state)
     }
 
@@ -221,6 +215,9 @@ public enum FairRules: GameRules {
             if choices.isEmpty { choices = Auctioneer.allCases }
             state.auctioneer = state.random.element(of: choices)!
             state.seenAuctioneers.append(state.auctioneer)
+            if state.has(.houseGift), let most = state.plays.max(), most > 0 {
+                state.levels[state.plays.lastIndex(of: most)!] += 1
+            }
         }
         state.offers = []
         deal(&state)
@@ -230,26 +227,25 @@ public enum FairRules: GameRules {
 
     /// Duas prendas, uma receita e um serviço de carta.
     private static func stock(_ state: inout FairState) {
-        let discount = state.has(.haggle) ? 1 : 0
         var offers: [Offer] = []
         var taken = Set(state.trinkets.map(\.kind))
         for _ in 0..<2 {
             let roll = state.random.int(below: 100)
-            let rarity: Trinket.Rarity = roll < 68 ? .common : roll < 93 ? .uncommon : .rare
+            let rarity: Trinket.Rarity = roll < 65 ? .common : roll < 92 ? .uncommon : .rare
             let pool = Trinket.allCases.filter { $0.rarity == rarity && !taken.contains($0) }
             guard let trinket = state.random.element(of: pool) else { continue }
             taken.insert(trinket)
-            offers.append(Offer(item: .trinket(trinket), price: max(1, trinket.price - discount)))
+            offers.append(Offer(item: .trinket(trinket), price: trinket.price))
         }
-        // Os tipos que dependem de cartas acrescentadas só aparecem depois de jogados.
-        let kinds = HandKind.allCases.filter { $0 <= .straightFlush || state.plays[$0.rawValue] > 0 }
-        offers.append(Offer(item: .recipe(state.random.element(of: kinds)!), price: max(1, 3 - discount)))
+        // A quina depende de cartas acrescentadas: a receita só aparece depois de jogada.
+        let kinds = HandKind.allCases.filter { $0 < .quints || state.plays[$0.rawValue] > 0 }
+        offers.append(Offer(item: .recipe(state.random.element(of: kinds)!), price: 3))
         switch state.random.int(below: 3) {
-        case 0: offers.append(Offer(item: .pack(pack(&state)), price: max(1, 4 - discount)))
-        case 1 where state.deck.count > 20: offers.append(Offer(item: .removal, price: max(1, 3 - discount)))
+        case 0: offers.append(Offer(item: .pack(pack(&state)), price: 4))
+        case 1 where state.deck.count > 20: offers.append(Offer(item: .removal, price: 3))
         default:
             let enhancement = state.random.element(of: Enhancement.allCases)!
-            offers.append(Offer(item: .enhance(enhancement), price: max(1, 4 - discount)))
+            offers.append(Offer(item: .enhance(enhancement), price: 4))
         }
         state.offers = offers
     }

@@ -20,14 +20,8 @@ struct FairCounter: View {
             if let tally {
                 let steps = Array(tally.steps.prefix(counting ?? tally.steps.count))
                 title(tally.kind, level: tally.level)
-                HStack(spacing: 6) {
-                    ForEach(tally.played, id: \.self) { card in
-                        if let owned = state.card(card) ?? Optional(FairCard(card)) {
-                            FairCardView(card: owned, width: width, isDimmed: !tally.scoring.contains(card))
-                                .offset(y: steps.last?.source == .card(card) && counting != nil ? -10 : 0)
-                        }
-                    }
-                }
+                line(tally.played, scoring: tally.scoring,
+                     lit: counting == nil ? nil : steps.last?.source)
                 sum(points: steps.last?.points ?? tally.basePoints, mult: steps.last?.mult ?? Double(tally.baseMult))
                 if counting == nil {
                     Text("\(tally.total.formatted()) pontos" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
@@ -36,19 +30,30 @@ struct FairCounter: View {
                     Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(.secondary)
                 }
             } else if !selection.isEmpty {
-                let kind = FairScoring.classify(selection, in: state).kind
-                let level = state.levels[kind.rawValue]
-                title(kind, level: level)
-                sum(points: kind.base(level: level).points, mult: Double(kind.base(level: level).mult))
-                if state.rule == .noRepeat, state.kindsThisRound.contains(kind) {
-                    Text("Este tipo já foi jogado nesta rodada.").foregroundStyle(Theme.error)
-                } else if state.rule == .fiveOnly, selection.count < min(5, state.hand.count) {
-                    Text("O leilão pede cinco cartas.").foregroundStyle(Theme.error)
-                } else {
-                    Text("\(selection.count) de 5 cartas").font(.caption).foregroundStyle(.secondary)
-                }
+                // Antes de jogar aparecem o tipo e o que ele vale; a conta inteira é surpresa.
+                let preview = FairScoring.score(selection, in: state)
+                title(preview.kind, level: preview.level)
+                line(selection, scoring: preview.scoring, lit: nil)
+                sum(points: preview.basePoints, mult: Double(preview.baseMult))
+                Text("\(selection.count) de 5 cartas, na ordem em que contam")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } else {
-                Text("Escolha até cinco cartas.").font(.title3).foregroundStyle(.secondary)
+                Text("Escolha até cinco cartas. A ordem da escolha é a ordem da fila.")
+                    .font(.title3)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// A fila, com as cartas que não pontuam apagadas.
+    private func line(_ cards: [Card], scoring: [Card], lit: ScoreStep.Source?) -> some View {
+        HStack(spacing: 6) {
+            ForEach(cards, id: \.self) { card in
+                FairCardView(card: state.card(card) ?? FairCard(card), width: width,
+                             isDimmed: !scoring.contains(card))
+                    .offset(y: lit == .card(card) ? -10 : 0)
             }
         }
     }
@@ -72,7 +77,8 @@ struct FairCounter: View {
             .font(.system(size: 30, weight: .bold, design: .rounded))
             .monospacedDigit()
             .contentTransition(.numericText())
-            .foregroundStyle(.white)
+            // Fundo claro no modo escuro pede texto escuro.
+            .foregroundStyle(Color(light: 0xFFFFFF, dark: 0x14181D))
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .frame(minWidth: 90)
@@ -84,6 +90,7 @@ struct FairCounter: View {
             switch step.source {
             case .card(let card): card.name
             case .trinket(let slot): state.trinkets.indices.contains(slot) ? state.trinkets[slot].kind.name : "prenda"
+            case .auction: "Leilão"
             }
         let effect =
             switch step.effect {
@@ -106,7 +113,7 @@ struct FairShop: View {
             VStack(spacing: 14) {
                 if let reward = state.lastReward {
                     Text("Rodada vencida: +R$ \(reward.total)").font(.title3.weight(.semibold))
-                    Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · juros \(reward.interest)"
+                    Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
                         + (reward.extra > 0 ? " · extras \(reward.extra)" : ""))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -279,7 +286,7 @@ struct FairHandList: View {
             .font(.caption.weight(.semibold))
             ForEach(HandKind.allCases.reversed(), id: \.self) { kind in
                 // Os tipos que dependem de cartas repetidas só aparecem depois de jogados.
-                if kind <= .straightFlush || state.plays[kind.rawValue] > 0 {
+                if kind < .quints || state.plays[kind.rawValue] > 0 {
                     let level = state.levels[kind.rawValue]
                     GridRow {
                         Text(kind.name)

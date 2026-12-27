@@ -2,148 +2,136 @@ import CardCore
 
 /// A conta de uma mão: que tipo ela é, quais cartas pontuam e o que cada coisa soma, na ordem.
 ///
-/// Ordem: o tipo de mão; cada carta que pontua, da esquerda para a direita (os pontos dela, o enfeite e as
-/// prendas, nas vagas da esquerda para a direita); as cartas que ficaram na mão; e por fim as prendas que olham a
-/// mão inteira, de novo da esquerda para a direita. Por isso um "×" rende mais depois dos "+".
+/// "A fila" são as cartas jogadas, na ordem escolhida. A conta segue: o tipo de mão; cada carta que pontua, na
+/// ordem da fila (o valor, o enfeite e as prendas, nas vagas da esquerda para a direita); as cartas que ficaram na
+/// mão; as prendas que olham a fila inteira, de novo da esquerda para a direita; e a regra do leilão. Por isso um
+/// "×" rende mais depois dos "+".
 public enum FairScoring {
-    // MARK: Que mão é
+    // MARK: Cartas
 
-    static func isFace(_ rank: Rank) -> Bool { rank >= .jack }
-
-    /// Valor de pontos da carta.
-    public static func chips(_ rank: Rank) -> Int {
-        rank == .ace ? 11 : isFace(rank) ? 10 : rank.rawValue
-    }
+    /// Valor da carta: o número, valete 11, dama 12, rei 13 e ás 15. É o que ela soma em pontos.
+    public static func value(_ rank: Rank) -> Int { rank == .ace ? 15 : rank.rawValue }
 
     /// Ordem no pôquer, com o ás no alto.
     static func height(_ rank: Rank) -> Int { rank == .ace ? 14 : rank.rawValue }
 
+    static func isFace(_ rank: Rank) -> Bool { rank >= .jack }
+
     private static func suits(_ card: FairCard, in state: FairState) -> Set<Suit> {
-        if card.enhancement == .rainbow { return Set(Suit.allCases) }
-        let suit = card.card.suit!
-        guard state.has(.dusk) else { return [suit] }
-        return Set(Suit.allCases.filter { $0.isRed == suit.isRed })
+        state.has(.wildSeven) && card.card.rank == .seven ? Set(Suit.allCases) : [card.card.suit!]
     }
 
-    /// As cartas de um naipe só, se houver o bastante.
-    private static func flush(_ cards: [FairCard], needing length: Int, in state: FairState) -> [Card]? {
-        Suit.allCases
-            .map { suit in cards.filter { suits($0, in: state).contains(suit) }.map(\.card) }
-            .filter { $0.count >= length }
-            .max { $0.count < $1.count }
+    /// Os naipes de cada carta da fila: o camaleão copia a vizinha.
+    static func lineSuits(_ line: [FairCard], in state: FairState) -> [Set<Suit>] {
+        var result = line.map { suits($0, in: state) }
+        for (number, card) in line.enumerated() where card.enhancement == .chameleon {
+            if number > 0 { result[number] = result[number - 1] }
+            else if line.count > 1 { result[number] = result[1] }
+        }
+        return result
     }
 
-    /// As cartas da maior sequência, uma por número, se chegar ao tamanho pedido.
-    private static func straight(_ cards: [FairCard], needing length: Int, maxStep: Int) -> [Card]? {
-        var byHeight: [Int: Card] = [:]
-        for card in cards {
-            let rank = card.card.rank!
-            byHeight[height(rank)] = card.card
-            if rank == .ace { byHeight[1] = card.card }
-        }
-        var best: [Int] = [], run: [Int] = []
-        for value in byHeight.keys.sorted() {
-            if let last = run.last, value - last > maxStep { run = [] }
-            run.append(value)
-            if run.count > best.count { best = run }
-        }
-        guard best.count >= length else { return nil }
-        var used: [Card] = []
-        for value in best where !used.contains(byHeight[value]!) { used.append(byHeight[value]!) }
-        return used.count >= length ? used : nil
+    private static func isRed(_ suits: Set<Suit>) -> Bool { suits.allSatisfy(\.isRed) }
+    private static func isBlack(_ suits: Set<Suit>) -> Bool { suits.allSatisfy { !$0.isRed } }
+
+    /// Números seguidos, contando o ás antes do 2.
+    static func areNeighbours(_ a: Rank, _ b: Rank) -> Bool {
+        let gap = abs(a.rawValue - b.rawValue)
+        return gap == 1 || gap == 12
     }
 
-    /// O tipo da mão e as cartas que pontuam, na ordem em que foram jogadas.
-    public static func classify(_ played: [Card], in state: FairState) -> (kind: HandKind, scoring: [Card], traits: Traits) {
-        let cards = played.compactMap(state.card)
-        let length = state.has(.shortcut) ? 4 : 5
-        var groups: [Int: [Card]] = [:]
-        for card in cards {
-            let rank = card.card.rank!
-            groups[state.has(.kinfolk) && isFace(rank) ? 11 : height(rank), default: []].append(card.card)
+    static func isRising(_ line: [FairCard]) -> Bool {
+        line.count >= 3 && zip(line, line.dropFirst()).allSatisfy { height($0.card.rank!) < height($1.card.rank!) }
+    }
+
+    // MARK: Que mão é
+
+    /// As posições da fila que formam uma sequência de cinco.
+    private static func straight(_ line: [FairCard], in state: FairState) -> [Int]? {
+        guard line.count == 5 else { return nil }
+        let ranks = Set(line.map { $0.card.rank!.rawValue })
+        guard ranks.count == 5 else { return nil }
+        // Começos possíveis: 1 a 10; com o carrossel, qualquer um, dando a volta.
+        let starts = state.has(.carousel) ? 1...13 : 1...10
+        let isStraight = starts.contains { start in
+            (0..<5).allSatisfy { ranks.contains((start - 1 + $0) % 13 + 1) }
         }
+        return isStraight ? Array(line.indices) : nil
+    }
+
+    /// O tipo da mão e as posições da fila que pontuam.
+    public static func classify(_ played: [Card], in state: FairState) -> (kind: HandKind, scoring: [Int]) {
+        let line = played.compactMap(state.card)
+        let suits = lineSuits(line, in: state)
+        var groups: [Int: [Int]] = [:]
+        for (number, card) in line.enumerated() { groups[height(card.card.rank!), default: []].append(number) }
         let sized = groups.sorted { ($0.value.count, $0.key) > ($1.value.count, $1.key) }.map(\.value)
         let first = sized.first?.count ?? 0, second = sized.count > 1 ? sized[1].count : 0
-        let flushed = flush(cards, needing: length, in: state)
-        let run = straight(cards, needing: length, maxStep: state.has(.bonfireJump) ? 2 : 1)
-        let traits = Traits(
-            hasPair: first >= 2, hasTrips: first >= 3, hasStraight: run != nil, hasFlush: flushed != nil)
+        let all = Array(line.indices)
 
-        let kind: HandKind
-        var scoring: [Card]
-        if first >= 5, let flushed {
-            (kind, scoring) = (.flushQuints, sized[0] + flushed)
-        } else if first >= 3, second >= 2, let flushed {
-            (kind, scoring) = (.flushHouse, sized[0] + sized[1] + flushed)
-        } else if first >= 5 {
-            (kind, scoring) = (.quints, sized[0])
-        } else if let flushed, let run {
-            (kind, scoring) = (.straightFlush, flushed + run)
-        } else if first == 4 {
-            (kind, scoring) = (.quads, sized[0])
-        } else if first == 3, second >= 2 {
-            (kind, scoring) = (.fullHouse, sized[0] + sized[1])
-        } else if let flushed {
-            (kind, scoring) = (.flush, flushed)
-        } else if let run {
-            (kind, scoring) = (.straight, run)
-        } else if first == 3 {
-            (kind, scoring) = (.trips, sized[0])
-        } else if first == 2, second == 2 {
-            (kind, scoring) = (.twoPair, sized[0] + sized[1])
-        } else if first == 2 {
-            (kind, scoring) = (.pair, sized[0])
-        } else {
-            (kind, scoring) = (.highCard, sized.first ?? [])
+        let isFlush = line.count == 5 && Suit.allCases.contains { suit in suits.allSatisfy { $0.contains(suit) } }
+        let run = straight(line, in: state)
+
+        if first >= 5 { return (.quints, all) }
+        if isFlush, run != nil { return (.straightFlush, all) }
+        if first == 4 { return (.quads, sized[0]) }
+        if first == 3, second >= 2 { return (.fullHouse, (sized[0] + sized[1]).sorted()) }
+        if isFlush { return (.flush, all) }
+        if run != nil { return (.straight, all) }
+        if first == 3 { return (.trips, sized[0]) }
+        if first == 2, second == 2 { return (.twoPair, (sized[0] + sized[1]).sorted()) }
+
+        let needed = state.has(.halfColour) ? 4 : 5
+        for red in [true, false] {
+            let same = all.filter { number in suits[number].contains { $0.isRed == red } }
+            if same.count >= needed { return (.colour, same) }
         }
-        if state.has(.cord) { scoring = played }
-        return (kind, played.filter(scoring.contains), traits)
+        if first == 2 { return (.pair, sized[0]) }
+        if state.has(.almostEqual) {
+            // O par de vizinhas mais alto.
+            let byHeight = all.sorted { height(line[$0].card.rank!) > height(line[$1].card.rank!) }
+            for (number, a) in byHeight.enumerated() {
+                if let b = byHeight.dropFirst(number + 1).first(where: {
+                    areNeighbours(line[a].card.rank!, line[$0].card.rank!)
+                }) {
+                    return (.pair, [a, b].sorted())
+                }
+            }
+        }
+        return (.highCard, sized.first ?? [])
     }
 
-    public struct Traits: Equatable, Sendable {
-        public var hasPair, hasTrips, hasStraight, hasFlush: Bool
-    }
+    // MARK: A regra do leilão
 
-    // MARK: A conta
-
-    /// A carta não conta por causa da regra do leilão.
-    public static func isDebuffed(_ card: FairCard, in state: FairState) -> Bool {
-        let suit = card.card.suit!, isRainbow = card.enhancement == .rainbow
-        return switch state.rule {
-        case .drizzle: suit == .diamonds && !isRainbow
-        case .dew: suit == .hearts && !isRainbow
-        case .dust: suit == .spades && !isRainbow
-        case .termites: suit == .clubs && !isRainbow
-        case .grumpy: isFace(card.card.rank!)
+    /// A carta na posição `number` da fila não conta por causa do leilão.
+    static func isSilenced(_ number: Int, of line: [FairCard], suits: [Set<Suit>], in state: FairState) -> Bool {
+        switch state.rule {
+        case .ladder:
+            number > 0 && height(line[number].card.rank!) < height(line[number - 1].card.rank!)
+        case .checkers:
+            number > 0 && ((isRed(suits[number]) && isRed(suits[number - 1]))
+                || (isBlack(suits[number]) && isBlack(suits[number - 1])))
+        case .leader: suits[number].isDisjoint(with: suits[0])
+        case .shortCounter: number >= 3
         default: false
         }
     }
 
-    /// A prenda que vale em cada vaga para a conta, seguindo quem imita quem.
-    static func effective(_ trinkets: [OwnedTrinket]) -> [(slot: Int, trinket: OwnedTrinket)] {
-        trinkets.indices.compactMap { slot in
-            var at = slot
-            var seen: Set<Int> = []
-            while trinkets.indices.contains(at), seen.insert(at).inserted {
-                switch trinkets[at].kind {
-                case .parrot: at += 1
-                case .mirrorStall: at = 0
-                default: return (slot, trinkets[at])
-                }
-            }
-            return nil
-        }
-    }
+    // MARK: A conta
 
     /// Calcula a mão. Não muda nada: o que cresce com a jogada precisa ter crescido antes.
     public static func score(_ played: [Card], in state: FairState) -> Tally {
-        let (kind, scoring, traits) = classify(played, in: state)
+        let (kind, positions) = classify(played, in: state)
+        let line = played.compactMap(state.card)
+        let suits = lineSuits(line, in: state)
+        let ranks = line.map { $0.card.rank! }
+        let heights = ranks.map(height)
+        let sum = ranks.reduce(0) { $0 + value($1) }
         let level = state.levels[kind.rawValue]
-        var (points, mult) = kind.base(level: level)
-        if state.rule == .halfBase { (points, mult) = (points / 2, max(1, mult / 2)) }
+        let (basePoints, baseMult) = kind.base(level: level)
         var tally = Tally(
-            kind: kind, level: level, played: played, scoring: scoring,
-            basePoints: points, baseMult: mult, points: points, mult: Double(mult))
+            kind: kind, level: level, played: played, scoring: [],
+            basePoints: basePoints, baseMult: baseMult, points: basePoints, mult: Double(baseMult))
 
         func add(_ source: ScoreStep.Source, _ effect: ScoreStep.Effect) {
             switch effect {
@@ -155,139 +143,168 @@ public enum FairScoring {
             tally.steps.append(ScoreStep(source: source, effect: effect, points: tally.points, mult: tally.mult))
         }
 
-        let trinkets = effective(state.trinkets)
-        let counting = scoring.compactMap(state.card).filter { !isDebuffed($0, in: state) }
+        let counting = positions.filter { !isSilenced($0, of: line, suits: suits, in: state) }
+        tally.scoring = counting.map { played[$0] }
+        let trinkets = Array(state.trinkets.enumerated())
 
-        for (number, card) in counting.enumerated() {
-            let rank = card.card.rank!
-            var times = 1 + (card.enhancement == .stamp ? 1 : 0)
+        // Carta a carta, na ordem da fila.
+        for number in counting {
+            let card = line[number], rank = ranks[number], own = suits[number]
+            let previous = number > 0 ? ranks[number - 1] : nil
+            let isLast = number == line.count - 1, isEnd = number == 0 || isLast
+
+            var times = 1
+            let touchesSameSuit = [number - 1, number + 1].contains {
+                suits.indices.contains($0) && !suits[$0].isDisjoint(with: own)
+            }
+            if card.enhancement == .stamp, touchesSameSuit { times += 1 }
             for (_, owned) in trinkets {
                 switch owned.kind {
-                case .opener where number == 0: times += 2
-                case .encore where isFace(rank): times += 1
-                case .echo where (2...5).contains(rank.rawValue): times += 1
+                case .twins where previous == rank: times += 1
+                case .filling where (line.count == 3 || line.count == 5) && number == line.count / 2: times += 2
                 default: break
                 }
             }
+
             for _ in 0..<times {
                 let source = ScoreStep.Source.card(card.card)
-                add(source, .points(chips(rank)))
+                add(source, .points(state.rule == .ceiling ? min(5, value(rank)) : value(rank)))
                 switch card.enhancement {
-                case .ribbon: add(source, .points(30))
-                case .glitter: add(source, .mult(4))
-                case .mirror: add(source, .times(1.5))
+                case .ribbon: add(source, .points(10 * (number + 1)))
+                case .glitter where !isLast: add(source, .mult(Double(2 * (line.count - 1 - number))))
+                case .mirror where previous != nil: add(source, .points(value(previous!)))
+                case .coin where isEnd: add(source, .money(2))
                 default: break
                 }
                 for (slot, owned) in trinkets {
                     let trinket = ScoreStep.Source.trinket(slot)
-                    let suits = suits(card, in: state)
                     switch owned.kind {
-                    case .loveNote where suits.contains(.hearts): add(trinket, .mult(3))
-                    case .ringToss where suits.contains(.spades): add(trinket, .points(25))
-                    case .greasyPole where suits.contains(.clubs):
-                        add(trinket, .points(12))
-                        add(trinket, .mult(2))
-                    case .fishing where suits.contains(.diamonds): add(trinket, .money(1))
-                    case .greenCorn where !isFace(rank) && rank.rawValue % 2 == 0: add(trinket, .mult(4))
-                    case .hominy where !isFace(rank) && rank.rawValue % 2 == 1: add(trinket, .points(30))
-                    case .peanutCandy where (2...5).contains(rank.rawValue):
-                        add(trinket, .points(20))
-                        add(trinket, .mult(4))
-                    case .candyApple where rank == .ace:
-                        add(trinket, .points(20))
+                    case .staircase where previous.map({ heights[number] > height($0) }) == true:
+                        add(trinket, .mult(3))
+                    case .downhill where previous.map({ heights[number] < height($0) }) == true:
+                        add(trinket, .points(25))
+                    case .checkedCloth where number > 0
+                        && ((isRed(own) && isBlack(suits[number - 1])) || (isBlack(own) && isRed(suits[number - 1]))):
+                        add(trinket, .points(18))
+                    case .neighbours where previous.map({ areNeighbours($0, rank) }) == true: add(trinket, .mult(5))
+                    case .caller where number > 0 && !own.isDisjoint(with: suits[0]): add(trinket, .mult(4))
+                    case .farewell where isLast: add(trinket, .points(2 * value(rank)))
+                    case .vanguard where number == 0 && line.count > 1 && heights[0] == heights.max():
+                        add(trinket, .times(2))
+                    case .tailLight where isLast && line.count > 1 && heights[number] == heights.min():
+                        add(trinket, .mult(12))
+                    case .loveNote where own.contains(.hearts)
+                        && [number - 1, number + 1].contains(where: {
+                            suits.indices.contains($0) && suits[$0].contains(.hearts)
+                        }):
                         add(trinket, .mult(5))
-                    case .cornQueen where rank == .queen: add(trinket, .times(1.5))
-                    case .accordionist where isFace(rank): add(trinket, .points(30))
-                    case .luckySeven where rank == .seven: add(trinket, .mult(7))
-                    case .lastLap where number == counting.count - 1: add(trinket, .times(2))
+                    case .ringToss where own.contains(.spades) && number % 2 == 0: add(trinket, .points(30))
+                    case .greasyPole where own.contains(.clubs): add(trinket, .points(6 * (number + 1)))
+                    case .fishing where own.contains(.diamonds) && isEnd: add(trinket, .money(1))
+                    case .peanutBrittle where (2...6).contains(rank.rawValue) && previous.map(isFace) == true:
+                        add(trinket, .mult(12))
+                    case .cornQueen where rank == .queen && previous == .king: add(trinket, .times(2.5))
+                    case .candyApple where rank == .ace && isLast: add(trinket, .times(2))
+                    case .luckySeven where rank == .seven && sum % 2 == 1: add(trinket, .mult(10))
                     default: break
                     }
                 }
             }
         }
 
+        // As cartas que ficaram na mão.
         let held = state.hand.filter { !played.contains($0) }.compactMap(state.card)
-            .filter { !isDebuffed($0, in: state) }
+        let scoringHeights = Set(counting.map { heights[$0] })
         for card in held {
-            let rank = card.card.rank!
-            for _ in 0..<(card.enhancement == .stamp ? 2 : 1) {
-                for (slot, owned) in trinkets {
-                    let trinket = ScoreStep.Source.trinket(slot)
-                    switch owned.kind {
-                    case .bestMan where rank == .king: add(trinket, .times(1.5))
-                    case .checkedCloth where card.card.suit!.isRed: add(trinket, .points(20))
-                    case .bridesmaid where rank == .queen: add(trinket, .mult(6))
-                    default: break
-                    }
+            for (slot, owned) in trinkets {
+                let trinket = ScoreStep.Source.trinket(slot)
+                switch owned.kind {
+                case .savedPlate where scoringHeights.contains(height(card.card.rank!)): add(trinket, .mult(10))
+                case .cheerleaders where !suits.isEmpty && !Self.suits(card, in: state).isDisjoint(with: suits[0]):
+                    add(trinket, .points(15))
+                default: break
                 }
             }
         }
 
-        let scoringSuits = counting.map { Self.suits($0, in: state) }
-        let ranks = counting.map { $0.card.rank! }
+        // As prendas que olham a fila inteira.
+        let heldHeights = held.map { height($0.card.rank!) }
+        let isColoured = kind == .colour || kind == .flush || kind == .straightFlush
+        let isOrdered = zip(heights, heights.dropFirst()).allSatisfy { $0 <= $1 }
         for (slot, owned) in trinkets {
             let source = ScoreStep.Source.trinket(slot)
             switch owned.kind {
-            case .fourCorners where coversFourSuits(counting, in: state): add(source, .times(3))
-            case .bunting where counting.count >= 3
-                && (scoringSuits.allSatisfy { $0.contains(.hearts) || $0.contains(.diamonds) }
-                    || scoringSuits.allSatisfy { $0.contains(.spades) || $0.contains(.clubs) }):
-                add(source, .times(1.5))
-            case .wedding where ranks.contains(.king) && ranks.contains(.queen): add(source, .times(3))
-            case .savedPlate:
-                if let low = held.map({ height($0.card.rank!) }).min() { add(source, .mult(Double(2 * low))) }
-            case .cottonCandy: add(source, .points(60))
-            case .pastryStall: add(source, .mult(8))
-            case .hotAirBalloon where played.count <= 3: add(source, .mult(18))
-            case .countryDuo where traits.hasPair: add(source, .mult(8))
-            case .forroTrio where traits.hasTrips: add(source, .points(100))
-            case .squareDance where traits.hasStraight: add(source, .times(3))
-            case .barnRaising where traits.hasFlush:
+            case .twentyOne where sum == 21: add(source, .times(4))
+            case .roundSum where sum % 10 == 0: add(source, .times(2))
+            case .lightWeight where sum <= 20: add(source, .mult(14))
+            case .fullPlate where sum >= 50: add(source, .points(80))
+            case .primeNumber where isPrime(sum): add(source, .mult(12))
+            case .evenSum where sum % 2 == 0: add(source, .points(40))
+            case .oddSum where sum % 2 == 1: add(source, .mult(7))
+            case .shortHop where line.count >= 4 && heights.max()! - heights.min()! <= 5: add(source, .times(2))
+            case .bothEnds where ranks.contains(.two) && ranks.contains(.ace): add(source, .points(100))
+            case .bookends where line.count >= 3 && heights.first == heights.last: add(source, .mult(12))
+            case .squareDance where (kind == .straight || kind == .straightFlush) && isStepping(ranks):
+                add(source, .times(2.5))
+            case .twoStep where line.count >= 4 && heights[0] == heights[2] && heights[1] == heights[3]
+                && heights[0] != heights[1]:
+                add(source, .times(3))
+            case .uniform where isColoured && isOrdered: add(source, .points(120))
+            case .huddle where (kind == .trips || kind == .fullHouse || kind == .quads)
+                && areTogether(counting, heights: heights):
                 add(source, .points(60))
-                add(source, .mult(10))
-            case .fullHouseParty where played.count == 5:
-                add(source, .points(40))
                 add(source, .mult(6))
-            case .loneCard where played.count == 1: add(source, .times(4))
-            case .lastCall where state.handsLeft == 1: add(source, .times(3))
-            case .earlyBird where state.kindsThisRound.isEmpty: add(source, .mult(20))
-            case .highStakes where state.discardsLeft == 0: add(source, .mult(15))
-            case .debut where !state.kindsThisRound.contains(kind): add(source, .mult(10))
-            case .longShot where kind == .highCard: add(source, .times(3))
-            case .piggyBank where state.money >= 3: add(source, .mult(Double(state.money / 3)))
-            case .coinPurse where state.money > 0: add(source, .points(4 * state.money))
-            case .strongbox where state.money >= 20: add(source, .times(2))
-            case .emptyStall where state.trinkets.count < FairState.trinketSlots:
-                add(source, .times(1 + 0.5 * Double(FairState.trinketSlots - state.trinkets.count)))
-            case .stickerAlbum: add(source, .mult(Double(4 * state.trinkets.count)))
-            case .potatoSack where !state.pile.isEmpty: add(source, .points(2 * state.pile.count))
-            case .broom where state.deck.count < 52: add(source, .times(1 + 0.25 * Double(52 - state.deck.count)))
-            case .seamstress:
-                let count = state.deck.count { $0.enhancement != nil }
-                if count > 0 { add(source, .mult(Double(5 * count))) }
+            case .redString where isColoured && counting.allSatisfy({ suits[$0].contains(where: \.isRed) }):
+                add(source, .mult(12))
+            case .nightParty where isColoured && counting.allSatisfy({ suits[$0].contains(where: { !$0.isRed }) }):
+                add(source, .points(100))
+            case .upTheSleeve where Set(heldHeights).count < heldHeights.count: add(source, .times(1.8))
+            case .backRow where !heldHeights.isEmpty && heldHeights.max()! < heights.min()!: add(source, .times(2))
+            case .crescendo where state.lastKind.map({ kind > $0 }) == true: add(source, .times(2))
+            case .repertoire: add(source, .mult(Double(5 * Set(state.kindsThisRound + [kind]).count)))
+            case .halfway where state.score * 2 >= state.target: add(source, .mult(15))
+            case .comeback where state.handsLeft == 1 && state.score * 4 < state.target: add(source, .times(4))
+            case .countedCoins where state.money % 2 == 0: add(source, .mult(9))
+            case .kitty where state.money < 5: add(source, .times(2))
+            case .tip where isRising(line): add(source, .money(1))
             case .bonfire where owned.counter > 0: add(source, .mult(Double(2 * owned.counter)))
-            case .bingo where owned.counter > 0: add(source, .points(20 * owned.counter))
-            case .yeast where owned.counter > 0: add(source, .mult(Double(3 * owned.counter)))
-            case .raffle where owned.counter > 0: add(source, .points(4 * owned.counter))
-            case .fireworks where owned.counter > 0: add(source, .times(1 + 0.5 * Double(owned.counter)))
-            case .stubborn where state.streak > 1: add(source, .mult(Double(4 * (state.streak - 1))))
+            case .bingoCard where owned.counter != 0: add(source, .points(5 * owned.counter.nonzeroBitCount))
+            case .houseRecord where owned.counter > 0: add(source, .mult(Double(3 * owned.counter)))
+            case .rocket where owned.counter > 0: add(source, .times(1 + 0.4 * Double(owned.counter)))
+            case .vow where owned.counter > 0: add(source, .mult(Double(6 * owned.counter)))
+            case .album:
+                let kinds = Set(state.deck.compactMap(\.enhancement)).count
+                if kinds > 0 { add(source, .mult(Double(4 * kinds))) }
+            case .middleStall where slot > 0 && slot < state.trinkets.count - 1: add(source, .times(2))
+            case .gate where slot < state.trinkets.count - 1:
+                add(source, .mult(Double(4 * (state.trinkets.count - 1 - slot))))
+            case .backOfSquare where slot > 0: add(source, .points(20 * slot))
             default: break
             }
+        }
+
+        switch state.rule {
+        case .weariness where !state.kindsThisRound.isEmpty:
+            add(.auction, .times((0..<state.kindsThisRound.count).reduce(1) { value, _ in value * 0.75 }))
+        case .highSum where sum > 30: add(.auction, .times(0.5))
+        case .smallHands where line.count < 4: add(.auction, .times(0.5))
+        default: break
         }
         return tally
     }
 
-    /// Uma carta para cada naipe; a furta-cor serve ao que faltar.
-    private static func coversFourSuits(_ cards: [FairCard], in state: FairState) -> Bool {
-        func assign(_ missing: [Suit], _ available: [Set<Suit>]) -> Bool {
-            guard let suit = missing.first else { return true }
-            return available.indices.contains { number in
-                guard available[number].contains(suit) else { return false }
-                var rest = available
-                rest.remove(at: number)
-                return assign(Array(missing.dropFirst()), rest)
-            }
-        }
-        return cards.count >= 4 && assign(Suit.allCases, cards.map { suits($0, in: state) })
+    static func isPrime(_ number: Int) -> Bool {
+        number > 1 && !(2..<number).contains { $0 * $0 <= number && number % $0 == 0 }
+    }
+
+    /// Cada carta um número acima da anterior, ou cada uma um abaixo, dando a volta no treze.
+    private static func isStepping(_ ranks: [Rank]) -> Bool {
+        let steps = Set(zip(ranks, ranks.dropFirst()).map { ($1.rawValue - $0.rawValue + 13) % 13 })
+        return steps == [1] || steps == [12]
+    }
+
+    /// Cada grupo de números iguais ocupa lugares seguidos da fila.
+    private static func areTogether(_ positions: [Int], heights: [Int]) -> Bool {
+        Dictionary(grouping: positions, by: { heights[$0] }).values.allSatisfy { $0.max()! - $0.min()! == $0.count - 1 }
     }
 }

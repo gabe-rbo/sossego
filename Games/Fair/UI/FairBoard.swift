@@ -12,7 +12,9 @@ struct FairBoard: View {
 
     enum Order: String { case rank, suit }
 
-    @State private var selected: Set<Card> = []
+    /// A fila: as cartas escolhidas, na ordem em que foram escolhidas, que é a ordem em que contam.
+    @State private var selected: [Card] = []
+    @State private var countTask: Task<Void, Never>?
     @AppStorage("fair-ordem") private var order = Order.rank
     /// Quantas parcelas da conta já apareceram; `nil` quando não está contando.
     @State private var counting: Int?
@@ -35,9 +37,6 @@ struct FairBoard: View {
         }
     }
 
-    /// As escolhidas, na ordem em que aparecem na mão: é a ordem em que contam.
-    private var chosen: [Card] { hand.map(\.card).filter(selected.contains) }
-
     private var isRoundShown: Bool { !state.isShopping || counting != nil }
 
     var body: some View {
@@ -58,13 +57,15 @@ struct FairBoard: View {
         .focusable()
         .focused($isFocused)
         .focusEffectDisabled()
-        .onKeyPress(action: handle)
+        // Só a tecla apertada: repetida, ela pularia a conta e sairia da barraca.
+        .onKeyPress(phases: .down, action: handle)
         .onAppear { isFocused = true }
-        .onChange(of: state.hand) { selected.formIntersection(state.hand) }
+        .onChange(of: state.hand) { selected.removeAll { !state.hand.contains($0) } }
         .onChange(of: state.handsPlayed) { old, new in
             // Desfazer não reconta; só uma mão nova.
-            if new == old + 1 { count() } else { counting = nil }
+            if new == old + 1 { count() } else { stopCounting() }
         }
+        .onDisappear { stopCounting() }
     }
 
     // MARK: Placar
@@ -184,19 +185,32 @@ struct FairBoard: View {
             let cards = hand
             let width = max(38, min(96, (proxy.size.width - 40) / CGFloat(max(8, cards.count)) - 6))
             VStack(spacing: 10) {
-                FairCounter(state: state, selection: chosen, counting: counting, width: width * 0.78)
+                FairCounter(state: state, selection: selected, counting: counting, width: width * 0.78)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 HStack(alignment: .bottom, spacing: 6) {
                     ForEach(cards, id: \.card) { card in
+                        let place = selected.firstIndex(of: card.card)
                         Button { toggle(card.card) } label: {
-                            FairCardView(card: card, width: width, isDimmed: isSilenced(card))
+                            FairCardView(card: card, width: width)
                         }
                         .buttonStyle(.plain)
-                        .offset(y: selected.contains(card.card) ? -16 : 0)
-                        .accessibilityAddTraits(selected.contains(card.card) ? .isSelected : [])
+                        .overlay(alignment: .top) {
+                            if let place {
+                                Text("\(place + 1)")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(Theme.onBlock)
+                                    .frame(width: 20, height: 20)
+                                    .background(Theme.block, in: .circle)
+                                    .offset(y: -21)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+                        .offset(y: place == nil ? 0 : -16)
+                        .accessibilityAddTraits(place == nil ? [] : .isSelected)
+                        .accessibilityValue(place.map { "\($0 + 1)º da fila" } ?? "")
                     }
                 }
-                .padding(.top, 16)
+                .padding(.top, 36)
                 .animation(reduceMotion ? nil : Theme.motion, value: selected)
                 .animation(reduceMotion ? nil : Theme.motion, value: state.hand)
                 actions
@@ -204,14 +218,12 @@ struct FairBoard: View {
         }
     }
 
-    private func isSilenced(_ card: FairCard) -> Bool { FairScoring.isDebuffed(card, in: state) }
-
     private var actions: some View {
         GlassEffectContainer {
             HStack(spacing: 12) {
                 Button("Jogar mão", systemImage: "play.fill") { play() }
                     .buttonStyle(.glassProminent)
-                    .disabled(counting != nil || !FairRules.canPlay(chosen, in: state))
+                    .disabled(counting != nil || !FairRules.canPlay(selected, in: state))
                 Button("Descartar", systemImage: "trash") { discard() }
                     .buttonStyle(.glass)
                     .disabled(counting != nil || selected.isEmpty || state.discardsLeft == 0 || state.isShopping)
@@ -231,35 +243,44 @@ struct FairBoard: View {
 
     private func toggle(_ card: Card) {
         isFocused = true
-        if selected.remove(card) == nil, selected.count < FairState.cardsPerHand { selected.insert(card) }
+        if let index = selected.firstIndex(of: card) {
+            selected.remove(at: index)
+        } else if selected.count < FairState.cardsPerHand {
+            selected.append(card)
+        }
     }
 
     private func play() {
         guard session.acceptsInput, counting == nil else { return }
-        let cards = chosen
-        if session.play(.play(cards)) { selected = [] }
+        if session.play(.play(selected)) { selected = [] }
     }
 
     private func discard() {
         guard session.acceptsInput, counting == nil, !selected.isEmpty else { return }
-        if session.play(.discard(chosen)) { selected = [] }
+        if session.play(.discard(selected)) { selected = [] }
     }
 
     /// Mostra a conta parcela a parcela.
     private func count() {
-        guard let tally = state.lastTally, !reduceMotion else { return counting = nil }
+        stopCounting()
+        guard let tally = state.lastTally, !reduceMotion else { return }
         counting = 0
-        let played = state.handsPlayed
         // Contas longas andam mais depressa, para não passar de uns três segundos.
         let pause = min(0.3, 3 / Double(tally.steps.count + 1))
-        Task {
+        countTask = Task {
             for step in 1...(tally.steps.count + 2) {
                 try? await Task.sleep(for: .seconds(pause))
-                guard counting != nil, state.handsPlayed == played else { return }
+                if Task.isCancelled { return }
                 withAnimation(.snappy(duration: 0.15)) { counting = min(step, tally.steps.count) }
             }
             counting = nil
         }
+    }
+
+    private func stopCounting() {
+        countTask?.cancel()
+        countTask = nil
+        counting = nil
     }
 
     private func handle(_ press: KeyPress) -> KeyPress.Result {
@@ -268,7 +289,7 @@ struct FairBoard: View {
         else { return .ignored }
         // Qualquer tecla apressa a conta.
         if counting != nil {
-            counting = nil
+            stopCounting()
             return .handled
         }
         if state.isShopping {
