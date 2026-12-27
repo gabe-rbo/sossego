@@ -103,7 +103,7 @@ public struct XepaState: Codable, Equatable, Sendable {
     public internal(set) var seedsHeld = 0
     /// Ofertas à espera de uma escolha. Enquanto há, o tempo não passa.
     public internal(set) var offers: [Offer] = []
-    var pendingLevels = 0
+    public internal(set) var pendingLevels = 0
     var nextHurt = 0
     public internal(set) var swaps: Int
     public internal(set) var revivals: Int

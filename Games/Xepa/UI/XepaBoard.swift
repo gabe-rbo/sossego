@@ -21,6 +21,7 @@ struct XepaBoard: View {
     @State private var follows = false
     @State private var pointer: CGPoint?
     @State private var pressedAt: Date?
+    @State private var wasFollowing = false
     @State private var focusedCard: Int?
     @State private var isReady = false
     @FocusState private var isFocused: Bool
@@ -46,7 +47,7 @@ struct XepaBoard: View {
                 Live(session) { state, _ in
                     if let values = ChoiceValues(state) {
                         ChoiceCards(values: values, focus: focusedCard, isReady: isReady, choose: choose, swap: swap).equatable()
-                            .task(id: values.level) {
+                            .task(id: [values.level, values.waiting]) {
                                 // Uma troca de nível seguida da outra também espera um instante.
                                 (isReady, focusedCard) = (false, nil)
                                 try? await Task.sleep(for: .milliseconds(350))
@@ -104,7 +105,7 @@ struct XepaBoard: View {
             if follows { steer() }
         }.onEnded { _ in
             // Segurar anda só enquanto segura; um clique curto liga ou desliga.
-            if let pressedAt, Date.now.timeIntervalSince(pressedAt) > 0.35 { follows = false }
+            if let pressedAt { follows = !wasFollowing && Date.now.timeIntervalSince(pressedAt) < 0.35 }
             pressedAt = nil
             steer()
         })
@@ -119,12 +120,9 @@ struct XepaBoard: View {
     private func press() {
         isFocused = true
         pressedAt = .now
-        if session.isPaused {
-            session.resume()
-            follows = true
-        } else {
-            follows.toggle()
-        }
+        wasFollowing = follows
+        follows = true
+        if session.isPaused { session.resume() }
     }
 
     // MARK: Andar
@@ -149,7 +147,8 @@ struct XepaBoard: View {
     private func choose(_ index: Int) {
         guard isReady, session.run?.state.isChoosing == true else { return }
         if session.isPaused { session.resume() }
-        if session.send(.choose(index)) { focusedCard = nil }
+        // Dois níveis de uma vez trazem outras cartas na hora, e um clique duplo não pode escolher às cegas.
+        if session.send(.choose(index)) { (focusedCard, isReady) = (nil, false) }
         // Retoma o passo de quem ficou segurando uma tecla.
         steer()
         isFocused = true
@@ -202,8 +201,8 @@ struct XepaBoard: View {
             return .ignored
         }
         guard let key else { return .ignored }
-        // A repetição de quem segura não muda nada, mas não pode tocar o alerta do sistema.
-        if press.phase == .repeat { return .handled }
+        // A repetição só conta para quem já segurava a tecla antes de uma partida nova ou de uma volta da pausa.
+        if press.phase == .repeat, session.isPaused || held.contains(key) { return .handled }
         if session.isPaused { session.resume() }
         follows = false
         held.insert(key)

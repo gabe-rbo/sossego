@@ -192,12 +192,15 @@ struct ChoiceValues: Equatable {
 
     var level: Int
     var swaps: Int
+    /// Escolhas ainda por fazer.
+    var waiting: Int
     var cards: [Card]
 
     init?(_ state: XepaState) {
         guard state.isChoosing else { return nil }
         level = state.level
         swaps = state.swaps
+        waiting = state.pendingLevels
         cards = state.offers.map { offer in
             var partner: String?
             switch offer {

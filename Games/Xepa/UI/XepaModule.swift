@@ -113,7 +113,12 @@ private struct XepaScreen: View {
         }
         .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
         .onDisappear { chimes.rest() }
-        .onChange(of: session.hasRun, initial: true) { settle() }
+        .onChange(of: session.hasRun, initial: true) {
+            // Uma partida salva abre sem passar por `isPreparing` nem mudar de estado.
+            readRecord()
+            settle()
+        }
+        .onChange(of: isShowingStall) { useTalents() }
         .onChange(of: session.isRunning) {
             // Continuar pela barra de ferramentas também fecha a barraca.
             if session.isRunning, isShowingStall { isSettled ? (isShowingStall = false) : settle() }
@@ -124,12 +129,13 @@ private struct XepaScreen: View {
                 if !session.status.isFinished, let state = session.run?.state, state.seconds >= 30 { bank() }
                 return
             }
-            best = records.best(session.options.recordMode)
+            readRecord()
             opened = nil
             plan = session.options
+            useTalents()
         }
         .onChange(of: session.status) {
-            if session.status.isFinished { bank() } else { best = records.best(session.options.recordMode) }
+            if session.status.isFinished { bank() } else { readRecord() }
         }
         .onChange(of: progress) { file.save(progress) }
     }
@@ -143,6 +149,18 @@ private struct XepaScreen: View {
         if !progress.venues.contains(plan.venue) { plan.venue = .square }
         refreshOngoing()
         Task { isSettled = true }
+    }
+
+    private func readRecord() { best = records.best(session.options.recordMode) }
+
+    /// Uma partida que mal começou usa as melhorias de agora, venha ela da barraca, de "Jogar de novo" ou da que
+    /// esperava atrás da barraca enquanto a pessoa comprava.
+    private func useTalents() {
+        guard !isShowingStall, !session.isPreparing, let state = session.run?.state, state.seconds == 0, !session.status.isFinished,
+              state.options.talents != progress.talents else { return }
+        var options = state.options
+        options.talents = progress.talents
+        session.newGame(options: options)
     }
 
     private func refreshOngoing() {
