@@ -122,18 +122,23 @@ struct TopBar: View, Equatable {
                 : "Linha \(number + 1): arraste entre dois pontos")
                 .font(.callout)
             if line.isLoop {
-                Button("Abrir o círculo", systemImage: "scissors", action: openLoop)
+                symbolButton("Abrir o círculo", "scissors", action: openLoop)
                     .help("Abrir o círculo, para prolongar a linha pelas pontas")
             }
-            Button("Recolher bonde", systemImage: "minus", action: retire)
+            symbolButton("Recolher bonde", "minus", action: retire)
                 .help("Devolver um bonde à garagem (Menos)")
                 .disabled(line.trams == 0)
-            Button("Apagar linha", systemImage: "trash", action: erase)
+            symbolButton("Apagar linha", "trash", action: erase)
                 .help("Apagar a linha (Apagar)")
                 .disabled(!line.isDrawn)
         }
-        .labelStyle(.iconOnly)
         .controlSize(.small)
+    }
+
+    /// O símbolo dentro de um texto dá a mesma altura a todos os botões: sozinho, o de menos fica bem mais baixo.
+    private func symbolButton(_ name: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(Image(systemName: symbol)) }
+            .accessibilityLabel(name)
     }
 
     private func count(_ number: Int, _ one: String, _ many: String) -> String { "\(number) \(number == 1 ? one : many)" }
