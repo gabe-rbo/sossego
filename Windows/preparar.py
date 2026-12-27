@@ -66,6 +66,11 @@ TWO_COLORS = """extension Color {
 """
 
 
+STYLE = re.compile(
+    r"(?m)^private struct (\w+): ButtonStyle \{\n    func makeBody\(configuration: Configuration\) -> some View "
+    r"\{ configuration\.label\.opacity\(configuration\.isPressed \? [\d.]+ : 1\) \}\n\}\n")
+
+
 def theme(text: str) -> str:
     text, count = re.subn(r"(?ms)^extension Color \{\n.*?^\}\n", TWO_COLORS, text.replace("import AppKit\n", ""), count=1)
     if count != 1 or "NSColor" in text:
@@ -111,6 +116,8 @@ def convert(text: str) -> str:
     text = re.sub(r"(\benum \w+: String(?:, CaseIterable)?) \{", r"\1, Codable {", text)
     # Dentro de uma view, `Content` é o conteúdo dela, e não o do modificador.
     text = text.replace("func body(content: Content)", "func body(content: ModifierContent)")
+    # Um estilo de botão próprio do jogo, que só escurece o desenho durante o clique: é o `drawn` da suíte.
+    text = STYLE.sub(r"@MainActor private func \1() -> DrawnButton { .drawn }\n", text)
     # O contorno de uma forma se calcula fora da thread principal, também quando ela guarda os pontos em uma constante.
     text = re.sub(r"(?m)^((?:private |fileprivate )?)(struct \w+: (?:Insettable)?Shape\b)", r"\1nonisolated \2", text)
     for old, new in MASKS.items():

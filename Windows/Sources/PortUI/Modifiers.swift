@@ -134,7 +134,8 @@ extension View {
     public func monospacedDigit() -> some View { self }
     /// O clarão de quem é atingido na Coroa Partida; o empurrão continua.
     public func brightness(_ amount: Double) -> some View { self }
-    public func minimumScaleFactor(_ factor: CGFloat) -> some View { self }
+    /// Quem encolhe é o texto, no remendo do SwiftCrossUI, e só quando há um limite de linhas.
+    public func minimumScaleFactor(_ factor: CGFloat) -> some View { environment(\.minimumTextScale, Double(factor)) }
     public func controlSize(_ size: ControlSize) -> some View { self }
     public func fontDesign(_ design: Font.ExtraDesign) -> some View { self }
 }

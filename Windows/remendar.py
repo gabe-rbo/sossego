@@ -3,7 +3,7 @@
 Uso: python remendar.py <pasta> [opções do swift build]
 
 O remendo está em swift-cross-ui.patch: divide por igual o espaço de uma pilha entre partes igualmente flexíveis, como faz
-o SwiftUI. Pode ser repetido à vontade: cada vez parte dos arquivos originais.
+o SwiftUI, arredonda para cima a medida dos textos e deixa um texto encolher até caber. Pode ser repetido à vontade: cada vez parte dos arquivos originais.
 """
 import os
 import stat

@@ -1,5 +1,5 @@
 diff --git a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift b/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
-index 3bb50e7..e8eac7f 100644
+index 3bb50e7..dbdca9f 100644
 --- a/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
 +++ b/Sources/SwiftCrossUI/Environment/EnvironmentValues.swift
 @@ -53,7 +53,7 @@ public struct EnvironmentValues {
@@ -11,6 +11,16 @@ index 3bb50e7..e8eac7f 100644
  
      /// Backing storage for observable subscript
      private var observableObjects: [ObjectIdentifier: any ObservableObject]
+@@ -462,6 +462,9 @@ extension EnvironmentValues {
+     /// The number of lines text can occupy and whether to reserve that space.
+     @Entry public var lineLimitSettings: LineLimit?
+ 
++    /// The smallest factor by which text may shrink to fit its proposed width and line limit.
++    @Entry public var minimumTextScale: Double = 1
++
+     /// The maximum number of lines that text can occupy in a view.
+     public var lineLimit: Int? {
+         lineLimitSettings?.limit
 diff --git a/Sources/SwiftCrossUI/Layout/LayoutSystem.swift b/Sources/SwiftCrossUI/Layout/LayoutSystem.swift
 index 4edf251..b2483d3 100644
 --- a/Sources/SwiftCrossUI/Layout/LayoutSystem.swift
@@ -54,3 +64,96 @@ index 4edf251..b2483d3 100644
              }
              .map { index, _ in
                  index
+diff --git a/Sources/SwiftCrossUI/Views/Text.swift b/Sources/SwiftCrossUI/Views/Text.swift
+index 00b21d8..8ba7afd 100644
+--- a/Sources/SwiftCrossUI/Views/Text.swift
++++ b/Sources/SwiftCrossUI/Views/Text.swift
+@@ -76,6 +76,13 @@ extension Text: ElementaryView {
+         backend: Backend
+     ) -> ViewLayoutResult {
+         let transformedString = environment.applyingTextTransforms(to: string)
++        let environment = shrunkEnvironment(
++            for: transformedString,
++            in: widget,
++            proposedWidth: proposedSize.width,
++            environment: environment,
++            backend: backend
++        )
+ 
+         // TODO: Avoid this. Move it to commit once we figure out a solution for Gtk.
+         // Even in dry runs we must update the underlying text view widget
+@@ -130,4 +137,43 @@ extension Text: ElementaryView {
+     ) {
+         backend.setSize(of: widget, to: layout.size.vector)
+     }
++
++    /// Scales the font down, no further than ``EnvironmentValues/minimumTextScale``, until
++    /// the text fits within its line limit.
++    @MainActor
++    private func shrunkEnvironment<Backend: BaseAppBackend>(
++        for text: String,
++        in widget: Backend.Widget,
++        proposedWidth: Double?,
++        environment: EnvironmentValues,
++        backend: Backend
++    ) -> EnvironmentValues {
++        let minimum = environment.minimumTextScale
++        guard
++            minimum < 1, let limit = environment.lineLimit,
++            let proposedWidth, proposedWidth > 0, proposedWidth != .infinity
++        else {
++            return environment
++        }
++        let width = max(1, LayoutSystem.roundSize(proposedWidth))
++        var scale = 1.0
++        while true {
++            let candidate = scale == 1
++                ? environment
++                : environment.with(\.font, environment.font.scaled(by: scale))
++            let unlimited = candidate.with(\.lineLimitSettings, nil)
++            let height = backend.size(
++                of: text,
++                whenDisplayedIn: widget,
++                proposedWidth: width,
++                proposedHeight: nil,
++                environment: unlimited
++            ).y
++            let lines = (Double(height) / candidate.resolvedFont.lineHeight).rounded()
++            if lines <= Double(max(limit, 1)) || scale <= minimum {
++                return candidate
++            }
++            scale = max(minimum, scale - 0.05)
++        }
++    }
+ }
+diff --git a/Sources/WinUIBackend/Features/Core/Widgets.swift b/Sources/WinUIBackend/Features/Core/Widgets.swift
+index 28e06d9..cb315d1 100644
+--- a/Sources/WinUIBackend/Features/Core/Widgets.swift
++++ b/Sources/WinUIBackend/Features/Core/Widgets.swift
+@@ -108,8 +108,8 @@ extension WinUIBackend: BackendFeatures.Widgets {
+         let adjustment = sizeCorrection(for: widget)
+ 
+         let out = SIMD2(
+-            Int(computedSize.width) + adjustment.x,
+-            Int(computedSize.height) + adjustment.y
++            Int(computedSize.width.rounded(.up)) + adjustment.x,
++            Int(computedSize.height.rounded(.up)) + adjustment.y
+         )
+ 
+         return out
+diff --git a/Sources/WinUIBackend/Features/PassiveViews/TextViews.swift b/Sources/WinUIBackend/Features/PassiveViews/TextViews.swift
+index 9156a7e..a8dd8e2 100644
+--- a/Sources/WinUIBackend/Features/PassiveViews/TextViews.swift
++++ b/Sources/WinUIBackend/Features/PassiveViews/TextViews.swift
+@@ -53,8 +53,9 @@ extension WinUIBackend: BackendFeatures.TextViews {
+ 
+         let computedSize = textBlock.desiredSize
+         return SIMD2(
+-            Int(computedSize.width),
+-            Int(computedSize.height)
++            // Rounding down would cut the last character at fractional display scales.
++            Int(computedSize.width.rounded(.up)),
++            Int(computedSize.height.rounded(.up))
+         )
+     }
+ 

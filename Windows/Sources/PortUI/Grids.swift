@@ -109,7 +109,17 @@ private struct AlignedCell<Base: View>: View, ColumnAligned {
     var body: some View { base }
 }
 
+@MainActor private protocol ColumnSpanning { var span: Int { get } }
+
+private struct SpanningCell<Base: View>: View, ColumnSpanning {
+    let base: Base
+    let span: Int
+    var body: some View { base }
+}
+
 extension View {
+    /// Quantas colunas a célula ocupa.
+    public func gridCellColumns(_ count: Int) -> some View { SpanningCell(base: self, span: max(1, count)) }
     /// Vale para a coluna inteira.
     public func gridColumnAlignment(_ alignment: HorizontalAlignment) -> some View { AlignedCell(base: self, column: alignment) }
     public func gridCellUnsizedAxes(_ axes: Axis.Set) -> some View { self }
@@ -174,6 +184,7 @@ private struct Cell {
     let key: AnyHashable
     let view: AnyView
     let column: HorizontalAlignment?
+    let span: Int
     let changes: [(EnvironmentValues) -> EnvironmentValues]
 
     @MainActor init(_ piece: Piece) {
@@ -181,6 +192,7 @@ private struct Cell {
         key = piece.key
         view = Self.erase(piece.view)
         column = (piece.view as? any ColumnAligned)?.column
+        span = (piece.view as? any ColumnSpanning)?.span ?? 1
     }
 
     @MainActor private static func erase<V: View>(_ view: V) -> AnyView { AnyView(view) }
@@ -191,6 +203,15 @@ private struct CellRow {
     var height: CGFloat?
     /// Atravessa todas as colunas, como um traço entre as linhas.
     var isWide = false
+
+    /// A coluna em que cada célula começa.
+    var starts: [Int] {
+        var next = 0
+        return cells.map { cell in
+            defer { next += cell.span }
+            return next
+        }
+    }
 }
 
 private struct CellGrid: View {
@@ -258,6 +279,10 @@ private struct CellGrid: View {
         var lines = rows
         var widths: [CGFloat] = []
         var gaps: [CGFloat] = []
+        /// O espaço de uma célula: as colunas dela e os vãos entre elas.
+        func room(_ column: Int, _ span: Int) -> CGFloat {
+            widths[column..<column + span].reduce(0, +) + gaps[column..<column + span - 1].reduce(0, +)
+        }
         var alignments: [HorizontalAlignment] = []
         var verticals: [VerticalAlignment] = []
         switch plan {
@@ -272,17 +297,24 @@ private struct CellGrid: View {
                 CellRow(cells: Array(cells[$0..<min($0 + widths.count, cells.count)]))
             }
         case .natural:
-            let count = lines.filter { !$0.isWide }.map(\.cells.count).max() ?? 0
+            let count = lines.filter { !$0.isWide }.map { $0.cells.reduce(0) { $0 + $1.span } }.max() ?? 0
             widths = Array(repeating: 0, count: count)
             alignments = Array(repeating: alignment, count: count)
             for line in lines where !line.isWide {
-                for (column, cell) in line.cells.enumerated() {
+                for (column, cell) in zip(line.starts, line.cells) where cell.span == 1 {
                     widths[column] = max(widths[column], measure(cell, nil, line.height).width)
                     if let own = cell.column { alignments[column] = own }
                 }
             }
             gaps = Array(repeating: columnSpacing, count: count)
             verticals = Array(repeating: .center, count: count)
+            // Uma célula de várias colunas só alarga a última delas, e só o que faltar.
+            for line in lines where !line.isWide {
+                for (column, cell) in zip(line.starts, line.cells) where cell.span > 1 {
+                    let missing = CGFloat(measure(cell, nil, line.height).width) - room(column, cell.span)
+                    if missing > 0 { widths[column + cell.span - 1] += missing }
+                }
+            }
         }
 
         let columns = widths.reduce(0, +) + gaps.dropLast().reduce(0, +)
@@ -293,18 +325,20 @@ private struct CellGrid: View {
         var origins: [(AnyHashable, CGPoint)] = []
         for (index, line) in lines.enumerated() {
             if index > 0 { y += rowSpacing }
-            let sizes = line.cells.enumerated().map { column, cell in
-                measure(cell, line.isWide ? total : widths[column], line.height)
+            let starts = line.starts
+            let sizes = zip(starts, line.cells).map { column, cell in
+                measure(cell, line.isWide ? total : room(column, cell.span), line.height)
             }
             let height = line.height ?? sizes.map(\.height).max() ?? 0
             var x = line.isWide ? 0 : alignment.offset(columns, in: total)
-            for (column, cell) in line.cells.enumerated() {
-                let width = line.isWide ? total : widths[column]
+            for (index, cell) in line.cells.enumerated() {
+                let column = starts[index]
+                let width = line.isWide ? total : room(column, cell.span)
                 let across = line.isWide ? alignment : alignments[column]
                 let down = line.isWide ? VerticalAlignment.center : verticals[column]
                 origins.append((cell.key, CGPoint(
-                    x: x + across.offset(sizes[column].width, in: width), y: y + down.offset(sizes[column].height, in: height))))
-                x += width + (line.isWide ? 0 : gaps[column])
+                    x: x + across.offset(sizes[index].width, in: width), y: y + down.offset(sizes[index].height, in: height))))
+                x += width + (line.isWide ? 0 : gaps[column + cell.span - 1])
             }
             y += height
         }
