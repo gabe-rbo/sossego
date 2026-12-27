@@ -17,6 +17,8 @@ public struct SudokuHint: PuzzleHint, Equatable {
     /// As casas que formam o argumento, para destacar.
     public let evidence: [Int]
     public let explanation: String
+    /// O raciocínio inteiro, na ordem: cada eliminação necessária e, por último, o número. Vazio nos enganos.
+    public var steps: [SudokuStep] = []
 
     public var target: Int {
         switch move {
@@ -47,11 +49,15 @@ extension SudokuRules {
            let final = chain.last, let (cell, digit) = final.placement {
             let key = chain.dropLast().max { $0.technique < $1.technique }
             var text = ""
-            if let key { text = describe(key, grid: grid) + " " }
+            if let key {
+                text = describe(key, grid: grid) + " "
+                // O padrão pode depender das outras eliminações: o texto não deve dar a entender que não.
+                if chain.count > 2 { text = "Junto com outras eliminações: " + text }
+            }
             text += describe(final, grid: grid, after: key != nil)
             return SudokuHint(
                 reason: .deduction(key?.technique ?? final.technique), move: .place(cell: cell, digit: digit),
-                evidence: key.map { $0.pattern } ?? [cell], explanation: text)
+                evidence: key.map { $0.pattern } ?? [cell], explanation: text, steps: chain)
         }
         return state.values.indices.first { state.values[$0] == 0 }.map { i in
             SudokuHint(
@@ -69,29 +75,27 @@ extension SudokuRules {
             steps.append(step)
             if step.placement != nil { break }
         }
-        guard let last = steps.last, let placement = last.placement else { return nil }
+        guard steps.last?.placement != nil else { return nil }
 
-        // Tira, do último para o primeiro, cada eliminação sem a qual o número ainda é forçado.
+        // Tira, do último para o primeiro, cada eliminação sem a qual os outros padrões continuam de pé e o
+        // número continua forçado.
         var index = steps.count - 2
         while index >= 0 {
             var shorter = steps
             shorter.remove(at: index)
-            var test = start
-            for step in shorter.dropLast() { test.apply(step) }
-            if isForced(placement, by: last, in: test) { steps = shorter }
+            if stands(shorter, from: start) { steps = shorter }
             index -= 1
         }
         return steps
     }
 
-    /// Se o passo de escrever ainda vale sobre estes candidatos.
-    private static func isForced(
-        _ placement: (cell: Int, digit: Int), by step: SudokuStep, in candidates: SudokuCandidates
-    ) -> Bool {
-        let bit = UInt16.digit(placement.digit)
-        if step.technique == .nakedSingle { return candidates.masks[placement.cell] == bit }
-        let house = candidates.grid.houses[step.houses[0]]
-        return house.cells.filter { candidates.masks[$0] & bit != 0 } == [placement.cell]
+    private static func stands(_ steps: [SudokuStep], from start: SudokuCandidates) -> Bool {
+        var candidates = start
+        for step in steps {
+            guard candidates.supports(step) else { return false }
+            candidates.apply(step)
+        }
+        return true
     }
 
     // MARK: Textos

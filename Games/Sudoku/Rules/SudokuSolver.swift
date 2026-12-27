@@ -80,6 +80,39 @@ public struct SudokuCandidates: Sendable {
     /// Uma casa sem candidato mostra que algum número está errado.
     public var isBroken: Bool { values.indices.contains { values[$0] == 0 && masks[$0] == 0 } }
 
+    /// Se o padrão do passo ainda vale sobre estes candidatos, exatamente como foi descrito.
+    public func supports(_ step: SudokuStep) -> Bool {
+        let cells = step.pattern
+        func places(_ digits: UInt16, _ house: Int) -> Set<Int> {
+            Set(grid.houses[house].cells.filter { masks[$0] & digits != 0 })
+        }
+        if let (cell, digit) = step.placement {
+            let bit = UInt16.digit(digit)
+            return step.technique == .nakedSingle ? masks[cell] == bit : places(bit, step.houses[0]) == [cell]
+        }
+        switch step.technique {
+        case .lockedCandidate:
+            return places(step.digits, step.houses[0]) == Set(cells)
+        case .nakedPair, .nakedTriple:
+            return cells.allSatisfy { masks[$0] != 0 } && cells.reduce(0) { $0 | masks[$1] } == step.digits
+        case .hiddenPair, .hiddenTriple:
+            return step.digits.digits.allSatisfy { d in
+                let found = places(.digit(d), step.houses[0])
+                return !found.isEmpty && found.isSubset(of: cells)
+            }
+        case .xWing, .swordfish:
+            let size = step.technique == .xWing ? 2 : 3
+            let found = step.houses.prefix(size).reduce(into: Set<Int>()) { $0.formUnion(places(step.digits, $1)) }
+            return found == Set(cells)
+        case .xyWing:
+            let pivot = masks[cells[0]], a = masks[cells[1]], b = masks[cells[2]], z = step.digits
+            return pivot.nonzeroBitCount == 2 && pivot & z == 0 && a.nonzeroBitCount == 2
+                && b.nonzeroBitCount == 2 && a & z != 0 && b & z != 0 && a != b && (a | b) == pivot | z
+        case .hiddenSingleInBox, .nakedSingle, .hiddenSingle:
+            return false
+        }
+    }
+
     public mutating func apply(_ step: SudokuStep) {
         if let (i, d) = step.placement {
             values[i] = d

@@ -130,6 +130,71 @@ import Testing
         }
     }
 
+    /// O que a dica afirma precisa ser verdade sobre os candidatos que o jogador tem na tela. Conferido aqui,
+    /// sem usar o teste de padrões do solucionador.
+    @Test(arguments: [SudokuDifficulty.medium, .hard])
+    func everyHintArgumentHolds(difficulty: SudokuDifficulty) throws {
+        var eliminations = 0, alone = 0, joined = 0
+        for seed in UInt64(0)..<40 {
+            let size: SudokuSize = seed % 4 == 3 ? .six : .nine
+            var state = try SudokuRules.newGame(
+                options: .init(size: size, difficulty: difficulty, diagonals: seed % 5 == 4), seed: seed)
+            while !SudokuRules.status(of: state).isFinished {
+                let hint = try #require(SudokuRules.hint(for: state))
+                var candidates = SudokuCandidates(grid: state.grid, values: state.values)
+                for step in hint.steps {
+                    #expect(claimHolds(step, candidates), "\(hint.explanation) \(step)")
+                    candidates.apply(step)
+                }
+                if case .place(let cell, let digit) = hint.move { #expect(candidates.values[cell] == digit) }
+                if hint.steps.count == 2 {
+                    alone += 1
+                    #expect(!hint.explanation.hasPrefix("Junto"))
+                } else if hint.steps.count > 2 {
+                    joined += 1
+                    #expect(hint.explanation.hasPrefix("Junto"))
+                }
+                eliminations += hint.steps.count - 1
+                state = try #require(SudokuRules.applying(hint.move, to: state))
+            }
+        }
+        print("Sudoku \(difficulty), dicas com uma eliminação: \(alone), com várias: \(joined)")
+        #expect(eliminations > 0 && alone > 0)
+    }
+
+    private func claimHolds(_ step: SudokuStep, _ candidates: SudokuCandidates) -> Bool {
+        let masks = candidates.masks, houses = candidates.grid.houses
+        let digits = step.digits.digits
+        func places(_ d: Int, _ h: Int) -> [Int] { houses[h].cells.filter { masks[$0] & .digit(d) != 0 } }
+        if let (cell, digit) = step.placement {
+            return masks[cell] == .digit(digit) || step.houses.contains { places(digit, $0) == [cell] }
+        }
+        switch step.technique {
+        case .lockedCandidate:
+            let found = places(digits[0], step.houses[0])
+            return !found.isEmpty && found.allSatisfy(houses[step.houses[1]].cells.contains)
+        case .nakedPair, .nakedTriple:
+            return step.pattern.allSatisfy { masks[$0] != 0 && masks[$0] & ~step.digits == 0 }
+                && step.pattern.count == digits.count
+        case .hiddenPair, .hiddenTriple:
+            return digits.allSatisfy { places($0, step.houses[0]).allSatisfy(step.pattern.contains) }
+                && step.pattern.count == digits.count
+        case .xWing, .swordfish:
+            let size = step.houses.count / 2
+            let covered = step.houses.suffix(size).flatMap { houses[$0].cells }
+            return step.houses.prefix(size).allSatisfy { places(digits[0], $0).allSatisfy(covered.contains) }
+        case .xyWing:
+            let pivot = masks[step.pattern[0]].digits
+            let wings = step.pattern.dropFirst().map { masks[$0].digits }
+            // Qualquer que seja o número do meio, uma das pontas vira z.
+            return pivot.count == 2 && pivot.allSatisfy { p in
+                wings.contains { $0.count == 2 && $0.contains(p) && $0.contains(digits[0]) }
+            }
+        case .hiddenSingleInBox, .nakedSingle, .hiddenSingle:
+            return false
+        }
+    }
+
     @Test func pointsOutMistakesFirst() throws {
         let start = try SudokuRules.newGame(options: .init(difficulty: .medium), seed: 5)
         let solution = ExactCover(side: 9, diagonals: false).solutions(of: start.givens, limit: 2)[0]
