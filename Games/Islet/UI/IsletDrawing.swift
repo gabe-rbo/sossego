@@ -153,6 +153,30 @@ struct IsletDrawing {
         }
     }
 
+    /// A obra como ficaria em `cursor`, a área que ela enxerga e a conta.
+    func drawPreview(
+        _ building: Building, at cursor: GridPoint, in state: IsletState, _ context: inout GraphicsContext
+    ) {
+        let value = IsletRules.value(of: building, at: cursor, in: state)
+        let cell = rect(cursor)
+        let reach = CGFloat(IsletRules.reach) * unit
+        context.stroke(Path(roundedRect: cell.insetBy(dx: -reach, dy: -reach), cornerRadius: unit * 0.3),
+                       with: .color(Theme.selection.opacity(0.7)),
+                       style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+        var ghost = context
+        ghost.opacity = 0.8
+        draw(building, in: cell, &ghost)
+        context.stroke(Path(roundedRect: cell, cornerRadius: unit * 0.2), with: .color(Theme.selection),
+                       lineWidth: 2)
+        // Cada parcela no pé da sua casa, e o total no pé da casa apontada: assim não se cobrem.
+        for part in value.parts {
+            let other = rect(part.point)
+            tag(part.points, at: CGPoint(x: other.midX, y: other.maxY - unit * 0.18), &context)
+        }
+        tag(value.total, at: CGPoint(x: cell.midX, y: min(cell.maxY, size.height - unit * 0.3)), scale: 1.5,
+            &context)
+    }
+
     /// Um número sobre uma casa, verde se soma e vermelho se tira.
     func tag(_ points: Int, at center: CGPoint, scale: CGFloat = 1, _ context: inout GraphicsContext) {
         let text = context.resolve(

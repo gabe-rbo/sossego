@@ -85,23 +85,7 @@ struct IsletBoard: View {
         context.fill(spots, with: .color(Theme.cell.opacity(0.75)))
 
         guard let cursor, IsletRules.canBuild(selected, at: cursor, in: state) else { return }
-        let value = IsletRules.value(of: selected, at: cursor, in: state)
-        let cell = drawing.rect(cursor)
-        let reach = CGFloat(IsletRules.reach) * drawing.unit
-        context.stroke(Path(roundedRect: cell.insetBy(dx: -reach, dy: -reach), cornerRadius: drawing.unit * 0.3),
-                       with: .color(Theme.selection.opacity(0.7)),
-                       style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        var ghost = context
-        ghost.opacity = 0.8
-        drawing.draw(selected, in: cell, &ghost)
-        context.stroke(Path(roundedRect: cell, cornerRadius: drawing.unit * 0.2), with: .color(Theme.selection),
-                       lineWidth: 2)
-        for part in value.parts {
-            let other = drawing.rect(part.point)
-            drawing.tag(part.points, at: CGPoint(x: other.midX, y: other.maxY - drawing.unit * 0.18), &context)
-        }
-        drawing.tag(value.total, at: CGPoint(x: cell.midX, y: max(drawing.unit * 0.3, cell.minY)), scale: 1.5,
-                    &context)
+        drawing.drawPreview(selected, at: cursor, in: state, &context)
     }
 
     // MARK: Lateral
@@ -173,6 +157,11 @@ struct IsletBoard: View {
                     .buttonStyle(.glassProminent)
                     .disabled(!state.offer.isEmpty)
             }
+            if !session.status.isFinished, state.offer.isEmpty {
+                Button("Encerrar a vila", systemImage: "flag.checkered") { session.play(.finish) }
+                    .buttonStyle(.glass)
+                    .help("Terminar agora e guardar os pontos")
+            }
         }
         .frame(width: 190)
     }
@@ -203,6 +192,16 @@ struct IsletBoard: View {
         }
         if press.key == .space || press.key == .return {
             build()
+            return .handled
+        }
+        if press.characters.lowercased() == "n" {
+            session.play(.sail)
+            return .handled
+        }
+        // Com lotes à espera, 1 e 2 ficam com um deles.
+        if !state.offer.isEmpty {
+            guard let number = Int(press.characters), state.offer.indices.contains(number - 1) else { return .ignored }
+            session.play(.take(number - 1))
             return .handled
         }
         // Os números escolhem entre as obras que estão na mão, na ordem da lista.

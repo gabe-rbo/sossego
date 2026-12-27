@@ -134,6 +134,8 @@ public enum IsletMove: Codable, Equatable, Sendable {
     case take(Int)
     /// Vai para a próxima ilha.
     case sail
+    /// Encerra a vila, mesmo com obras na mão.
+    case finish
 }
 
 public struct IsletState: Codable, Equatable, Sendable {
@@ -153,6 +155,8 @@ public struct IsletState: Codable, Equatable, Sendable {
     var step: Int
     /// Dois lotes para escolher, quando a meta foi batida.
     public var offer: [Pack] = []
+    /// O jogador deu a vila por pronta.
+    public var isOver = false
     var random: SeededGenerator
 
     /// Pontos na ilha que liberam a viagem para a próxima.

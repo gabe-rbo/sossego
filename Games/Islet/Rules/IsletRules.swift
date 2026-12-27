@@ -6,7 +6,7 @@ public enum IsletRules: GameRules {
     public typealias State = IsletState
     public typealias Move = IsletMove
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = IsletOptions()
 
     /// Até onde uma obra enxerga, contando na diagonal.
@@ -27,6 +27,7 @@ public enum IsletRules: GameRules {
     }
 
     public static func status(of state: IsletState) -> GameStatus {
+        if state.isOver { return .finished(.lost) }
         if !state.offer.isEmpty || state.canSail { return .playing }
         return Building.allCases.contains { state.count($0) > 0 && hasRoom(for: $0, in: state) }
             ? .playing : .finished(.lost)
@@ -55,6 +56,9 @@ public enum IsletRules: GameRules {
             next.grounds = island(&next.random)
             next.buildings = Array(repeating: nil, count: next.grounds.count)
             add(Pack([.house, .house, .farm]), to: &next)
+        case .finish:
+            guard state.offer.isEmpty else { return nil }
+            next.isOver = true
         }
         offerIfReached(&next)
         return next

@@ -94,6 +94,16 @@ private func moves(_ state: IsletState) -> [IsletMove] {
         #expect(Rules.reveals(.sail, from: state, to: next))
     }
 
+    @Test func theVillageCanBeClosedWithBuildingsInHand() throws {
+        var state = try meadow(hand: [.sawmill: 2])
+        state.score = 40
+        state.goal = 100
+        let closed = try #require(Rules.applying(.finish, to: state))
+        #expect(Rules.status(of: closed) == .finished(.lost) && closed.score == 40)
+        #expect(Rules.applying(.build(.sawmill, GridPoint(5, 5)), to: closed) == nil)
+        #expect(Rules.applying(.finish, to: closed) == nil)
+    }
+
     @Test func randomGamesEndAndSurviveSaving() throws {
         for seed in UInt64(1)...30 {
             let match = try checkRules(

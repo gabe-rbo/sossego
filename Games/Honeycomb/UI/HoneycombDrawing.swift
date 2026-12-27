@@ -141,6 +141,29 @@ enum HoneycombDrawing {
         }
     }
 
+    /// A peça como ficaria na casa e quanto ela renderia.
+    static func preview(
+        _ tile: HexTile, at cell: HexCell, gain: Int, in layout: HexLayout, _ context: inout GraphicsContext
+    ) {
+        var ghost = context
+        ghost.opacity = 0.85
+        draw([(cell, tile)], in: layout, &ghost)
+        context.stroke(layout.outline(cell), with: .color(Theme.selection), lineWidth: max(2, layout.radius * 0.1))
+        let text = context.resolve(
+            Text("+\(gain)")
+                .font(.system(size: max(12, layout.radius * 0.45), weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.ink))
+        let size = text.measure(in: CGSize(width: 200, height: 100))
+        let middle = layout.center(cell)
+        // Acima da peça, mas nunca além da borda de cima do campo.
+        let above = CGPoint(x: middle.x, y: max(size.height / 2 + 4, middle.y - layout.radius * 1.15))
+        context.fill(
+            Path(roundedRect: CGRect(x: above.x - size.width / 2 - 8, y: above.y - size.height / 2 - 3,
+                                     width: size.width + 16, height: size.height + 6), cornerRadius: 9),
+            with: .color(Theme.cell))
+        context.draw(text, at: above)
+    }
+
     /// Uma etiqueta redonda com o quanto falta de um pedido.
     static func badge(_ text: String, terrain: Terrain, at point: CGPoint, size: CGFloat,
                       _ context: inout GraphicsContext) {

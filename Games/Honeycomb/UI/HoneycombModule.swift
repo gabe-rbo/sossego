@@ -62,10 +62,13 @@ private struct HoneycombScreen: View {
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }
         }
-        // Só a partida terminada vira recorde: desfazer não conta.
+        // Só a partida terminada vira recorde. Ao sair do fim (desfazendo ou recomeçando), relê o recorde.
         .onChange(of: session.status) {
-            guard session.status.isFinished, let score = session.state?.score else { return }
-            records.submit(score, mode: session.options.recordMode)
+            if !session.status.isFinished {
+                best = records.best(session.options.recordMode)
+            } else if let score = session.state?.score {
+                records.submit(score, mode: session.options.recordMode)
+            }
         }
         .onChange(of: session.options) { best = records.best(session.options.recordMode) }
     }

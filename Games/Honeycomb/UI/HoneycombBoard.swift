@@ -79,22 +79,8 @@ struct HoneycombBoard: View {
         guard let cursor, let current = state.current else { return }
         let move = HexMove(cursor, turns: turns)
         guard let after = HoneycombRules.applying(move, to: state) else { return }
-        var ghost = context
-        ghost.opacity = 0.85
-        HoneycombDrawing.draw([(cursor, current.turned(turns))], in: layout, &ghost)
-        context.stroke(layout.outline(cursor), with: .color(Theme.selection), lineWidth: max(2, layout.radius * 0.1))
-        let gain = after.score - state.score
-        let middle = layout.center(cursor)
-        let above = CGPoint(x: middle.x, y: middle.y - layout.radius * 1.15)
-        let text = Text("+\(gain)").font(.system(size: max(12, layout.radius * 0.45), weight: .bold, design: .rounded))
-            .foregroundStyle(Theme.ink)
-        let resolved = context.resolve(text)
-        let size = resolved.measure(in: CGSize(width: 200, height: 100))
-        context.fill(
-            Path(roundedRect: CGRect(x: above.x - size.width / 2 - 8, y: above.y - size.height / 2 - 3,
-                                     width: size.width + 16, height: size.height + 6), cornerRadius: 9),
-            with: .color(Theme.cell))
-        context.draw(resolved, at: above)
+        HoneycombDrawing.preview(current.turned(turns), at: cursor, gain: after.score - state.score,
+                                 in: layout, &context)
     }
 
     // MARK: Lateral
