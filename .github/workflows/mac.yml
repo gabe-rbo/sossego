@@ -1,7 +1,7 @@
 name: Mac
 
-# A pedido, ou quando uma versão recebe uma etiqueta como v0.1.0. Nunca publica: deixa um rascunho em Releases, e
-# alguém confere e publica.
+# Só a pedido. Nunca publica: deixa um rascunho em Releases, e alguém confere e publica. Não use etiquetas como
+# gatilho: publicar o rascunho cria a etiqueta, e isso montaria tudo de novo por cima da versão conferida.
 on:
   workflow_dispatch:
     inputs:
@@ -12,8 +12,6 @@ on:
         description: Deixar o rascunho em Releases
         type: boolean
         default: true
-  push:
-    tags: ["v*"]
 
 permissions:
   contents: write
@@ -33,7 +31,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Versão
         env:
-          PEDIDA: ${{ inputs.versao || github.ref_name }}
+          PEDIDA: ${{ inputs.versao }}
         run: |
           versao="${PEDIDA#v}"
           [[ "$versao" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Versão inválida: $versao" >&2; exit 1; }
@@ -60,11 +58,13 @@ jobs:
             .build-pacote/Sossego-mac.zip.sha256
           include-hidden-files: true
       - name: Rascunho em Releases
-        if: github.event_name == 'push' || inputs.rascunho
+        if: inputs.rascunho
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "v$VERSION" >/dev/null 2>&1 ||
+          rascunho="$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null || echo nenhum)"
+          [ "$rascunho" != false ] || { echo "A versão $VERSION já foi publicada. Use outro número." >&2; exit 1; }
+          [ "$rascunho" = true ] ||
             gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Sossego $VERSION" \
               --notes "Como instalar: https://github.com/$GITHUB_REPOSITORY/blob/main/INSTALAR.md"
           gh release upload "v$VERSION" --clobber "$SCRATCH/Sossego-mac.zip" "$SCRATCH/Sossego-mac.zip.sha256"

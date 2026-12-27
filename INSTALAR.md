@@ -18,6 +18,12 @@ curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh |
 O [instalador](instalar.sh) confere se o Mac serve e se o arquivo chegou inteiro, e põe o app na pasta Aplicativos. Para
 atualizar, rode a mesma linha de novo: as partidas ficam.
 
+Se a sua conta não for de administrador, instale só para você:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh | DESTINO=~/Applications bash
+```
+
 **Bom saber:** o que chega por esse caminho não passa pela verificação que o macOS faz na primeira abertura, e por isso
 nenhum aviso aparece. Você está confiando neste repositório. Se preferir que o macOS pergunte, use o jeito 2.
 

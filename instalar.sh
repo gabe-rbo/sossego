@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh | bash
 #
 # Variáveis:
-#   DESTINO=~/Applications   pasta de instalação; sem ela, /Applications
+#   DESTINO=~/Applications   pasta de instalação; sem ela, /Applications. Vai depois do cano: | DESTINO=... bash
 #   ORIGEM=...               de onde baixar Sossego-mac.zip e o .sha256; serve para testar
 #
 # O que chega pelo curl não recebe a marca de "baixado da internet". Por isso o macOS não faz a verificação da
@@ -25,7 +25,8 @@ instalar() {
     [ "${versao%%.*}" -ge 26 ] || falhar "o Sossego precisa do macOS 26 ou mais novo. Este Mac tem o $versao."
 
     mkdir -p "$destino" 2>/dev/null || true
-    [ -w "$destino" ] || falhar "sem permissão para escrever em $destino. Tente com DESTINO=~/Applications."
+    [ -w "$destino" ] || falhar "sem permissão para escrever em $destino. Para instalar só para você, use:
+  curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh | DESTINO=~/Applications bash"
 
     pasta="$(mktemp -d)"
     trap 'rm -rf "$pasta"' EXIT

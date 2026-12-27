@@ -20,7 +20,8 @@ dentro do app, em **Como jogar** (⌘?).
 | P | Pausar, nos jogos em tempo real |
 
 Nos jogos por jogadas, desfazer não tem limite, a não ser quando algo escondido apareceu: uma carta comprada, um dado
-lançado, uma casa aberta. Os jogos em tempo real não têm desfazer e pausam sozinhos quando você sai da janela.
+lançado, uma casa aberta. Os jogos em tempo real não têm desfazer, fora as obras de
+Alvará e Azulejaria (tecla **Z**), e pausam sozinhos quando você sai da janela.
 
 ## Computador
 
@@ -40,7 +41,7 @@ Em 24 jogos por jogadas, cada pessoa pode jogar no próprio Mac, com todos no me
 1. Quem vai abrir a sala entra no jogo, clica em **Jogar em sala**, escolhe um nome e clica em **Abrir sala**.
 2. Aparece um código, como `ABC-234`. Passe-o para as outras pessoas.
 3. Elas clicam em **Entrar em uma sala**, na biblioteca, e digitam o código.
-4. Quem abriu escolhe as opções e clica em **Começar**. Nos jogos que aceitam, os lugares que sobrarem ficam com o computador.
+4. Quando alguém entra, quem abriu escolhe as opções e clica em **Começar**. Nos jogos que aceitam, os lugares que sobrarem ficam com o computador.
 
 O macOS pode pedir permissão para o app usar a rede local: aceite, ou as salas não funcionam. O Mac que abriu a sala conduz
 a partida, e ela acaba se ele sair. Em sala não há desfazer. Redes de hotel, escola ou empresa às vezes impedem que os
