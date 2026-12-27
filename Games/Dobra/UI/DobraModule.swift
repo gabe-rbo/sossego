@@ -76,7 +76,8 @@ private struct DobraScreen: View {
 
     private func caption(_ state: DobraState) -> String {
         let best = max(records.best(mode), state.score)
-        let goal = state.hasReachedGoal ? "meta \(1 << state.goal) cumprida" : "meta \(1 << state.goal)"
-        return "\(state.side) × \(state.side), \(goal) · \(quantity(state.score, "ponto", "pontos")) · recorde \(tally(best))"
+        // O tamanho se vê no tabuleiro; sem ele, pontos e recorde de milhões cabem na janela menor.
+        let goal = state.hasReachedGoal ? "Meta cumprida" : "Meta \(1 << state.goal)"
+        return "\(goal) · \(quantity(state.score, "ponto", "pontos")) · recorde \(tally(best))"
     }
 }
