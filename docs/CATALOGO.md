@@ -49,6 +49,8 @@ a aparência do jogo.
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
 | Fuxico, inspirado em Azul ★ | Tabuleiro |
 | Empório, inspirado em Splendor ★ | Tabuleiro |
+| Tropeada, inspirada em Ticket to Ride ★ | Tabuleiro |
+| Rincão, inspirado em Catan ★ | Tabuleiro |
 | Favo, inspirado em Dorfromantik ★ | Tabuleiro |
 | Ilhéu, inspirado em Islanders ★ | Tabuleiro |
 | Arraial, inspirado em Kingdom Rush ★ | Ação e estratégia |
@@ -204,8 +206,8 @@ Todos contra o computador, com os cinco níveis. Os que têm informação escond
 | Blokus ★ ✓ | Encaixar peças que só se tocam pelas pontas | D |
 | Love Letter ★ ✓ | Dedução rápida com 16 cartas | M |
 | Coup ★ ✓ | Blefe com papéis escondidos | D |
-| Ticket to Ride ★ | Ligar cidades com cartas coloridas | D |
-| Catan ★ | Produzir, trocar e construir em uma ilha | XD |
+| Ticket to Ride ★ ✓ | Ligar cidades com cartas coloridas | D |
+| Catan ★ ✓ | Produzir, trocar e construir em uma ilha | XD |
 
 ## Ação e estratégia
 
