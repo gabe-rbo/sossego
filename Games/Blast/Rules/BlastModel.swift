@@ -79,11 +79,11 @@ public enum BlastItem: UInt8, Codable, CaseIterable, Hashable, Sendable {
     public var explanation: String {
         switch self {
         case .powder: "o estouro vai uma casa mais longe"
-        case .satchel: "uma bomba a mais de cada vez"
+        case .satchel: "um pote a mais de cada vez"
         case .sandals: "o tatu anda mais depressa"
-        case .kick: "andar contra uma bomba a manda deslizando"
+        case .kick: "andar contra um pote o manda deslizando"
         case .shell: "aguenta um estouro"
-        case .claw: "cava um caixote sem bomba"
+        case .claw: "cava um caixote sem gastar pote"
         }
     }
 }

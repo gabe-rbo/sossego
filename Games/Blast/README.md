@@ -2,13 +2,13 @@
 
 _Tatus, potes de pólvora e uma pedreira cheia de caixotes._
 
-Tatus, potes de pólvora e uma pedreira cheia de caixotes. Uma ou duas pessoas no mesmo teclado, contra até três tatus do computador.
+Um jogo de bombas em tempo real, para uma ou duas pessoas no mesmo teclado, contra até três tatus do computador.
 
 ## Regras
 
 - Solte potes de pólvora para quebrar **caixotes** e derrubar os outros tatus. O estouro sai em cruz, para na rocha e no primeiro caixote, e acende os outros potes que alcançar. Ele também pega você.
 - O último tatu de pé leva a **rodada**. Quem levar as rodadas combinadas ganha a partida.
-- Caixotes deixam reforços: **Pólvora**, o estouro vai uma casa mais longe; **Bornal**, uma bomba a mais de cada vez; **Alpercata**, o tatu anda mais depressa; **Coice**, andar contra uma bomba a manda deslizando; **Casco**, aguenta um estouro; **Unha**, cava um caixote sem bomba.
+- Caixotes deixam reforços: **Pólvora**, o estouro vai uma casa mais longe; **Bornal**, um pote a mais de cada vez; **Alpercata**, o tatu anda mais depressa; **Coice**, andar contra um pote o manda deslizando; **Casco**, aguenta um estouro; **Unha**, cava um caixote sem gastar pote.
 - Quando o tempo acaba, a **chuva** alaga a pedreira de fora para dentro, um anel por vez, e o meio uma casa de cada vez. As casas que vão alagar piscam antes. A água derruba até quem tem casco.
 
 ## Controles
