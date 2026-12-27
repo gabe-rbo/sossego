@@ -268,7 +268,7 @@ jobs:
             # Um aviso de que falta algo também é uma janela, mas com outro nome.
             if ($app.MainWindowTitle -notlike '*Sossego*' -and -not $jogo) { "Não é a janela do Sossego."; exit 1 }
             # Esta máquina tem bibliotecas que um Windows novo não tem: as do programa precisam vir da pasta dele.
-            $fora = $app.Modules | Where-Object { $_.ModuleName -match '^(vcruntime|msvcp|concrt|swift|Foundation|dispatch|BlocksRuntime)' -and $_.FileName -notlike "$pasta\*" -and $_.FileName -notlike '*WindowsApps*' }
+            $fora = $app.Modules | Where-Object { $_.ModuleName -match '^(vcruntime|msvcp\d|concrt|swift|Foundation|dispatch|BlocksRuntime)' -and $_.FileName -notlike "$pasta\*" -and $_.FileName -notlike '*WindowsApps*' }
             if ($fora) { "De fora da pasta:"; $fora.FileName; exit 1 }
             Stop-Process $app
             Start-Sleep 1

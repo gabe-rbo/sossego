@@ -171,3 +171,10 @@ extension Font {
     /// Os algarismos da Segoe UI já têm todos a mesma largura.
     public func monospacedDigit() -> Font { self }
 }
+
+/// O tamanho de uma linha de texto na letra do sistema, para achar lugar para um nome antes de desenhar.
+public func textSize(_ string: String, size: CGFloat, weight: Font.Weight = .regular, design: Font.ExtraDesign? = nil) -> CGSize {
+    let run = TextRun(string: string, size: size, weight: weight.number, design: design == .serif ? .serif : .standard)
+    let box = DrawingSystem.measurer.size(of: run, width: .infinity)
+    return CGSize(width: box.width.rounded(.up), height: box.height.rounded(.up))
+}

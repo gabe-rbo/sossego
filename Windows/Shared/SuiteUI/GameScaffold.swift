@@ -1,5 +1,7 @@
 import PortUI
 import SuiteCore
+import protocol SwiftCrossUI.ObservableObject
+import class SwiftCrossUI.Published
 
 /// O que dizer quando a partida acaba.
 public struct GameResult: Equatable {
@@ -247,9 +249,12 @@ extension EnvironmentValues {
 }
 
 /// A barra fica fora da tela do jogo, como no Mac: o que um jogo põe por cima dele todo, como uma campanha, não a cobre.
-@MainActor @Observable final class GameBarHost {
+///
+/// Não pode ser `@Observable`: o SwiftCrossUI passaria a mudança também às telas de fora, que refazem o jogo, que
+/// publica a barra de novo, sem fim. Assim só `ShownBar` fica sabendo.
+@MainActor final class GameBarHost: SwiftCrossUI.ObservableObject {
     static let shared = GameBarHost()
-    private(set) var bar: AnyView?
+    @SwiftCrossUI.Published private(set) var bar: AnyView?
     func show(_ bar: AnyView?) { self.bar = bar }
 }
 
@@ -268,7 +273,8 @@ public struct GameScreen: View {
 }
 
 private struct ShownBar: View {
-    var body: some View { if let bar = GameBarHost.shared.bar { bar } }
+    @State private var host = GameBarHost.shared
+    var body: some View { if let bar = host.bar { bar } }
 }
 
 /// O nome do jogo, a situação da partida e os botões. Os que vêm de fora da moldura ficam antes.

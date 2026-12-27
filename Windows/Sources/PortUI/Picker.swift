@@ -15,6 +15,8 @@ public struct TaggedText: View, PickerContent {
     let value: AnyHashable
     public var body: some View { text }
     public var pickerItems: [PickerItem] { [PickerItem(title: text.string, value: value)] }
+    /// Uma opção não tem dica própria no Windows; a do seletor inteiro continua valendo.
+    public func help(_ text: String) -> TaggedText { self }
 }
 
 extension Text {
@@ -135,4 +137,16 @@ extension ForEach where Content: View, Data == Range<Int>, ID == Int {
 // O construtor de views embrulha cada opção nestes tipos.
 extension TupleView1: PickerContent where View0: PickerContent {
     public var pickerItems: [PickerItem] { view0.pickerItems }
+}
+
+extension Slider {
+    /// O nome só existe para quem lê a tela em voz alta. O valor é arredondado ao passo antes de chegar a quem usa.
+    public init<Label: View>(
+        value: Binding<Double>, in range: ClosedRange<Double>, step: Double, @ViewBuilder label: () -> Label
+    ) {
+        self.init(value: Binding(get: { value.wrappedValue }, set: { new in
+            let snapped = range.lowerBound + ((new - range.lowerBound) / step).rounded() * step
+            value.wrappedValue = min(range.upperBound, max(range.lowerBound, snapped))
+        }), in: range)
+    }
 }
