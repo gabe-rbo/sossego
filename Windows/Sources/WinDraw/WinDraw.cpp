@@ -20,7 +20,7 @@ using Microsoft::WRL::ComPtr;
 // Do microsoft.ui.xaml.media.dxinterop.h, do Windows App SDK. O identificador é diferente do da versão antiga do Windows.
 struct __declspec(uuid("cb833102-d5d1-448b-a31a-52a9509f24e6")) __declspec(novtable) SurfaceSourceWithD2D : public IUnknown {
     virtual HRESULT STDMETHODCALLTYPE SetDevice(IUnknown *device) = 0;
-    virtual HRESULT STDMETHODCALLTYPE BeginDraw(REFRECT updateRect, REFIID iid, void **updateObject, POINT *offset) = 0;
+    virtual HRESULT STDMETHODCALLTYPE BeginDraw(const RECT& updateRect, REFIID iid, void **updateObject, POINT *offset) = 0;
     virtual HRESULT STDMETHODCALLTYPE EndDraw() = 0;
     virtual HRESULT STDMETHODCALLTYPE SuspendDraw() = 0;
     virtual HRESULT STDMETHODCALLTYPE ResumeDraw() = 0;

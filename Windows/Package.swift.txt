@@ -55,7 +55,8 @@ let interface: [Target] = [
     ] + ["WinUI", "UWP", "CWinRT", "WinAppSDK", "WindowsFoundation"].map {
         .product(name: $0, package: "swift-winui", condition: .when(platforms: [.windows]))
     }),
-    .target(name: "WinDraw", linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
+    // A biblioteca de C++ do Visual Studio pede um clang mais novo que o do Swift, mas funciona com este.
+    .target(name: "WinDraw", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")], linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
         .linkedLibrary($0, .when(platforms: [.windows]))
     }),
     .executableTarget(name: "PortProbe", dependencies: [
@@ -71,5 +72,6 @@ let package = Package(
         .package(url: "https://github.com/moreSwift/swift-cross-ui", revision: "d5a02e1cb2cc804726c6deae5e95e7032d0dac70"),
         .package(url: "https://github.com/moreSwift/swift-winui", .upToNextMinor(from: "0.2.2")),
     ],
-    targets: shared + games + (rulesOnly ? [] : interface)
+    targets: shared + games + (rulesOnly ? [] : interface),
+    cxxLanguageStandard: .cxx17
 )
