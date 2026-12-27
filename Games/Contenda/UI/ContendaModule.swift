@@ -9,7 +9,7 @@ public enum ContendaModule: GameModule {
     public static let info = GameInfo(
         id: "contenda",
         title: "Contenda",
-        tagline: "Junte tropas, cruze as divisas e cumpra seu objetivo antes dos outros.",
+        tagline: "Junte tropas, cruze divisas e cumpra seu objetivo primeiro.",
         family: .board,
         rules: [
             "Cada um recebe um **objetivo secreto**: conquistar regiões, ter muitas terras ou eliminar alguém. Vence quem o cumprir primeiro, na própria vez.",

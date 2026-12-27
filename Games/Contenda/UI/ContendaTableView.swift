@@ -207,7 +207,7 @@ struct ContendaTableView: View {
                 Text(sentence)
                     .font(.headline)
                     .lineLimit(isNarrow ? 2 : 1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: isNarrow ? 32 : 24, alignment: .leading)
                 if !isNarrow { controls }
                 extras
@@ -298,7 +298,7 @@ struct ContendaTableView: View {
         } label: {
             HStack(spacing: 6) {
                 Text(title).monospacedDigit()
-                Text(key).font(.caption).opacity(0.65).accessibilityHidden(true)
+                Text(key).font(.caption).opacity(0.85).accessibilityHidden(true)
             }
             .fixedSize()
         }
@@ -316,7 +316,7 @@ struct ContendaTableView: View {
     }
 
     private var extras: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 12) {
             Toggle("Acelerar os outros", systemImage: "forward.fill", isOn: $isFast)
                 .toggleStyle(.button)
                 .help(isFast ? "Os outros jogam depressa (F)" : "Acelerar as jogadas dos outros (F)")
@@ -343,7 +343,7 @@ struct ContendaTableView: View {
             HStack(spacing: 7) {
                 Image(systemName: "scope").foregroundStyle(.tint).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(ContendaText.goal(view.goal, table)).font(.callout.weight(.medium)).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(ContendaText.goal(view.goal, table)).font(.callout.weight(.medium)).lineLimit(2).minimumScaleFactor(0.85)
                     if table.isAlive[me] { Text(ContendaText.progress(view.goal, table, seat: me)).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
@@ -358,7 +358,6 @@ struct ContendaTableView: View {
         Text("\(Text(ContendaText.name(seat)).fontWeight(.semibold))  \(Text(ContendaText.goal(goals[seat], table)).foregroundStyle(.secondary))")
             .font(.caption)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -527,7 +526,7 @@ private struct PlayerStrip: View {
             }
             .frame(width: isTight ? 17 : 20, height: 22)
             VStack(alignment: .leading, spacing: 1) {
-                Text(ContendaText.name(seat)).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).strikethrough(!isAlive)
+                Text(ContendaText.name(seat)).font(.caption.weight(.semibold)).lineLimit(1).strikethrough(!isAlive)
                 if isAlive {
                     // Com muita gente ou exércitos enormes, some o que cabe na dica.
                     ViewThatFits(in: .horizontal) {
@@ -540,7 +539,7 @@ private struct PlayerStrip: View {
                             count("map.fill", table.lands(seat))
                             count("person.fill", table.army(seat))
                         }
-                        Text("\(table.lands(seat)) · \(table.army(seat))").font(.caption.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+                        Text("\(table.lands(seat)) · \(table.army(seat))").font(.caption.monospacedDigit()).lineLimit(1)
                     }
                 } else {
                     Text("Eliminado").font(.caption2).foregroundStyle(.secondary)

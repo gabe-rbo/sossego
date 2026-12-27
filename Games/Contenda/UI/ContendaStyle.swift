@@ -63,7 +63,7 @@ enum ContendaStyle {
         context.fill(shape, with: .color(piece(owner)))
         context.stroke(shape, with: .color(.white.opacity(0.85)), lineWidth: max(1, radius * 0.1))
         let digits = String(troops).count
-        context.draw(Text("\(troops)").font(.system(size: radius * (digits > 2 ? 0.8 : digits > 1 ? 1 : 1.2), weight: .bold, design: .rounded)).foregroundStyle(.white),
+        context.draw(Text("\(troops)").font(.system(size: radius * (digits > 2 ? 0.92 : digits > 1 ? 1 : 1.2), weight: .bold, design: .rounded)).foregroundStyle(.white),
                      at: CGPoint(x: center.x, y: center.y + (owner == 5 ? radius * 0.1 : 0)))
     }
 

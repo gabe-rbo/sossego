@@ -3,19 +3,44 @@ import SuiteUI
 import SwiftUI
 
 /// Do papel para a tela.
-struct MapFrame {
+@MainActor struct MapFrame {
     let world: World
     let unit: CGFloat
     let origin: CGPoint
+    let labels: MapLabels
 
     init(_ world: World, in size: CGSize) {
         self.world = world
         unit = max(0.1, min(size.width / world.shape.width, size.height / world.shape.height))
         origin = CGPoint(x: (size.width - unit * world.shape.width) / 2, y: (size.height - unit * world.shape.height) / 2)
+        labels = Self.labels(world, unit, margin: origin.x)
+    }
+
+    /// Achar lugar para os nomes custa mais que desenhar: guarda o do último tamanho de cada mapa.
+    private static var known: [Int: (unit: CGFloat, margin: CGFloat, labels: MapLabels)] = [:]
+
+    private static func labels(_ world: World, _ size: CGFloat, margin: CGFloat) -> MapLabels {
+        // De quarto em quarto de ponto, para que arrastar a borda da janela não refaça tudo a cada quadro.
+        let unit = max(0.1, (size * 4).rounded(.down) / 4)
+        // Além de cem pontos, o nome já estaria longe da região. A folga é para o mapa crescer até o próximo cálculo.
+        let margin = min(100, (max(0, margin - 6) / 10).rounded(.down) * 10)
+        if let last = known[world.count], last.unit == unit, last.margin == margin { return last.labels.enlarged(by: size / unit) }
+        let labels = MapLabels(world, unit: unit, margin: margin) { text, size in
+            let box = textSize(text, size: size, weight: .medium)
+            return (box.width, box.height)
+        } region: { text, size in
+            let box = textSize(text, size: size, weight: .semibold, design: .serif)
+            // Espaço para o sinal que marca as regiões do objetivo.
+            return (box.width + size * 1.5, box.height)
+        }
+        known[world.count] = (unit, margin, labels)
+        return labels.enlarged(by: size / unit)
     }
 
     func point(_ point: MapPoint) -> CGPoint { CGPoint(x: origin.x + point.x * unit, y: origin.y + point.y * unit) }
-    func center(_ place: Int) -> CGPoint { point(world.shape.centers[place]) }
+    func center(_ place: Int) -> CGPoint { spot(labels.tokens[place]) }
+    /// De uma posição medida em pontos para a tela.
+    func spot(_ point: MapPoint) -> CGPoint { CGPoint(x: origin.x + point.x, y: origin.y + point.y) }
     func place(at location: CGPoint) -> Int? { world.shape.territory(at: MapPoint((location.x - origin.x) / unit, (location.y - origin.y) / unit)) }
 
     func path(_ loops: [[MapPoint]]) -> Path {
@@ -27,7 +52,7 @@ struct MapFrame {
         return path
     }
 
-    func radius(_ place: Int) -> CGFloat { min(unit * world.shape.clearance[place] * 0.82, min(17, unit * 2.45)) }
+    func radius(_ place: Int) -> CGFloat { labels.radii[place] }
 }
 
 /// O que a mesa destaca agora.
@@ -106,11 +131,11 @@ struct ContendaBoard: View {
         for place in table.owner.indices {
             ContendaStyle.drawToken(context, owner: Int(table.owner[place]), troops: Int(table.troops[place]), center: frame.center(place), radius: frame.radius(place))
         }
-        if unit >= 7 {
-            for place in table.owner.indices where place != pointed {
-                let center = frame.center(place)
-                context.draw(Text(world.names[place]).font(.system(size: min(11, unit * 1.25), weight: .medium)).foregroundStyle(ContendaStyle.ink.opacity(0.8)),
-                             at: CGPoint(x: center.x, y: center.y + frame.radius(place) * 1.25 + 6))
+        for (place, name) in frame.labels.names.enumerated() where place != pointed {
+            let line = name.box.height / Double(name.lines.count)
+            for (index, text) in name.lines.enumerated() {
+                let center = MapPoint(name.box.center.x, name.box.y + line * (Double(index) + 0.5))
+                context.draw(Text(text).font(.system(size: frame.labels.nameSize, weight: .medium)).foregroundStyle(ContendaStyle.ink), at: frame.spot(center))
             }
         }
         if let pointed { drawPointed(context, frame, pointed) }
@@ -221,19 +246,21 @@ struct Lands: View, Equatable {
             for region in world.shape.regionOutlines {
                 context.stroke(frame.path(region), with: .color(ContendaStyle.border.opacity(0.85)), style: StrokeStyle(lineWidth: max(1.6, unit * 0.32), lineJoin: .round))
             }
-            let paper = CGRect(x: frame.origin.x, y: frame.origin.y, width: unit * world.shape.width, height: unit * world.shape.height)
-            for (index, region) in world.regions.enumerated() {
-                let size = max(9.5, min(14, unit * 1.75))
-                var label = Text("\(region.name)  +\(region.bonus)")
-                if wanted.contains(index) { label = Text("\(Image(systemName: "scope")) \(label)") }
-                let text = context.resolve(label.font(.system(size: size, weight: .semibold, design: .serif)).foregroundStyle(holders[index] == nil ? ContendaStyle.ink : .white))
-                let box = text.measure(in: CGSize(width: 300, height: 40)), center = frame.point(region.label)
-                let left = min(max(center.x - box.width / 2, paper.minX + 6), paper.maxX - box.width - 6)
-                let plate = CGRect(x: left - 5, y: center.y - box.height / 2 - 1, width: box.width + 10, height: box.height + 2)
-                // A placa separa o nome da costa que passa por trás.
-                let fill = holders[index].map(ContendaStyle.piece) ?? ContendaStyle.sea.opacity(0.85)
-                context.fill(Path(roundedRect: plate, cornerRadius: 5), with: .color(fill))
-                context.draw(text, at: CGPoint(x: plate.midX, y: plate.midY))
+            for index in world.regions.indices {
+                let title = frame.labels.regions[index], line = title.box.height / Double(title.lines.count)
+                // A cor de quem tem a região inteira.
+                if holders[index] != nil || title.needsPlate {
+                    let corner = frame.spot(MapPoint(title.box.x, title.box.y))
+                    let plate = CGRect(x: corner.x, y: corner.y, width: title.box.width, height: title.box.height)
+                    context.fill(Path(roundedRect: plate, cornerRadius: 5), with: .color(holders[index].map(ContendaStyle.piece) ?? ContendaStyle.sea.opacity(0.92)))
+                }
+                for (row, text) in title.lines.enumerated() {
+                    var label = Text(text)
+                    if row == 0, wanted.contains(index) { label = Text("\(Image(systemName: "scope")) \(label)") }
+                    context.draw(label.font(.system(size: frame.labels.regionSize, weight: .semibold, design: .serif))
+                        .foregroundStyle(holders[index] == nil ? ContendaStyle.ink : .white),
+                        at: frame.spot(MapPoint(title.box.center.x, title.box.y + line * (Double(row) + 0.5))))
+                }
             }
         }
         .accessibilityHidden(true)
