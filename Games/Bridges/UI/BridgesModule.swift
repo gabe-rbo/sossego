@@ -71,7 +71,7 @@ private struct BridgesScreen: View {
     private func caption(_ analysis: BridgesAnalysis) -> String {
         let missing = analysis.islands.values.count { $0 != .satisfied }
         let rest = switch missing {
-        case 0: analysis.isolated.isEmpty ? "todas as ilhas completas" : "há grupos separados"
+        case 0: analysis.isolated.isEmpty ? "ilhas completas" : "grupos separados"
         case 1: "falta 1 ilha"
         default: "faltam \(missing) ilhas"
         }

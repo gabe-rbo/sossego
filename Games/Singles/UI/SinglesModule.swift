@@ -64,7 +64,7 @@ private struct SinglesScreen: View {
     private func caption(_ analysis: SinglesAnalysis) -> String {
         let options = session.options
         return "\(options.size.title), \(options.difficulty.title.lowercased()) · "
-            + (analysis.isSolved ? "completo" : analysis.repeatedCount == 0 ? "sem repetição, mas há algo errado"
-                : "\(analysis.repeatedCount) casas ainda repetidas")
+            + (analysis.isSolved ? "completo" : analysis.repeatedCount == 0 ? "há algo errado"
+                : "\(analysis.repeatedCount) repetidas")
     }
 }

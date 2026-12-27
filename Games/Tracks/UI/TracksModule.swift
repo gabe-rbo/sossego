@@ -70,6 +70,6 @@ private struct TracksScreen: View {
     private func caption(_ state: TracksState, _ analysis: TracksAnalysis) -> String {
         let options = session.options
         return "\(options.size.title), \(options.difficulty.title.lowercased()) · "
-            + "\(analysis.trackCount) de \(state.board.rowClues.reduce(0, +)) casas com trilho"
+            + "\(analysis.trackCount) de \(state.board.rowClues.reduce(0, +)) trilhos"
     }
 }

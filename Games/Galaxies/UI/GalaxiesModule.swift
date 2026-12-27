@@ -68,7 +68,7 @@ private struct GalaxiesScreen: View {
 
     private func caption(_ analysis: GalaxiesAnalysis) -> String {
         let rest = switch analysis.emptyCount {
-        case 0: analysis.isSolved ? "todas as casas ocupadas" : "há galáxias partidas"
+        case 0: analysis.isSolved ? "completo" : "há galáxias partidas"
         case 1: "falta 1 casa"
         default: "faltam \(analysis.emptyCount) casas"
         }

@@ -66,7 +66,7 @@ private struct PalisadeScreen: View {
 
     private func caption(_ analysis: PalisadeAnalysis, _ board: PalisadeBoard) -> String {
         let total = board.size.count / board.regionSize
-        let rest = analysis.isSolved ? "completo" : "\(analysis.finishedAreas.count) de \(total) regiões de \(board.regionSize) casas"
+        let rest = analysis.isSolved ? "completo" : "\(analysis.finishedAreas.count) de \(total) regiões"
         let options = session.options
         return "\(options.size.title), \(options.difficulty.title.lowercased()) · \(rest)"
     }

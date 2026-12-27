@@ -68,6 +68,6 @@ private struct NetScreen: View {
     private func caption(_ state: NetState, _ analysis: NetAnalysis) -> String {
         let options = session.options
         return "\(options.size.title), \(options.difficulty.title.lowercased()) · "
-            + "\(analysis.powered.count) de \(state.board.size.count) peças ligadas"
+            + "\(analysis.powered.count) de \(state.board.size.count) ligadas"
     }
 }

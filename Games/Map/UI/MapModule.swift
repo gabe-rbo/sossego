@@ -64,7 +64,7 @@ private struct MapScreen: View {
         let rest = switch empty {
         case 0: state.isSolved ? "completo" : "há vizinhas iguais"
         case 1: "falta 1 região"
-        default: "faltam \(empty) regiões"
+        default: "faltam \(empty)"
         }
         let options = session.options
         return "\(options.size.title), \(options.difficulty.title.lowercased()) · \(rest)"
