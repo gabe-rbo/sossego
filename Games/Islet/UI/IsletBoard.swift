@@ -99,7 +99,7 @@ struct IsletBoard: View {
                 Text(state.canSail ? "Já dá para navegar."
                      : "Próxima ilha: faltam \(state.sailingScore - state.islandScore)")
             }
-            .font(.caption)
+            .font(.subheadline)
             .monospacedDigit()
             .foregroundStyle(.secondary)
 
@@ -149,7 +149,7 @@ struct IsletBoard: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             if let selected {
-                Text(selected.help).font(.caption).foregroundStyle(.secondary)
+                Text(selected.help).font(.subheadline).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if state.canSail {
