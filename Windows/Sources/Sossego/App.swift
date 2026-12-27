@@ -78,7 +78,7 @@ private struct LibraryView: View {
 
     @ViewBuilder private var content: some View {
         if let open, let game = game(open) {
-            game.makeScreen(store).environment(\.leaveGame, { self.open = nil })
+            GameScreen(game, store: store).environment(\.leaveGame, { self.open = nil })
         } else {
             VStack(spacing: 0) {
                 header

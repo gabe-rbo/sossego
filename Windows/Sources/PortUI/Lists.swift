@@ -60,7 +60,7 @@ public struct HStack<Content: View>: View {
     }
 
     public var body: some View {
-        SwiftCrossUI.HStack(alignment: alignment, spacing: spacing.map { Int($0.rounded()) }) { content }
+        SwiftCrossUI.HStack(alignment: alignment, spacing: spacing.map { whole($0) }) { content }
     }
 }
 
@@ -74,7 +74,7 @@ public struct VStack<Content: View>: View {
     }
 
     public var body: some View {
-        SwiftCrossUI.VStack(alignment: alignment, spacing: spacing.map { Int($0.rounded()) }) { content }
+        SwiftCrossUI.VStack(alignment: alignment, spacing: spacing.map { whole($0) }) { content }
     }
 }
 

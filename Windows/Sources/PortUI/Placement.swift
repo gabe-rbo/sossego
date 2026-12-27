@@ -20,6 +20,8 @@ struct Placed<Child: View>: View {
     let box: PointerBox?
     /// Gira só o que se vê, em graus, em volta de um ponto; o lugar ocupado não muda.
     let turn: (degrees: Double, anchor: UnitPoint)?
+    /// O SwiftCrossUI corta a fração do tamanho de um texto; com a tela em 125% ou 150%, ele deixaria de caber por um fio.
+    var isText = false
 
     init(
         _ child: Child, measure: @escaping (ProposedViewSize, (ProposedViewSize) -> ViewSize) -> ViewSize = { $1($0) },
@@ -60,8 +62,14 @@ struct Placed<Child: View>: View {
         environment: EnvironmentValues, backend: B
     ) {
         let origin = place(node(children).commit().size, layout.size)
-        backend.setPosition(ofChildAt: 0, in: widget, to: SIMD2(Int(origin.x.rounded()), Int(origin.y.rounded())))
-        backend.setSize(of: widget, to: SIMD2(Int(layout.size.width.rounded()), Int(layout.size.height.rounded())))
+        #if os(Windows)
+        if isText, let block = node(children).widget.into() as B.Widget as? WinUI.TextBlock {
+            block.width += 1
+            block.height += 1
+        }
+        #endif
+        backend.setPosition(ofChildAt: 0, in: widget, to: SIMD2(whole(origin.x), whole(origin.y)))
+        backend.setSize(of: widget, to: SIMD2(whole(layout.size.width), whole(layout.size.height)))
         #if os(Windows)
         if let box, box.reader == nil, let panel = widget as? WinUI.Panel {
             panel.background = PointerReader.clear

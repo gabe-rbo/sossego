@@ -84,7 +84,9 @@ public struct Grid<Content: View>: View {
                 guard let row = piece.view as? any GridRowContent else {
                     return CellRow(cells: [Cell(piece)], isWide: true)
                 }
-                return CellRow(cells: row.pieces.map { Cell(Piece(key: [piece.key, $0.key], view: $0.view)) })
+                return CellRow(cells: row.pieces.map {
+                    Cell(Piece(key: [piece.key, $0.key], view: $0.view, changes: piece.changes + $0.changes))
+                })
             })
     }
 }
@@ -121,6 +123,8 @@ extension View {
 struct Piece {
     let key: AnyHashable
     let view: any View
+    /// O que os modificadores postos na linha inteira de um `Grid` mudam em cada célula, de fora para dentro.
+    var changes: [(EnvironmentValues) -> EnvironmentValues] = []
 
     @MainActor static func list(_ content: any View) -> [Piece] {
         if let source = content as? any PieceSource { return source.pieces }
@@ -139,12 +143,19 @@ struct Piece {
         if kind.hasPrefix("OptionalView") {
             return (mirror.descendant("view", "some") as? any View).map { nested($0, in: "some") } ?? []
         }
+        if kind.hasPrefix("EnvironmentModifier"), let body = mirror.descendant("body") as? any View,
+            let change = mirror.descendant("modification") as? (EnvironmentValues) -> EnvironmentValues {
+            let inner = list(body)
+            if inner.contains(where: { $0.view is any GridRowContent }) {
+                return inner.map { Piece(key: $0.key, view: $0.view, changes: [change] + $0.changes) }
+            }
+        }
         if content is SwiftCrossUI.EmptyView { return [] }
         return [Piece(key: 0, view: content)]
     }
 
     @MainActor private static func nested(_ view: any View, in place: AnyHashable) -> [Piece] {
-        list(view).map { Piece(key: [place, $0.key], view: $0.view) }
+        list(view).map { Piece(key: [place, $0.key], view: $0.view, changes: $0.changes) }
     }
 }
 
@@ -152,7 +163,7 @@ extension ForEach: PieceSource where Content: View {
     var pieces: [Piece] {
         data.flatMap { element in
             let id = AnyHashable(element[keyPath: id])
-            return Piece.list(content(element)).map { Piece(key: [id, $0.key], view: $0.view) }
+            return Piece.list(content(element)).map { Piece(key: [id, $0.key], view: $0.view, changes: $0.changes) }
         }
     }
 }
@@ -163,8 +174,10 @@ private struct Cell {
     let key: AnyHashable
     let view: AnyView
     let column: HorizontalAlignment?
+    let changes: [(EnvironmentValues) -> EnvironmentValues]
 
     @MainActor init(_ piece: Piece) {
+        changes = piece.changes
         key = piece.key
         view = Self.erase(piece.view)
         column = (piece.view as? any ColumnAligned)?.column
@@ -232,6 +245,7 @@ private struct CellGrid: View {
         let environment = environment.with(\.layoutAlignment, .center)
         var last: [AnyHashable: ViewLayoutResult] = [:]
         func measure(_ cell: Cell, _ width: CGFloat?, _ height: CGFloat? = nil) -> ViewSize {
+            let environment = cell.changes.reduce(environment) { $1($0) }
             let node = nodes.nodes[cell.key] ?? AnyViewGraphNode(for: cell.view, backend: backend, environment: environment)
             nodes.nodes[cell.key] = node
             let layout = node.computeLayout(
@@ -271,7 +285,10 @@ private struct CellGrid: View {
             verticals = Array(repeating: .center, count: count)
         }
 
-        let total = widths.reduce(0, +) + gaps.dropLast().reduce(0, +)
+        let columns = widths.reduce(0, +) + gaps.dropLast().reduce(0, +)
+        // Uma frase entre as linhas pode ser mais larga que as colunas; a grade cresce com ela, até onde há espaço.
+        let phrases = lines.filter(\.isWide).flatMap(\.cells).map { CGFloat(measure($0, nil).width) }.max() ?? 0
+        let total = max(columns, min(phrases, proposedSize.width.map { CGFloat($0) } ?? phrases))
         var y: CGFloat = 0
         var origins: [(AnyHashable, CGPoint)] = []
         for (index, line) in lines.enumerated() {
@@ -280,7 +297,7 @@ private struct CellGrid: View {
                 measure(cell, line.isWide ? total : widths[column], line.height)
             }
             let height = line.height ?? sizes.map(\.height).max() ?? 0
-            var x: CGFloat = 0
+            var x = line.isWide ? 0 : alignment.offset(columns, in: total)
             for (column, cell) in line.cells.enumerated() {
                 let width = line.isWide ? total : widths[column]
                 let across = line.isWide ? alignment : alignments[column]
@@ -310,9 +327,9 @@ private struct CellGrid: View {
         }
         for (index, item) in result.origins.enumerated() {
             _ = nodes.nodes[item.key]?.commit()
-            backend.setPosition(ofChildAt: index, in: widget, to: SIMD2(Int(item.origin.x.rounded()), Int(item.origin.y.rounded())))
+            backend.setPosition(ofChildAt: index, in: widget, to: SIMD2(whole(item.origin.x), whole(item.origin.y)))
         }
-        backend.setSize(of: widget, to: SIMD2(Int(layout.size.width.rounded()), Int(layout.size.height.rounded())))
+        backend.setSize(of: widget, to: SIMD2(whole(layout.size.width), whole(layout.size.height)))
     }
 
     /// As larguras das colunas, repartindo o que sobra entre as que esticam.
@@ -416,6 +433,6 @@ public struct ViewThatFits<Content: View>: View {
             // As outras continuam montadas, longe da vista.
             backend.setPosition(ofChildAt: index, in: widget, to: index == choice.index ? .zero : SIMD2(-20000, -20000))
         }
-        backend.setSize(of: widget, to: SIMD2(Int(layout.size.width.rounded()), Int(layout.size.height.rounded())))
+        backend.setSize(of: widget, to: SIMD2(whole(layout.size.width), whole(layout.size.height)))
     }
 }

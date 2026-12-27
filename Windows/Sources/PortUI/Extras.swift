@@ -273,8 +273,21 @@ extension View {
 // MARK: Recorte
 
 extension View {
-    /// As máscaras das mesas de cartas só escondem o que já está atrás de outra carta.
-    public func mask<V: View>(alignment: Alignment = .center, @ViewBuilder _ mask: () -> V) -> some View { self }
+    /// O que cai fora de `rect` some. As máscaras dos jogos são todas assim, e o `preparar.py` as escreve deste jeito.
+    public func clipped(to rect: CGRect) -> some View {
+        offset(x: -rect.minX, y: -rect.minY)
+            .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+            .clipped()
+            .offset(x: rect.minX, y: rect.minY)
+    }
+
+    /// Só os primeiros `width` pontos aparecem; o espaço ocupado continua o mesmo.
+    public func clipped(toWidth width: CGFloat) -> some View {
+        GeometryReader { place in
+            self.frame(width: place.size.width, height: place.size.height)
+                .clipped(to: CGRect(x: 0, y: 0, width: width, height: place.size.height))
+        }
+    }
     public func compositingGroup() -> some View { self }
     public func drawingGroup() -> some View { self }
 }
@@ -310,7 +323,7 @@ extension GeometryEffect {
 public struct SizedCanvas: View {
     let canvas: Canvas
     let size: CGSize
-    public var body: some View { canvas.frame(width: Int(size.width.rounded()), height: Int(size.height.rounded())) }
+    public var body: some View { canvas.frame(width: whole(size.width), height: whole(size.height)) }
 }
 
 extension Canvas {

@@ -23,16 +23,24 @@ public struct Button<Content: View>: View {
         let parts = UncheckedBox((press, label))
         if isProminent {
             let color = tint ?? .accentColor
-            SwiftCrossUI.Button(action: { parts.value.0() }, label: {
+            finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: {
                 parts.value.1
                     .foregroundColor(.white)
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background { RoundedRectangle(cornerRadius: 6).fill(color) }
-            })
+            }))
             .opacity(isEnabled ? 1 : 0.4)
         } else {
-            SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 })
+            finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 }))
         }
+    }
+
+    /// Uma pilha pergunta aos filhos quanto eles crescem com espaço infinito, e o botão do SwiftCrossUI não sabe
+    /// responder. Um espaço enorme dá a mesma resposta.
+    private func finite<V: View>(_ button: V) -> some View {
+        Placed(button, measure: { proposal, child in
+            child(ProposedViewSize(proposal.width.map { min($0, 1e5) }, proposal.height.map { min($0, 1e5) }))
+        })
     }
 
     func press() {

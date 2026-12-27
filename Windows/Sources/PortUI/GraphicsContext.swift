@@ -140,7 +140,7 @@ public struct GraphicsContext {
     public func resolve(_ text: Text) -> ResolvedText {
         let environment = UncheckedBox(recorder.environment)
         let run = MainActor.assumeIsolated { text.run(in: environment.value) }
-        return ResolvedText(run: run, shading: .color(text.ownColor ?? .portPrimary))
+        return ResolvedText(run: run, shading: .color(text.ownColor ?? recorder.environment.foregroundColor ?? .portPrimary))
     }
 
     public func resolve(_ image: Image) -> ResolvedImage {

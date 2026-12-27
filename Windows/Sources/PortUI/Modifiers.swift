@@ -73,9 +73,9 @@ private struct ModifierBox<M: ViewModifier>: ObservableProperty {
 
 extension View {
     @_disfavoredOverload
-    public func padding(_ amount: CGFloat) -> some View { padding(Int(amount.rounded())) }
+    public func padding(_ amount: CGFloat) -> some View { padding(whole(amount)) }
     @_disfavoredOverload
-    public func padding(_ edges: Edge.Set, _ amount: CGFloat) -> some View { padding(edges, Int(amount.rounded())) }
+    public func padding(_ edges: Edge.Set, _ amount: CGFloat) -> some View { padding(edges, whole(amount)) }
 }
 
 // MARK: Mudanças
@@ -115,7 +115,7 @@ extension View {
     public func focusable(_ isFocusable: Bool) -> some View { focusable(isFocusable ? Focusability.unmodified : .disabled) }
     @_disfavoredOverload
     public func frame(width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center) -> some View {
-        frame(width: width.map { Int($0.rounded()) }, height: height.map { Int($0.rounded()) }, alignment: alignment)
+        frame(width: width.map { whole($0) }, height: height.map { whole($0) }, alignment: alignment)
     }
     @_disfavoredOverload
     public func font(_ font: Font?) -> some View { ifLet(font) { view, font in view.font(font) } }

@@ -131,15 +131,12 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     @State private var discard: Discard?
     @Environment(\.leaveGame) private var leave
     @Environment(\.hidesBack) private var hidesBack
+    @Environment(\.toolbarItems) private var items
 
     var body: some View {
+        // Publicar aqui, e não em um aviso de mudança, mantém a barra em dia com tudo o que esta tela lê.
+        let _ = GameBarHost.shared.show(AnyView(bar))
         VStack(spacing: 0) {
-            GameBar(title: info.title, caption: caption, back: hidesBack ? nil : leave) {
-                Button("Como jogar", systemImage: "questionmark", action: showHelp).help("Como jogar (F1)")
-                Button("Novo jogo", systemImage: "plus", action: chooseNewGame)
-                    .disabled(!canStartNew)
-                    .help("Novo jogo (Ctrl+N)")
-            }
             ZStack {
                 content
                     .padding(20)
@@ -152,11 +149,21 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backdrop)
+        .onDisappear { GameBarHost.shared.show(nil) }
         .onChange(of: result) { isResultHidden = false }
         .sheet(isPresented: $isShowingHelp) { HelpView(info: info) { isShowingHelp = false }.takesKeys() }
         .sheet(isPresented: Binding { draft != nil } set: { if !$0 { draft = nil } }) { newGameForm.takesKeys() }
         .confirming($discard)
         .onKeyPress(phases: .down, action: shortcut)
+    }
+
+    private var bar: some View {
+        GameBar(title: info.title, caption: caption, back: hidesBack ? nil : leave, items: items) {
+            Button("Como jogar", systemImage: "questionmark", action: showHelp).help("Como jogar (F1)")
+            Button("Novo jogo", systemImage: "plus", action: chooseNewGame)
+                .disabled(!canStartNew)
+                .help("Novo jogo (Ctrl+N)")
+        }
     }
 
     private func shortcut(_ press: KeyPress) -> KeyPress.Result {
@@ -239,13 +246,38 @@ extension EnvironmentValues {
     @Entry var hidesBack = false
 }
 
+/// A barra fica fora da tela do jogo, como no Mac: o que um jogo põe por cima dele todo, como uma campanha, não a cobre.
+@MainActor @Observable final class GameBarHost {
+    static let shared = GameBarHost()
+    private(set) var bar: AnyView?
+    func show(_ bar: AnyView?) { self.bar = bar }
+}
+
+/// O jogo aberto, com a barra dele em cima.
+public struct GameScreen: View {
+    private let game: AnyGameModule
+    private let store: SaveStore
+    public init(_ game: AnyGameModule, store: SaveStore) { (self.game, self.store) = (game, store) }
+
+    public var body: some View {
+        VStack(spacing: 0) {
+            ShownBar()
+            game.makeScreen(store)
+        }
+    }
+}
+
+private struct ShownBar: View {
+    var body: some View { if let bar = GameBarHost.shared.bar { bar } }
+}
+
 /// O nome do jogo, a situação da partida e os botões. Os que vêm de fora da moldura ficam antes.
 private struct GameBar<Own: View>: View {
     let title: String
     let caption: String
     let back: (() -> Void)?
+    let items: [AnyView]
     @ViewBuilder let own: Own
-    @Environment(\.toolbarItems) private var items
 
     var body: some View {
         HStack(spacing: 8) {

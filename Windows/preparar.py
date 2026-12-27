@@ -45,6 +45,13 @@ NOTHING = re.compile(r"\{ (?:_ in )?EmptyView\(\) \}\)")
 LETTERS = re.compile(r'(String\(.*\? )("[^"]")( : "[^"]" \}\))')
 
 
+# O SwiftCrossUI não tem máscaras. As dos jogos são retângulos: um lugar ou uma largura.
+MASKS = {
+    r"\.mask\(alignment: \.topLeading\) \{\s*(?://[^\n]*\n\s*)?Rectangle\(\)\.placed\(in: (.+)\)\s*\}": r".clipped(to: \1)",
+    r"\.mask\(alignment: \.leading\) \{ Rectangle\(\)\.frame\(width: (.+)\) \}": r".clipped(toWidth: \1)",
+}
+
+
 def convert(text: str) -> str:
     def swap(match: re.Match) -> str:
         return match[1] + IMPORTS.get(match[2], match[2])
@@ -55,6 +62,8 @@ def convert(text: str) -> str:
     text = re.sub(r"(\benum \w+: String(?:, CaseIterable)?) \{", r"\1, Codable {", text)
     # Dentro de uma view, `Content` é o conteúdo dela, e não o do modificador.
     text = text.replace("func body(content: Content)", "func body(content: ModifierContent)")
+    for old, new in MASKS.items():
+        text = re.sub(old, new, text)
     for old, new in WORDS.items():
         text = re.sub(old, new, text)
     text = LETTERS.sub(r"\1\2 as Character\3", text)

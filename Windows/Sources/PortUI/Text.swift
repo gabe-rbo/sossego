@@ -156,8 +156,9 @@ private struct TextBody: View {
     }
 
     private var plain: some View {
-        SwiftCrossUI.Text(text.string)
-            .font((text.ownFont ?? environment.font).weighted(text.ownWeight).slanted(text.isItalic))
+        var words = Placed(SwiftCrossUI.Text(text.string))
+        words.isText = true
+        return words.font((text.ownFont ?? environment.font).weighted(text.ownWeight).slanted(text.isItalic))
     }
 }
 

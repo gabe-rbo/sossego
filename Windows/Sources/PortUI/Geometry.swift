@@ -1,6 +1,10 @@
 import Foundation
 @_spi(Backends) import SwiftCrossUI
 
+/// O ponto inteiro mais próximo. Enquanto a janela não tem tamanho, uma conta pode dar infinito ou nem ser um número;
+/// como no SwiftUI, isso não derruba o app.
+func whole(_ length: Double) -> Int { length.isFinite ? Int(max(-1e6, min(1e6, length)).rounded()) : 0 }
+
 public struct GeometryProxy: Equatable, Sendable {
     public let size: CGSize
 }
@@ -48,7 +52,7 @@ public struct GeometryReader<Content: View>: View {
         }
         _ = children.node?.computeLayout(with: view, proposedSize: ProposedViewSize(layout.size), environment: environment)
         _ = children.node?.commit()
-        backend.setSize(of: widget, to: SIMD2(Int(layout.size.width.rounded()), Int(layout.size.height.rounded())))
+        backend.setSize(of: widget, to: SIMD2(whole(layout.size.width), whole(layout.size.height)))
     }
 }
 
