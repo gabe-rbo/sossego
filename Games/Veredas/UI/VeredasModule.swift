@@ -8,7 +8,7 @@ public enum VeredasModule: GameModule {
     public static let info = GameInfo(
         id: "veredas",
         title: "Veredas",
-        tagline: "Monte a paisagem peça por peça e dispute trilhas, matas e campos.",
+        tagline: "Monte a paisagem e dispute trilhas, matas e campos.",
         family: .board,
         rules: [
             "Na sua vez, encaixe a peça sorteada ao lado de outra. Todas as bordas que se tocam precisam combinar: trilha com trilha, mata com mata, campo com campo. Se a peça não cabe em lugar nenhum, sai do jogo e vem outra.",

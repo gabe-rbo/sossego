@@ -119,7 +119,7 @@ struct VeredasPanel: View {
         .clipShape(.rect(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line, lineWidth: 1) }
         .frame(maxWidth: .infinity)
-        .opacity(canPlay ? 1 : 0.6)
+        .available(canPlay)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Peça da vez")
     }
