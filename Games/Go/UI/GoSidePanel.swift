@@ -160,7 +160,6 @@ struct GoBar: View {
         }
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.75)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
