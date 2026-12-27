@@ -1,16 +1,17 @@
 import Foundation
 import SwiftCrossUI
 #if os(Windows)
+import WindowsFoundation
 import WinUI
 #endif
 
 /// Relógio dos jogos em tempo real, um passo por quadro da tela e no máximo 60 por segundo. Parado, não gasta nada.
 public struct FrameClock: View {
     let isRunning: Bool
-    let onFrame: (Duration) -> Void
+    let onFrame: (Swift.Duration) -> Void
     @State private var ticker = Ticker()
 
-    public init(isRunning: Bool, onFrame: @escaping (Duration) -> Void) { (self.isRunning, self.onFrame) = (isRunning, onFrame) }
+    public init(isRunning: Bool, onFrame: @escaping (Swift.Duration) -> Void) { (self.isRunning, self.onFrame) = (isRunning, onFrame) }
 
     public var body: some View {
         let _ = ticker.onFrame = onFrame
@@ -21,7 +22,7 @@ public struct FrameClock: View {
 }
 
 @MainActor final class Ticker: SwiftCrossUI.ObservableObject {
-    var onFrame: ((Duration) -> Void)?
+    var onFrame: ((Swift.Duration) -> Void)?
     private var previous: ContinuousClock.Instant?
     #if os(Windows)
     private var token: EventCleanup?

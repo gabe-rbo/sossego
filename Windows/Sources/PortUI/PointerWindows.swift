@@ -19,7 +19,10 @@ import WindowsFoundation
     /// Com `isPassThrough`, ouve no primeiro painel em volta que também contém o que está atrás do elemento.
     init(_ element: FrameworkElement, isPassThrough: Bool = false) {
         self.element = element
-        guard isPassThrough else { return listen(on: element) }
+        guard isPassThrough else {
+            listen(on: element)
+            return
+        }
         element.loaded.addHandler { [weak self, weak element] _, _ in
             guard let self, let element, self.isWaiting else { return }
             var around = element.parent as? Panel

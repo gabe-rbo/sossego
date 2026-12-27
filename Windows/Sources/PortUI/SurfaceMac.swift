@@ -17,6 +17,7 @@ struct NativeSurface: NSViewRepresentable {
         let content = context.environment.surfaceContent.value
         view.environment = context.environment
         view.content = content
+        view.clipsToBounds = content.isClipped
         content.link?.redrawView = { [weak view] in view?.needsDisplay = true }
         view.needsDisplay = true
     }

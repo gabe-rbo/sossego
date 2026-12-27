@@ -137,3 +137,11 @@ public struct LinearGradient: View {
 extension UnitPoint {
     func point(in rect: CGRect) -> CGPoint { CGPoint(x: rect.minX + rect.width * x, y: rect.minY + rect.height * y) }
 }
+
+extension Path {
+    public mutating func addArc(center: CGPoint, radius: CGFloat, startAngle: Angle, endAngle: Angle, clockwise: Bool) {
+        addArc(
+            center: center, radius: radius, startRadians: startAngle.radians, endRadians: endAngle.radians,
+            clockwise: clockwise)
+    }
+}

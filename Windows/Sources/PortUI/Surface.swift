@@ -25,6 +25,8 @@ struct SurfaceContent {
     /// Vê o mouse sem o tirar do que está atrás, e só fica com o que usar.
     var isPassThrough = false
     var link: CanvasLink?
+    /// Um `Canvas` não desenha fora do seu tamanho; uma forma pode passar um pouco, com a borda.
+    var isClipped = false
 }
 
 /// A view nativa. O SwiftCrossUI nunca troca o valor que a criou, só o ambiente; por isso o conteúdo vai por ele.
@@ -70,7 +72,7 @@ public struct Canvas: View {
     public var body: some View { Surface(content: content) }
 
     private var content: SurfaceContent {
-        var content = SurfaceContent(link: link)
+        var content = SurfaceContent(link: link, isClipped: true)
         content.draw = { [draw] size, environment in
             var context = GraphicsContext(environment: environment)
             draw(&context, size)

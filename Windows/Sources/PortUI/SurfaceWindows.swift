@@ -11,22 +11,25 @@ import WinUIBackend
 import WindowsFoundation
 
 struct NativeSurface: WinUIElementRepresentable {
-    func makeWinUIElement(context: Context) -> SurfaceElement {
+    func makeCoordinator() -> SurfacePainter { SurfacePainter() }
+
+    func makeWinUIElement(context: Context) -> WinUI.Canvas {
         DrawingSystem.measurer = DirectWriteMeasurer()
-        return SurfaceElement()
+        return context.coordinator.panel
     }
 
-    func updateWinUIElement(_ element: SurfaceElement, context: Context) {
-        element.update(context.environment.surfaceContent.value, context.environment)
+    func updateWinUIElement(_ element: WinUI.Canvas, context: Context) {
+        context.coordinator.update(context.environment.surfaceContent.value, context.environment)
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, winUIElement: SurfaceElement, context: Context) -> ViewSize {
+    func sizeThatFits(_ proposal: ProposedViewSize, winUIElement: WinUI.Canvas, context: Context) -> ViewSize {
         ViewSize(proposal.width ?? 10, proposal.height ?? 10)
     }
 }
 
 /// Um painel com uma imagem do tamanho dele, em que o Direct2D desenha.
-final class SurfaceElement: WinUI.Canvas {
+@MainActor final class SurfacePainter {
+    let panel = WinUI.Canvas()
     private var content = SurfaceContent()
     private var environment: EnvironmentValues?
     private let picture = WinUI.Image()
@@ -36,27 +39,26 @@ final class SurfaceElement: WinUI.Canvas {
     private var isQueued = false
     private var reader: PointerReader?
 
-    override init() {
-        super.init()
-        children.append(picture)
-        sizeChanged.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
-        loaded.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
+    init() {
+        panel.children.append(picture)
+        panel.sizeChanged.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
+        panel.loaded.addHandler { [weak self] _, _ in self?.setNeedsDisplay() }
     }
 
-    deinit { if let target { wd_surface_destroy(target) } }
+    isolated deinit { if let target { wd_surface_destroy(target) } }
 
     func update(_ content: SurfaceContent, _ environment: EnvironmentValues) {
         self.content = content
         content.link?.redrawView = { [weak self] in self?.setNeedsDisplay() }
         self.environment = environment
-        isHitTestVisible = content.pointer != nil && !content.isPassThrough
-        background = isHitTestVisible ? PointerReader.clear : nil
-        if content.pointer != nil, reader == nil { reader = PointerReader(self, isPassThrough: content.isPassThrough) }
+        panel.isHitTestVisible = content.pointer != nil && !content.isPassThrough
+        panel.background = panel.isHitTestVisible ? PointerReader.clear : nil
+        if content.pointer != nil, reader == nil { reader = PointerReader(panel, isPassThrough: content.isPassThrough) }
         reader?.handler = content.pointer
         setNeedsDisplay()
     }
 
-    private func later(_ action: @escaping () -> Void) { _ = try? dispatcherQueue.tryEnqueue(action) }
+    private func later(_ action: @escaping () -> Void) { _ = try? panel.dispatcherQueue.tryEnqueue(action) }
 
     /// Várias mudanças seguidas viram um desenho só.
     func setNeedsDisplay() {
@@ -71,9 +73,10 @@ final class SurfaceElement: WinUI.Canvas {
     // MARK: Desenho
 
     private func redraw(retrying: Bool = true) {
-        guard let draw = content.draw, let environment, actualWidth >= 1, actualHeight >= 1 else { return }
-        let scale = xamlRoot?.rasterizationScale ?? 1
-        let size = (Int32((actualWidth * scale).rounded(.up)), Int32((actualHeight * scale).rounded(.up)))
+        let (width, height) = (panel.actualWidth, panel.actualHeight)
+        guard let draw = content.draw, let environment, width >= 1, height >= 1 else { return }
+        let scale = panel.xamlRoot?.rasterizationScale ?? 1
+        let size = (Int32((width * scale).rounded(.up)), Int32((height * scale).rounded(.up)))
         if target == nil || size != targetSize {
             if let target { wd_surface_destroy(target) }
             target = nil
@@ -86,7 +89,7 @@ final class SurfaceElement: WinUI.Canvas {
             picture.height = Double(size.1) / scale
         }
         guard let target else { return }
-        let commands = draw(CGSize(width: actualWidth, height: actualHeight), environment)
+        let commands = draw(CGSize(width: width, height: height), environment)
         var result = wd_begin(target, Float(scale))
         if result == 0 {
             Direct2DRenderer(surface: target).draw(commands)
@@ -130,7 +133,7 @@ extension WDMatrix {
     }
 }
 
-private struct Direct2DRenderer {
+@MainActor private struct Direct2DRenderer {
     let surface: OpaquePointer
 
     func draw(_ commands: [DrawCommand]) {
