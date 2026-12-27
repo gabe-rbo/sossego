@@ -32,7 +32,11 @@ struct CachetaLayout {
         let fixed = Self.badgeSize.height + Self.statusHeight + Self.controlsHeight + Self.labelHeight + 40
         // A mão, a carta do meio e meia altura da mão da frente.
         let byHeight = (size.height - fixed) / (2.65 * 1.4)
-        metrics = CardMetrics(width: max(40, min(112, byHeight, size.width / 7.8)))
+        var cardWidth = min(112, byHeight, size.width / 7.8)
+        if state.phase == .over, let win = state.result?.win {
+            cardWidth = min(cardWidth, (size.width - Self.sideRoom(state).margin) / (Self.winWidth(win) + Self.sideRoom(state).cards))
+        }
+        metrics = CardMetrics(width: max(40, cardWidth))
         let (width, height) = (metrics.width, metrics.height)
 
         let handY = size.height - height
@@ -103,28 +107,47 @@ struct CachetaLayout {
         zones.append(CardZone(.pile, frame: frame(2), symbol: "tray", label: "Lixo"))
     }
 
+    /// Quanto de uma carta coberta aparece, em larguras de carta: o valor e o naipe, que no dez vão mais longe.
+    private static func corner(_ card: Card) -> CGFloat {
+        switch card.rank {
+        case .ten: 0.59
+        case .queen: 0.5
+        default: 0.48
+        }
+    }
+    private static let narrowGap: CGFloat = 0.1, wideGap: CGFloat = 0.25
+
+    /// O que as mãos dos lados ocupam na mesa.
+    private static func sideRoom(_ state: CachetaRules.State) -> (cards: CGFloat, margin: CGFloat) {
+        state.seatCount > 2 ? (1.3, 16) : (0, 0)
+    }
+
+    private static func winGroups(_ win: CachetaWin) -> [[Card]] { win.melds + (win.spare.map { [[$0]] } ?? []) }
+
+    /// A largura dos jogos de quem bateu, em larguras de carta, com o menor intervalo entre eles.
+    private static func winWidth(_ win: CachetaWin) -> CGFloat {
+        let groups = winGroups(win)
+        return groups.joined().reduce(CGFloat(groups.count - 1) * narrowGap) { $0 + corner($1) }
+            + groups.reduce(0) { $0 + 1 - corner($1.last!) }
+    }
+
     private mutating func addWin(_ win: CachetaWin, state: CachetaRules.State, width: CGFloat, y: CGFloat) {
-        let groups = win.melds + (win.spare.map { [[$0]] } ?? [])
-        // Cabe entre as mãos dos lados, que ocupam 0,65 de carta cada uma.
-        let room = width - (state.seatCount > 2 ? 2 * (metrics.width * 0.65 + 8) : 0)
-        let covered = groups.reduce(0) { $0 + $1.count - 1 }
-        // O valor e o naipe das cartas cobertas valem mais que o intervalo entre os jogos, que se aperta primeiro.
-        let free = room - metrics.width * CGFloat(groups.count), gaps = CGFloat(max(1, groups.count - 1)), narrow = metrics.width * 0.08
-        let step = min(metrics.width * 0.38, (free - gaps * narrow) / CGFloat(max(1, covered)))
-        let gap = min(step * 2 / 3, (free - step * CGFloat(covered)) / gaps), middle = width / 2
-        let total = groups.reduce(CGFloat(groups.count - 1) * gap) { $0 + metrics.width + CGFloat($1.count - 1) * step }
-        var x = middle - total / 2
+        let groups = Self.winGroups(win), gaps = CGFloat(groups.count - 1), side = Self.sideRoom(state)
+        // Cabe entre as mãos dos lados; o que sobra alarga os intervalos.
+        let tight = Self.winWidth(win) * metrics.width, free = width - side.cards * metrics.width - side.margin - tight
+        let extra = gaps > 0 ? max(0, min(metrics.width * (Self.wideGap - Self.narrowGap), free / gaps)) : 0
+        var x = (width - tight - extra * gaps) / 2
         for group in groups {
             for card in group {
+                let step = Self.corner(card) * metrics.width
                 placements.append(CardPlacement(card, at: CGPoint(x: x, y: y)))
                 if state.isWild(card) { wilds.append(CGRect(x: x, y: y, width: step, height: metrics.height)) }
-                x += step
+                x += card == group.last ? metrics.width : step
             }
-            x += metrics.width - step
             if group == groups.last, win.spare != nil {
                 spare = CGRect(x: x - metrics.width, y: y, width: metrics.width, height: metrics.height)
             }
-            x += gap
+            x += Self.narrowGap * metrics.width + extra
         }
     }
 }
