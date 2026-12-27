@@ -28,7 +28,7 @@ struct VaivemBoard: View {
     @State private var noticeTask: Task<Void, Never>?
     @FocusState private var isFocused: Bool
 
-    private static let bars: CGFloat = 32 + 54 + 16
+    private static let bars: CGFloat = 32 + 54 + 24 + HintView.height
 
     var body: some View {
         GeometryReader { proxy in
@@ -37,6 +37,7 @@ struct VaivemBoard: View {
             VStack(spacing: 8) {
                 Live(session: session) { state, _ in TopBar(values: ScoreValues(state)).equatable() }
                 map(field)
+                Live(session: session) { state, _ in HintView(text: hint(state)).equatable() }
                 Live(session: session) { state, _ in
                     ShopBar(values: ShopValues(state), tool: tool, choose: choose, buyTiles: buyTiles).equatable()
                 }
@@ -84,9 +85,6 @@ struct VaivemBoard: View {
                 .onChanged { drag($0, field) }
                 .onEnded { release($0, field) })
         .overlay { RightDrag(changed: { eraseDrag($0, field) }, ended: { sketch = nil }) }
-        .overlay(alignment: .bottom) {
-            Live(session: session) { state, _ in HintView(text: hint(state)).equatable() }
-        }
         .accessibilityHidden(true)
         .overlay {
             Live(session: session) { state, _ in

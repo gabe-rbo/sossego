@@ -9,7 +9,7 @@ public enum VaivemModule: GameModule {
     public static let info = GameInfo(
         id: "vaivem",
         title: "Vaivém",
-        tagline: "Abra ruas entre casas e comércios antes que os pedidos se acumulem.",
+        tagline: "Ligue casas e comércios antes que os pedidos se acumulem.",
         family: .action,
         rules: [
             "Cada comércio recebe pedidos, que aparecem como **caixas**. Os carros das casas da **mesma cor e figura** vão buscá-las "

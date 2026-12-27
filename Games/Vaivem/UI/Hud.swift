@@ -137,15 +137,13 @@ struct ShopBar: View, Equatable {
             }
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
             .frame(width: 68, height: 48)
             .contentShape(.rect(cornerRadius: 12))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .overlay { if isActive { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection, lineWidth: 2.5) } }
         .disabled(!isReady)
-        .opacity(isReady ? 1 : 0.45)
         .help("\(name) (\(key)): \(note)")
         .accessibilityLabel(detail.map { "\(name), \($0)" + ($0.contains("grátis") ? "" : " moedas") } ?? name)
         .accessibilityHint(note)
@@ -155,18 +153,18 @@ struct ShopBar: View, Equatable {
 
 /// Aviso curto sobre o campo.
 struct HintView: View, Equatable {
+    static let height: CGFloat = 18
+
     let text: String?
 
     var body: some View {
-        if let text {
-            Text(text)
-                .font(.callout.weight(.medium))
-                .foregroundStyle(Theme.ink)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .glassEffect(.regular, in: .capsule)
-                .padding(10)
-                .allowsHitTesting(false)
-        }
+        // A linha existe mesmo sem aviso, para o mapa não mudar de tamanho.
+        Text(text ?? " ")
+            .font(.callout.weight(.medium))
+            .foregroundStyle(Theme.ink)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height)
+            .accessibilityHidden(text == nil)
     }
 }
