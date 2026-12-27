@@ -1,0 +1,106 @@
+name: Windows
+
+# Só a pedido: cada minuto de Windows conta em dobro no limite de um repositório privado.
+on:
+  workflow_dispatch:
+    inputs:
+      parte:
+        description: O que fazer
+        type: choice
+        options: [janela, regras]
+        default: janela
+      jogos:
+        description: Jogos, separados por espaço, ou "todos"
+        default: Akari
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  regras:
+    if: inputs.parte == 'regras'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+      - name: Montar e testar as regras
+        shell: pwsh
+        env:
+          RULES_ONLY: "1"
+          JOGOS: ${{ inputs.jogos }}
+        run: |
+          python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
+          cd C:\s
+          swift build -c release --build-tests -Xswiftc -enable-testing 2>&1 | Tee-Object C:\compilar.txt | Select-String -Pattern 'error:|Compiling|Build' | Select-Object -Last 80
+          if ($LASTEXITCODE) { Select-String -Path C:\compilar.txt -Pattern 'error:' | Select-Object -First 80; exit 1 }
+          swift test -c release --skip-build -Xswiftc -enable-testing 2>&1 | Tee-Object C:\testar.txt | Select-Object -Last 60
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: regras
+          path: |
+            C:\compilar.txt
+            C:\testar.txt
+
+  janela:
+    if: inputs.parte == 'janela'
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+      - uses: actions/cache@v6
+        with:
+          path: C:\s\.build
+          key: janela-${{ github.run_id }}
+          restore-keys: janela-
+      - name: Compilar
+        shell: pwsh
+        env:
+          JOGOS: ${{ inputs.jogos }}
+        run: |
+          git config --global core.longpaths true
+          python Windows/preparar.py C:\s $env:JOGOS.Split(' ')
+          cd C:\s
+          swift build -c release --product PortProbe 2>&1 | Tee-Object C:\compilar.txt | Select-Object -Last 60
+          exit $LASTEXITCODE
+      - name: Instalar o Windows App Runtime
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://aka.ms/windowsappsdk/1.5/1.5.240205001-preview1/windowsappruntimeinstall-x64.exe -OutFile C:\runtime.exe
+          (Get-AuthenticodeSignature C:\runtime.exe) | Format-List Status, SignerCertificate
+          C:\runtime.exe --quiet
+      - name: Abrir e fotografar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\fotos | Out-Null
+          cd C:\s
+          $bin = swift build -c release --show-bin-path
+          $app = Start-Process "$bin\PortProbe.exe" -PassThru -RedirectStandardError C:\fotos\erros.txt -RedirectStandardOutput C:\fotos\saida.txt
+          Start-Sleep 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $i.Save('C:\fotos\tela.png')
+          "Terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object C:\fotos\estado.txt
+          if ($app.HasExited) { Get-Content C:\fotos\erros.txt; exit 1 }
+          Stop-Process $app
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: janela
+          path: |
+            C:\compilar.txt
+            C:\fotos

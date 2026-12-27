@@ -1,0 +1,60 @@
+// swift-tools-version: 6.2
+import Foundation
+import PackageDescription
+
+// `preparar.py` copia este manifesto para a pasta de montagem; aqui, sozinho, ele não compila.
+// Lá estão só os jogos pedidos. `RULES_ONLY=1` deixa de fora toda a interface.
+
+let root = URL(fileURLWithPath: Context.packageDirectory)
+let rulesOnly = Context.environment["RULES_ONLY"] == "1"
+
+func names(in folder: String) -> [String] {
+    ((try? FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path)) ?? [])
+        .filter { !$0.hasPrefix(".") }.sorted()
+}
+
+func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path) }
+
+func kits(of game: String) -> [Target.Dependency] {
+    let list = try? String(contentsOf: root.appendingPathComponent("Games/\(game)/Kits.txt"), encoding: .utf8)
+    return (list ?? "").split(whereSeparator: \.isWhitespace).map { .init(stringLiteral: String($0)) }
+}
+
+// O ChimeKit toca som com recursos da Apple e só entra quando houver o equivalente no Windows.
+let shared: [Target] = [
+    .target(name: "SuiteCore", path: "Shared/SuiteCore"),
+    .target(name: "CardCore", dependencies: ["SuiteCore"], path: "Shared/CardCore"),
+    .target(name: "SuiteTestSupport", dependencies: ["SuiteCore"], path: "Shared/SuiteTestSupport"),
+] + names(in: "Kits").map {
+    .target(name: $0, dependencies: ["SuiteCore", "CardCore"], path: "Kits/\($0)/Sources")
+}
+
+let games: [Target] = names(in: "Games").flatMap { name -> [Target] in
+    let base: [Target.Dependency] = ["SuiteCore", "CardCore"] + kits(of: name)
+    var targets: [Target] = [.target(name: "\(name)Rules", dependencies: base, path: "Games/\(name)/Rules")]
+    if exists("Games/\(name)/Tests") {
+        targets.append(.testTarget(
+            name: "\(name)Tests", dependencies: base + ["SuiteTestSupport", .init(stringLiteral: "\(name)Rules")],
+            path: "Games/\(name)/Tests"))
+    }
+    return targets
+}
+
+let interface: [Target] = [
+    // O que as telas usam do SwiftUI e o SwiftCrossUI não tem.
+    .target(name: "PortUI", dependencies: [
+        .product(name: "SwiftCrossUI", package: "swift-cross-ui"),
+        .product(name: "DefaultBackend", package: "swift-cross-ui"),
+    ]),
+    .executableTarget(name: "PortProbe", dependencies: ["PortUI"]),
+]
+
+let package = Package(
+    name: "SossegoWindows",
+    defaultLocalization: "pt-BR",
+    platforms: [.macOS(.v26)],
+    dependencies: rulesOnly ? [] : [
+        .package(url: "https://github.com/moreSwift/swift-cross-ui", exact: "0.9.0"),
+    ],
+    targets: shared + games + (rulesOnly ? [] : interface)
+)
