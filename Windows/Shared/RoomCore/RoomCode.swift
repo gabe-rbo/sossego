@@ -41,11 +41,10 @@ public struct RoomCode: Hashable, Sendable, CustomStringConvertible {
     /// A chave da conexão. É lenta de propósito, para que adivinhar códigos a partir do tráfego gravado custe caro;
     /// `salt` é sorteado por sala, para que nada possa ser calculado de antemão. Rode fora da thread principal.
     func key(salt: Data, rounds: UInt32 = 1_000_000) -> Data {
-        // Ninguém entra com esta chave: a conexão ainda não existe aqui, e abrir a sala falha logo depois.
-        Self.randomSalt()
+        Data(Secrets.stretch(Array(characters.utf8), salt: Array(salt), rounds: rounds))
     }
 
     static func randomSalt() -> Data {
-        Data((0..<16).map { _ in UInt8.random(in: .min ... .max) })
+        Data(Secrets.random(16))
     }
 }

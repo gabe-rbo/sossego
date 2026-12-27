@@ -2,7 +2,8 @@
 """Monta em uma pasta à parte o pacote da versão para Windows.
 
     python3 Windows/preparar.py PASTA [Jogo ...]     com "todos", todos os jogos;
-                                                      com "parte:2/4", o segundo de quatro grupos
+                                                      com "parte:2/4", o segundo de quatro grupos;
+                                                      com "salas", nenhum jogo e os testes das salas
 
 O SwiftPM não aceita fontes de fora do pacote, e a versão do Mac não pode mudar por causa desta. Por isso as fontes
 são copiadas, e só na cópia os `import` da Apple viram os equivalentes do PortUI.
@@ -85,16 +86,21 @@ def main() -> None:
     stage = Path(sys.argv[1]).resolve()
     if stage == ROOT or ROOT.is_relative_to(stage):
         sys.exit("A pasta de montagem não pode ser a do repositório.")
+    copy(PORT / "Tests", stage / "Tests", converting=False)
     wanted = sys.argv[2:]
     everything = sorted(p.name for p in (ROOT / "Games").iterdir() if (p / "Rules").is_dir())
     if wanted == ["todos"]:
         wanted = everything
+    elif wanted == ["salas"]:
+        wanted = []
+        copy(ROOT / "Tests" / "RoomCoreTests", stage / "Tests" / "RoomCoreTests")
+        if sys.platform == "darwin":
+            copy(ROOT / "Sources" / "RoomCore", stage / "AppleRoomCore", converting=False)
     elif len(wanted) == 1 and wanted[0].startswith("parte:"):
         part, count = map(int, wanted[0].removeprefix("parte:").split("/"))
         wanted = everything[part - 1::count]
     stage.mkdir(parents=True, exist_ok=True)
     copy(PORT / "Sources", stage / "Sources", converting=False)
-    copy(PORT / "Tests", stage / "Tests", converting=False)
     for name in ("SuiteCore", "CardCore", "SuiteTestSupport", "RoomCore", "SuiteUI", "CardUI"):
         copy(ROOT / "Sources" / name, stage / "Shared" / name, ours=PORT / "Shared" / name)
     kits: set[str] = set()

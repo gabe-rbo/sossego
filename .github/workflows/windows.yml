@@ -7,7 +7,7 @@ on:
       parte:
         description: O que fazer
         type: choice
-        options: [janela, regras]
+        options: [janela, regras, salas, instalador]
         default: janela
       jogos:
         description: Jogos, separados por espaço, ou "todos"
@@ -15,6 +15,9 @@ on:
       montagem:
         description: Opções do Swift para compilar e testar as regras
         default: "-c release --build-system native"
+      versao:
+        description: Versão escrita no instalador
+        default: "0.1.0"
 
 permissions:
   contents: read
@@ -64,8 +67,38 @@ jobs:
             C:\compilar.txt
             C:\testar.txt
 
+  # As salas nos dois sistemas. No Mac, a conexão do Windows conversa com a de verdade.
+  salas:
+    if: inputs.parte == 'salas'
+    strategy:
+      fail-fast: false
+      matrix:
+        maquina: [windows-latest, macos-26]
+    runs-on: ${{ matrix.maquina }}
+    timeout-minutes: 30
+    env:
+      ROOMS_ONLY: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: compnerd/gha-setup-swift@v0.5.1
+        if: runner.os == 'Windows'
+        with:
+          swift-version: swift-6.4.4-release
+          swift-build: 6.4.4-RELEASE
+      - name: Montar e testar as salas
+        shell: pwsh
+        run: |
+          $pasta = Join-Path $env:RUNNER_TEMP s
+          python3 Windows/preparar.py $pasta salas
+          cd $pasta
+          swift build --build-system native --build-tests 2>&1 | Tee-Object compilar.txt | Select-Object -Last 5
+          if ($LASTEXITCODE) { Select-String -Path compilar.txt -Pattern 'error:' | Select-Object -Unique -First 60; exit 1 }
+          swift test --build-system native --skip-build 2>&1 | Tee-Object testar.txt | Select-Object -Last 80
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Select-String -Path testar.txt -Pattern 'Test run with [1-9]\d* test')) { "Nenhum teste rodou."; exit 1 }
+
   janela:
-    if: inputs.parte == 'janela'
+    if: inputs.parte == 'janela' || inputs.parte == 'instalador'
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -145,3 +178,74 @@ jobs:
           path: |
             C:\compilar.txt
             C:\fotos
+      - name: Montar o instalador
+        if: inputs.parte == 'instalador'
+        shell: pwsh
+        env:
+          VERSAO: ${{ inputs.versao }}
+        run: |
+          if ($env:VERSAO -notmatch '^\d+\.\d+(\.\d+)?$') { "Versão inválida."; exit 1 }
+          $bin = swift build --package-path C:\s -c release --show-bin-path
+          python Windows/Instalador/empacotar.py $bin C:\s\.build\checkouts C:\pacote
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress | Select-Object -Last 3 }
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source ?? "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DVersao=$env:VERSAO" /DPrograma=C:\pacote /DRuntime=C:\runtime.exe /OC:\saida Windows\Instalador\Sossego.iss
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem C:\saida
+      - uses: actions/upload-artifact@v7
+        if: inputs.parte == 'instalador'
+        with:
+          name: Sossego-windows
+          path: C:\saida
+
+  # Em uma máquina sem Swift, como a de quem só quer jogar.
+  conferir:
+    if: inputs.parte == 'instalador'
+    needs: janela
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Sossego-windows
+          path: C:\baixado
+      - name: Instalar, abrir e desinstalar
+        shell: pwsh
+        env:
+          JOGOS: ${{ inputs.jogos }}
+        run: |
+          New-Item -ItemType Directory -Force C:\fotos | Out-Null
+          if (Get-Command swift -ErrorAction SilentlyContinue) { "Esta máquina já tem o Swift; a prova não vale."; exit 1 }
+          $i = Start-Process C:\baixado\Sossego-windows-instalador.exe '/VERYSILENT','/SUPPRESSMSGBOXES','/LOG=C:\fotos\instalar.txt' -Wait -PassThru
+          if ($i.ExitCode) { Get-Content C:\fotos\instalar.txt -Tail 40; exit 1 }
+          $pasta = "$env:LOCALAPPDATA\Programs\Sossego"
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Sossego.lnk")) { "Faltou o atalho."; exit 1 }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          foreach ($jogo in '', $env:JOGOS.ToLower().Split(' ')[0]) {
+            $env:SOSSEGO_JOGO = $jogo
+            $app = Start-Process "$pasta\Sossego.exe" -PassThru
+            Start-Sleep 10
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $f = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            [System.Drawing.Graphics]::FromImage($f).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $f.Save("C:\fotos\instalado-$jogo.png")
+            if ($app.HasExited) { "Fechou sozinho: $($app.ExitCode)"; exit 1 }
+            $app.Refresh()
+            "Janela: '$($app.MainWindowTitle)'"
+            # Um aviso de que falta algo também é uma janela, mas com outro nome.
+            if ($app.MainWindowTitle -notlike '*Sossego*' -and -not $jogo) { "Não é a janela do Sossego."; exit 1 }
+            # Esta máquina tem bibliotecas que um Windows novo não tem: as do programa precisam vir da pasta dele.
+            $fora = $app.Modules | Where-Object { $_.ModuleName -match '^(vcruntime|msvcp|concrt|swift|Foundation|dispatch|BlocksRuntime)' -and $_.FileName -notlike "$pasta\*" -and $_.FileName -notlike '*WindowsApps*' }
+            if ($fora) { "De fora da pasta:"; $fora.FileName; exit 1 }
+            Stop-Process $app
+            Start-Sleep 1
+          }
+          Start-Process "$pasta\unins000.exe" '/VERYSILENT' -Wait
+          Start-Sleep 3
+          if (Test-Path "$pasta\Sossego.exe") { "Não desinstalou."; exit 1 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: instalado
+          path: C:\fotos

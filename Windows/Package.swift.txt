@@ -6,7 +6,9 @@ import PackageDescription
 // Lá estão só os jogos pedidos. `RULES_ONLY=1` deixa de fora toda a interface.
 
 let root = URL(fileURLWithPath: Context.packageDirectory)
-let rulesOnly = Context.environment["RULES_ONLY"] == "1"
+/// `ROOMS_ONLY=1` deixa só as salas, sem jogos nem interface.
+let roomsOnly = Context.environment["ROOMS_ONLY"] == "1"
+let rulesOnly = roomsOnly || Context.environment["RULES_ONLY"] == "1"
 
 func names(in folder: String) -> [String] {
     ((try? FileManager.default.contentsOfDirectory(atPath: root.appendingPathComponent(folder).path)) ?? [])
@@ -53,8 +55,24 @@ let games: [Target] = names(in: "Games").flatMap { name -> [Target] in
     return targets
 }
 
+// A biblioteca de C++ do Visual Studio pede um clang mais novo que o do Swift, mas funciona com este.
+let mismatch: [CXXSetting] = [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]
+
+let rooms: [Target] = [
+    .target(name: "WinNet", cxxSettings: mismatch),
+    .target(name: "RoomCore", dependencies: ["WinNet"], path: "Shared/RoomCore"),
+]
+
+let roomTests: [Target] = [
+    .testTarget(name: "SecureChannelTests", dependencies: ["RoomCore"]),
+    .testTarget(name: "RoomCoreTests", dependencies: ["RoomCore"]),
+] + (exists("AppleRoomCore") ? [
+    // As salas do Mac como são, para conferir que os dois se entendem.
+    .target(name: "AppleRoomCore", path: "AppleRoomCore"),
+    .testTarget(name: "RoomInteropTests", dependencies: ["RoomCore", "AppleRoomCore"]),
+] : [])
+
 let interface: [Target] = [
-    .target(name: "RoomCore", path: "Shared/RoomCore"),
     .target(name: "SuiteUI", dependencies: ["SuiteCore", "RoomCore", "PortUI"], path: "Shared/SuiteUI"),
     .target(name: "CardUI", dependencies: ["SuiteCore", "CardCore", "SuiteUI", "PortUI"], path: "Shared/CardUI"),
     // O que as telas usam do SwiftUI e o SwiftCrossUI não tem.
@@ -68,11 +86,10 @@ let interface: [Target] = [
     ] + ["WinUI", "UWP", "CWinRT", "WinAppSDK", "WindowsFoundation"].map {
         .product(name: $0, package: "swift-winui", condition: .when(platforms: [.windows]))
     }),
-    // A biblioteca de C++ do Visual Studio pede um clang mais novo que o do Swift, mas funciona com este.
-    .target(name: "WinDraw", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")], linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
+    .target(name: "WinDraw", cxxSettings: mismatch, linkerSettings: ["d2d1", "d3d11", "dxgi", "dwrite"].map {
         .linkedLibrary($0, .when(platforms: [.windows]))
     }),
-    .target(name: "WinSound", cxxSettings: [.define("_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH")]),
+    .target(name: "WinSound", cxxSettings: mismatch),
     .executableTarget(name: "Sossego", dependencies: dependencies(
         ["SuiteCore", "SuiteUI", "PortUI"] + names(in: "Games").map { "\($0)UI" }
     ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")]),
@@ -89,6 +106,6 @@ let package = Package(
         .package(url: "https://github.com/moreSwift/swift-cross-ui", revision: "d5a02e1cb2cc804726c6deae5e95e7032d0dac70"),
         .package(url: "https://github.com/moreSwift/swift-winui", .upToNextMinor(from: "0.2.2")),
     ],
-    targets: shared + games + (rulesOnly ? [] : interface),
+    targets: roomsOnly ? rooms + roomTests : shared + games + (rulesOnly ? [] : rooms + interface),
     cxxLanguageStandard: .cxx17
 )

@@ -17,6 +17,7 @@ extension View {
     static func start(_ window: WinUI.Window) {
         guard hook == nil else { return }
         self.window = window
+        MainQueueWaker.start(on: window.dispatcherQueue)
         window.activated.addHandler { _, event in
             KeyCenter.shared.isWindowActive = event?.windowActivationState != .deactivated
         }
