@@ -69,10 +69,15 @@ jobs:
         run: |
           rascunho="$(gh release view "v$VERSION" --json isDraft -q .isDraft 2>/dev/null || echo nenhum)"
           [ "$rascunho" != false ] || { echo "A versão $VERSION já foi publicada. Use outro número." >&2; exit 1; }
-          if [ "$rascunho" = true ]; then
-            gh release edit "v$VERSION" --draft --target "$(git rev-parse HEAD)"
-          else
-            gh release create "v$VERSION" --draft --target "$(git rev-parse HEAD)" --title "Sossego $VERSION" \
+          # Sem commit no rascunho: o GitHub recusa um que tenha outros fluxos em .github/. Quem publica põe antes a
+          # etiqueta no commit montado, como o resumo da execução ensina.
+          [ "$rascunho" = true ] ||
+            gh release create "v$VERSION" --draft --title "Sossego $VERSION" \
               --notes "Como instalar: https://github.com/$GITHUB_REPOSITORY/blob/main/INSTALAR.md"
-          fi
           gh release upload "v$VERSION" --clobber "$SCRATCH/Sossego-mac.zip" "$SCRATCH/Sossego-mac.zip.sha256"
+          {
+            echo "Rascunho pronto. Para publicar, depois de conferir:"
+            echo
+            echo "    git tag v$VERSION $(git rev-parse HEAD) && git push origin v$VERSION"
+            echo "    gh release edit v$VERSION --draft=false --latest"
+          } >> "$GITHUB_STEP_SUMMARY"
