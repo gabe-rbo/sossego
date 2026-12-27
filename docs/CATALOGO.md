@@ -31,6 +31,8 @@ a aparência do jogo.
 | Galáxias (Galaxies) | Lógica |
 | Pérolas (Pearl) | Lógica |
 | Mapa de quatro cores (Map) | Lógica |
+| Cercas (Palisade) | Lógica |
+| Setas em sequência (Signpost) | Lógica |
 | Torres (Towers) | Lógica |
 | Contas cercadas (Keen) | Lógica |
 | Desigualdades (Unequal) | Lógica |
@@ -113,8 +115,8 @@ Compartilham a interação por arestas e a checagem de conectividade.
 | Laço (Loopy) ✓ | XD | Pérolas (Pearl) ✓ | XD |
 | Trilhos (Tracks) | D | Diagonais (Slant) ✓ | D |
 | Pontes (Bridges) ✓ | D | Retângulos (Rectangles) | D |
-| Galáxias (Galaxies) ✓ | XD | Cercas (Palisade) | D |
-| Mapa de quatro cores (Map) ✓ | D | Setas em sequência (Signpost) | D |
+| Galáxias (Galaxies) ✓ | XD | Cercas (Palisade) ✓ | D |
+| Mapa de quatro cores (Map) ✓ | D | Setas em sequência (Signpost) ✓ | D |
 
 ### L4. Mover, girar e desembaraçar
 
