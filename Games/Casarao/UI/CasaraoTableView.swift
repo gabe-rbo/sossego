@@ -103,11 +103,17 @@ struct CasaraoTableView: View {
                 }
                 .opacity(isOut ? 0.55 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(state.name(seat)), \(Clue.suspects[state.pawns[seat]].name), \(quantity(state.handCounts[seat], "carta", "cartas"))"
+                .accessibilityLabel("\(spoken(seat)), \(quantity(state.handCounts[seat], "carta", "cartas"))"
                     + (isTurn ? ", na vez" : "") + (isOut ? ", fora do caso" : ""))
                 .help("\(Clue.suspects[state.pawns[seat]].detail). \(quantity(state.handCounts[seat], "carta", "cartas")) na mão.")
             }
         }
+    }
+
+    /// O nome e o personagem, uma vez só quando são o mesmo.
+    private func spoken(_ seat: Int) -> String {
+        let name = state.name(seat), character = Clue.suspects[state.pawns[seat]].name
+        return name == character ? name : "\(name), \(character)"
     }
 
     // MARK: Pé da mesa
