@@ -156,6 +156,10 @@ extension View {
         }
     }
 
+    public func onTapGesture(
+        count: Int = 1, coordinateSpace: CoordinateSpace = .local, perform action: @escaping (CGPoint) -> Void
+    ) -> some View { gesture(SpatialTapGesture(count: count).onEnded { action($0.location) }) }
+
     public func simultaneousGesture<G: Gesture>(_ gesture: G) -> some View { self.gesture(gesture) }
 
     public func onContinuousHover(

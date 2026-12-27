@@ -12,6 +12,11 @@ public struct Toggle: View {
         (self.title, symbol, self.isOn) = (title, systemImage, isOn)
     }
 
+    public init(isOn: Binding<Bool>, label: () -> SwiftUILabel) {
+        let label = label()
+        self.init(label.title, systemImage: label.symbol, isOn: isOn)
+    }
+
     public var body: some View {
         if let symbol {
             Button(title, systemImage: symbol) { isOn.wrappedValue.toggle() }

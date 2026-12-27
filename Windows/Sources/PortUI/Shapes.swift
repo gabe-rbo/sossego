@@ -14,7 +14,7 @@ public protocol InsettableShape: Shape {
 extension Shape {
     @ViewBuilder @MainActor public var body: some View { fill(Color.portPrimary) }
 
-    @MainActor public func fill(_ color: Color) -> some View { painted { $0.fill($1, with: .color(color)) } }
+    @MainActor public func fill(_ color: Color) -> FilledShape<Self> { FilledShape(shape: self, color: color) }
     @MainActor public func fill(_ gradient: LinearGradient) -> some View {
         Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
@@ -52,11 +52,41 @@ extension InsettableShape {
     }
 }
 
+/// Uma forma qualquer, para escolher entre duas.
+public struct AnyShape: Shape {
+    private let make: @Sendable (CGRect) -> Path
+    public nonisolated init<S: Shape>(_ shape: S) { make = { shape.path(in: $0) } }
+    public nonisolated func path(in rect: CGRect) -> Path { make(rect) }
+}
+
+/// Uma forma pintada, que ainda pode ganhar uma borda.
+public struct FilledShape<S: Shape>: View {
+    let shape: S
+    let color: Color
+    public var body: some View { shape.painted { [color] in $0.fill($1, with: .color(color)) } }
+
+    public func stroke(_ color: Color, lineWidth: CGFloat = 1) -> some View { stroke(color, style: StrokeStyle(lineWidth: lineWidth)) }
+    public func stroke(_ color: Color, style: StrokeStyle) -> some View { overlay { shape.stroke(color, style: style) } }
+}
+
+extension FilledShape where S: InsettableShape {
+    public func strokeBorder(_ color: Color, lineWidth: CGFloat = 1) -> some View {
+        strokeBorder(color, style: StrokeStyle(lineWidth: lineWidth))
+    }
+    public func strokeBorder(_ color: Color, style: StrokeStyle) -> some View { overlay { shape.strokeBorder(color, style: style) } }
+}
+
+/// Um contorno já pronto fica onde foi desenhado, seja qual for o espaço.
+extension Path: Shape {
+    public nonisolated func path(in rect: CGRect) -> Path { offsetBy(dx: rect.minX, dy: rect.minY) }
+    @MainActor public func trim(from: CGFloat = 0, to: CGFloat = 1) -> Path { trimmedPath(from: from, to: to) }
+}
+
 public enum RoundedCornerStyle: Sendable { case circular, continuous }
 
 public struct Rectangle: InsettableShape {
     var margin: CGFloat = 0
-    public init() {}
+    public nonisolated init() {}
     public func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: margin, dy: margin)) }
     public func inset(by amount: CGFloat) -> Rectangle {
         var copy = self
@@ -68,7 +98,7 @@ public struct Rectangle: InsettableShape {
 public struct RoundedRectangle: InsettableShape {
     public var cornerRadius: CGFloat
     var margin: CGFloat = 0
-    public init(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) { self.cornerRadius = cornerRadius }
+    public nonisolated init(cornerRadius: CGFloat, style: RoundedCornerStyle = .continuous) { self.cornerRadius = cornerRadius }
     public func path(in rect: CGRect) -> Path {
         Path(roundedRect: rect.insetBy(dx: margin, dy: margin), cornerRadius: max(0, cornerRadius - margin))
     }
@@ -81,7 +111,7 @@ public struct RoundedRectangle: InsettableShape {
 
 public struct Capsule: InsettableShape {
     var margin: CGFloat = 0
-    public init(style: RoundedCornerStyle = .continuous) {}
+    public nonisolated init(style: RoundedCornerStyle = .continuous) {}
     public func path(in rect: CGRect) -> Path {
         let inner = rect.insetBy(dx: margin, dy: margin)
         return Path(roundedRect: inner, cornerRadius: min(inner.width, inner.height) / 2)
@@ -95,7 +125,7 @@ public struct Capsule: InsettableShape {
 
 public struct Circle: InsettableShape {
     var margin: CGFloat = 0
-    public init() {}
+    public nonisolated init() {}
     public func path(in rect: CGRect) -> Path {
         let side = min(rect.width, rect.height) - margin * 2
         return Path(ellipseIn: CGRect(x: rect.midX - side / 2, y: rect.midY - side / 2, width: side, height: side))
@@ -109,7 +139,7 @@ public struct Circle: InsettableShape {
 
 public struct Ellipse: InsettableShape {
     var margin: CGFloat = 0
-    public init() {}
+    public nonisolated init() {}
     public func path(in rect: CGRect) -> Path { Path(ellipseIn: rect.insetBy(dx: margin, dy: margin)) }
     public func inset(by amount: CGFloat) -> Ellipse {
         var copy = self

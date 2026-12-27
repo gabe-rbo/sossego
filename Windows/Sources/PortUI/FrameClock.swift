@@ -2,7 +2,8 @@ import Foundation
 import SwiftCrossUI
 #if os(Windows)
 import WindowsFoundation
-import WinUI
+// `rendering` é uma variável global no WinUI, usada só na thread principal.
+@preconcurrency import WinUI
 #endif
 
 /// Relógio dos jogos em tempo real, um passo por quadro da tela e no máximo 60 por segundo. Parado, não gasta nada.

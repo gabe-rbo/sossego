@@ -60,9 +60,18 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
             canStartNew: !session.isGuest,
             optionsForm: optionsForm
         ) {
-            if let state = session.state { board(state) }
+            // Em sala, quem manda dar outra partida é quem a abriu.
+            VStack(spacing: 0) {
+                RoomStrip(isWaitingToGoOn: session.isWaitingToGoOn)
+                if let state = session.state { board(state) }
+            }
         }
+        // Voltar encerraria a sala sem aviso; sai-se dela pelo próprio painel.
+        .environment(\.hidesBack, session.room != nil)
         .toolbar {
+            if session.supportsRooms {
+                ToolbarItem { RoomButton(session: session, optionsForm: optionsForm) }
+            }
             ToolbarItemGroup {
                 Button("Desfazer", systemImage: "arrow.uturn.backward") { session.undo() }
                     .disabled(!session.canUndo)
@@ -121,10 +130,11 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     @State private var isResultHidden = false
     @State private var discard: Discard?
     @Environment(\.leaveGame) private var leave
+    @Environment(\.hidesBack) private var hidesBack
 
     var body: some View {
         VStack(spacing: 0) {
-            GameBar(title: info.title, caption: caption, back: leave) {
+            GameBar(title: info.title, caption: caption, back: hidesBack ? nil : leave) {
                 Button("Como jogar", systemImage: "questionmark", action: showHelp).help("Como jogar (F1)")
                 Button("Novo jogo", systemImage: "plus", action: chooseNewGame)
                     .disabled(!canStartNew)
@@ -225,6 +235,10 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var hidesBack = false
+}
+
 /// O nome do jogo, a situação da partida e os botões. Os que vêm de fora da moldura ficam antes.
 private struct GameBar<Own: View>: View {
     let title: String
@@ -244,7 +258,7 @@ private struct GameBar<Own: View>: View {
             ForEach(Array(items.enumerated()), id: \.offset) { $0.element }
             own
         }
-        .environment(\.labelStyle, .iconOnly)
+        .labelStyle(.iconOnly)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
         .background(Theme.cell)

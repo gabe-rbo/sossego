@@ -83,6 +83,19 @@ private struct QuitView<Base: View>: View {
 @MainActor enum Question { static var close: (() -> Void)? }
 
 extension View {
+    public func confirmationDialog<Actions: View>(
+        _ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> Actions
+    ) -> some View {
+        confirmationDialog(title, isPresented: isPresented, presenting: true, actions: { _ in actions() }, message: { _ in EmptyView() })
+    }
+
+    public func confirmationDialog<Actions: View, Message: View>(
+        _ title: String, isPresented: Binding<Bool>, @ViewBuilder actions: @escaping () -> Actions,
+        @ViewBuilder message: @escaping () -> Message
+    ) -> some View {
+        confirmationDialog(title, isPresented: isPresented, presenting: true, actions: { _ in actions() }, message: { _ in message() })
+    }
+
     /// Uma pergunta com botões, no meio da janela.
     public func confirmationDialog<T, Actions: View, Message: View>(
         _ title: String, isPresented: Binding<Bool>, presenting data: T?,

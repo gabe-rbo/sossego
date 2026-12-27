@@ -91,16 +91,17 @@ let interface: [Target] = [
     }),
     .target(name: "WinSound", cxxSettings: mismatch),
     .executableTarget(name: "Sossego", dependencies: dependencies(
-        ["SuiteCore", "SuiteUI", "PortUI"] + names(in: "Games").map { "\($0)UI" }
+        ["SuiteCore", "SuiteUI", "RoomCore", "PortUI"] + names(in: "Games").map { "\($0)UI" }
     ) + [.product(name: "DefaultBackend", package: "swift-cross-ui")]),
     .executableTarget(name: "PortProbe", dependencies: [
         "PortUI", .product(name: "DefaultBackend", package: "swift-cross-ui"),
     ]),
 ]
 
-/// `GAMES_ONLY=1` monta as telas sem o programa, para ver os erros de todas de uma vez.
+/// `NO_SCREENS=1` monta tudo de que as telas dos jogos dependem, sem elas nem o programa.
 let targets = roomsOnly ? rooms + roomTests : shared + games + (rulesOnly ? [] : rooms + interface)
-let gamesOnly = Context.environment["GAMES_ONLY"] == "1"
+let noScreens = Context.environment["NO_SCREENS"] == "1"
+let screens = Set(names(in: "Games").map { "\($0)UI" } + ["Sossego"])
 
 let package = Package(
     name: "SossegoWindows",
@@ -110,6 +111,6 @@ let package = Package(
         .package(url: "https://github.com/moreSwift/swift-cross-ui", revision: "d5a02e1cb2cc804726c6deae5e95e7032d0dac70"),
         .package(url: "https://github.com/moreSwift/swift-winui", .upToNextMinor(from: "0.2.2")),
     ],
-    targets: gamesOnly ? targets.filter { $0.name != "Sossego" } : targets,
+    targets: noScreens ? targets.filter { !screens.contains($0.name) } : targets,
     cxxLanguageStandard: .cxx17
 )

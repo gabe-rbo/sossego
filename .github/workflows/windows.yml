@@ -108,7 +108,7 @@ jobs:
   janela:
     if: inputs.parte == 'janela' || inputs.parte == 'instalador'
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
       - uses: compnerd/gha-setup-swift@v0.5.1
@@ -163,12 +163,15 @@ jobs:
           }
           # A lista de jogos e depois cada jogo pedido, com algumas teclas.
           $falhas = 0
-          foreach ($jogo in @('icones', '') + $env:JOGOS.ToLower().Split(' ')) {
+          $pastas = if ($env:JOGOS -eq 'todos') { (Get-ChildItem C:\s\Games -Directory).Name } else { $env:JOGOS.Split(' ') }
+          # O nome da pasta nem sempre é o nome interno do jogo.
+          $jogos = $pastas | ForEach-Object { (Select-String -Path "C:\s\Games\$_\UI\${_}Module.swift" -Pattern '^\s+id: "([^"]+)"').Matches[0].Groups[1].Value }
+          foreach ($jogo in @('icones', '') + $jogos) {
             $nome = if ($jogo) { $jogo } else { 'lista' }
             $env:SOSSEGO_JOGO = $jogo
             $programa = if ($jogo -eq 'icones') { 'PortProbe' } else { 'Sossego' }
             $app = Start-Process "$bin\$programa.exe" -PassThru -RedirectStandardError "C:\fotos\$nome-erros.txt" -RedirectStandardOutput "C:\fotos\$nome-saida.txt"
-            Start-Sleep 8
+            Start-Sleep 5
             Fotografar $nome
             if ($jogo -and $jogo -ne 'icones' -and -not $app.HasExited) {
               [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
@@ -200,7 +203,10 @@ jobs:
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source ?? "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           & $iscc "/DVersao=$env:VERSAO" /DPrograma=C:\pacote /DRuntime=C:\runtime.exe /OC:\saida Windows\Instalador\Sossego.iss
           if ($LASTEXITCODE) { exit 1 }
+          $soma = (Get-FileHash C:\saida\Sossego-windows-instalador.exe -Algorithm SHA256).Hash.ToLower()
+          "$soma  Sossego-windows-instalador.exe" | Set-Content C:\saida\Sossego-windows-instalador.exe.sha256
           Get-ChildItem C:\saida
+          git rev-parse HEAD
       - uses: actions/upload-artifact@v7
         if: inputs.parte == 'instalador'
         with:
@@ -230,7 +236,7 @@ jobs:
           $pasta = "$env:LOCALAPPDATA\Programs\Sossego"
           if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Sossego.lnk")) { "Faltou o atalho."; exit 1 }
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          foreach ($jogo in '', $env:JOGOS.ToLower().Split(' ')[0]) {
+          foreach ($jogo in '', 'klondike') {
             $env:SOSSEGO_JOGO = $jogo
             $app = Start-Process "$pasta\Sossego.exe" -PassThru
             Start-Sleep 10

@@ -39,6 +39,7 @@ public final class NSEvent {
     public let magnification: CGFloat = 0
     /// Uma roda de mouse gira em degraus.
     public let hasPreciseScrollingDeltas = false
+    public let isDirectionInvertedFromDevice = false
     public let phase: Phase = []
     public let momentumPhase: Phase = []
 
@@ -51,6 +52,17 @@ public final class NSEvent {
         scrollingDeltaX = pointer.scroll.width / 10
         scrollingDeltaY = pointer.scroll.height / 10
     }
+}
+
+extension NSEvent {
+    public struct EventTypeMask: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        public static let scrollWheel = Self(rawValue: 1)
+    }
+    /// Serve só ao arrasto de dois dedos do trackpad do Mac; aqui, uma roda de mouse não faz jogadas.
+    public static func addLocalMonitorForEvents(matching mask: EventTypeMask, handler: @escaping (NSEvent) -> NSEvent?) -> Any? { nil }
+    public static func removeMonitor(_ monitor: Any) {}
 }
 
 @MainActor open class NSView {

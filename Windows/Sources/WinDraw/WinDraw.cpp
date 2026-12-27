@@ -95,6 +95,8 @@ ComPtr<IDWriteTextLayout> textLayout(const WDText &text, float width) {
             std::max(text.size, 0.1f), L"pt-BR", format.GetAddressOf()))) return nullptr;
     shared().write->CreateTextLayout(reinterpret_cast<const wchar_t *>(text.text), static_cast<UINT32>(text.length), format.Get(),
                                      std::isfinite(width) && width > 0 ? width : 100000.0f, 100000.0f, layout.GetAddressOf());
+    if (layout && text.isStruck) layout->SetStrikethrough(TRUE, {0, static_cast<UINT32>(text.length)});
+    if (layout && text.isUnderlined) layout->SetUnderline(TRUE, {0, static_cast<UINT32>(text.length)});
     return layout;
 }
 
@@ -113,9 +115,12 @@ struct WDSurface {
     D2D1_MATRIX_3X2_F base = D2D1::Matrix3x2F::Identity();
     D2D1_MATRIX_3X2_F current = D2D1::Matrix3x2F::Identity();
 
+    /// O que estava em uso antes de se passar a desenhar em uma imagem à parte.
     struct Layer {
-        ComPtr<ID2D1Image> target;
-        D2D1_MATRIX_3X2_F base;
+        ComPtr<ID2D1DeviceContext> context;
+        D2D1_MATRIX_3X2_F base, current;
+        int32_t width, height;
+        float scale;
         ComPtr<ID2D1Bitmap1> bitmap;
     };
     std::vector<Layer> layers;
@@ -266,29 +271,52 @@ void wd_push_clip(WDSurface *surface, WDShape *shape, WDMatrix m) {
 
 void wd_pop_clip(WDSurface *surface) { surface->context->PopLayer(); }
 
-void wd_push_layer(WDSurface *surface) {
-    WDSurface::Layer layer;
-    surface->context->GetTarget(layer.target.GetAddressOf());
-    layer.base = surface->base;
-    surface->context->CreateBitmap(
-        D2D1::SizeU(surface->width, surface->height), nullptr, 0,
-        D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_TARGET, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)),
-        layer.bitmap.GetAddressOf());
+// Uma imagem à parte tem o seu próprio contexto: os recortes do outro não valem nela.
+static bool pushTarget(WDSurface *surface, int32_t width, int32_t height, float scale) {
+    WDSurface::Layer layer = {surface->context, surface->base, surface->current, surface->width, surface->height, surface->scale, nullptr};
+    ComPtr<ID2D1DeviceContext> context;
+    if (SUCCEEDED(shared().device->CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE, context.GetAddressOf()))) {
+        context->CreateBitmap(
+            D2D1::SizeU(width, height), nullptr, 0,
+            D2D1::BitmapProperties1(D2D1_BITMAP_OPTIONS_TARGET, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED)),
+            layer.bitmap.GetAddressOf());
+    }
     surface->layers.push_back(layer);
-    if (!layer.bitmap) return;
-    surface->context->SetTarget(layer.bitmap.Get());
-    surface->context->SetTransform(D2D1::Matrix3x2F::Identity());
-    surface->context->Clear(D2D1::ColorF(0, 0, 0, 0));
-    surface->base = D2D1::Matrix3x2F::Scale(surface->scale, surface->scale);
+    if (!layer.bitmap) return false;
+    context->SetTarget(layer.bitmap.Get());
+    context->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
+    context->BeginDraw();
+    context->Clear(D2D1::ColorF(0, 0, 0, 0));
+    surface->context = context;
+    surface->width = width;
+    surface->height = height;
+    surface->scale = scale;
+    surface->base = D2D1::Matrix3x2F::Scale(scale, scale);
     surface->apply();
+    return true;
 }
 
-void wd_pop_layer(WDSurface *surface, float opacity, int32_t blend) {
+/// Volta ao que se desenhava antes. A imagem vem vazia se algo falhou.
+static WDSurface::Layer popTarget(WDSurface *surface) {
     WDSurface::Layer layer = surface->layers.back();
     surface->layers.pop_back();
-    if (!layer.bitmap) return;
-    surface->context->SetTarget(layer.target.Get());
+    if (!layer.bitmap) return layer;
+    if (FAILED(surface->context->EndDraw())) layer.bitmap.Reset();
+    surface->context = layer.context;
+    surface->width = layer.width;
+    surface->height = layer.height;
+    surface->scale = layer.scale;
     surface->base = layer.base;
+    surface->current = layer.current;
+    surface->apply();
+    return layer;
+}
+
+void wd_push_layer(WDSurface *surface) { pushTarget(surface, surface->width, surface->height, surface->scale); }
+
+void wd_pop_layer(WDSurface *surface, float opacity, int32_t blend) {
+    const WDSurface::Layer layer = popTarget(surface);
+    if (!layer.bitmap) return;
     // A camada já está em pixels: volta para o lugar dela sem escala.
     const D2D1_POINT_2F origin = D2D1::Point2F(layer.base._31, layer.base._32);
     surface->context->SetTransform(D2D1::Matrix3x2F::Translation(origin.x, origin.y));
@@ -299,6 +327,34 @@ void wd_pop_layer(WDSurface *surface, float opacity, int32_t blend) {
                                     blend == 1 ? D2D1_COMPOSITE_MODE_DESTINATION_IN : D2D1_COMPOSITE_MODE_DESTINATION_OUT);
     }
     surface->apply();
+}
+
+// MARK: Imagens guardadas
+
+struct WDPicture {
+    ComPtr<ID2D1Bitmap1> bitmap;
+    ComPtr<ID2D1Device> device;
+};
+
+int32_t wd_begin_picture(WDSurface *surface, int32_t width, int32_t height, float scale) {
+    if (!pushTarget(surface, width, height, scale)) {
+        popTarget(surface);
+        return 0;
+    }
+    return 1;
+}
+
+WDPicture *wd_end_picture(WDSurface *surface) {
+    const WDSurface::Layer layer = popTarget(surface);
+    return layer.bitmap ? new WDPicture{layer.bitmap, shared().device} : nullptr;
+}
+
+int32_t wd_picture_is_current(WDPicture *picture) { return picture->device == shared().device ? 1 : 0; }
+void wd_picture_destroy(WDPicture *picture) { delete picture; }
+
+void wd_draw_picture(WDSurface *surface, WDPicture *picture, float x, float y, float width, float height, float opacity) {
+    surface->context->DrawBitmap(picture->bitmap.Get(), D2D1::RectF(x, y, x + width, y + height), opacity,
+                                 D2D1_INTERPOLATION_MODE_LINEAR);
 }
 
 // MARK: Tinta
@@ -370,5 +426,20 @@ void wd_measure(const WDText *text, float width, float *outWidth, float *outHeig
     if (!layout || FAILED(layout->GetMetrics(&metrics))) return;
     *outWidth = std::ceil(metrics.widthIncludingTrailingWhitespace);
     *outHeight = std::ceil(metrics.height);
+}
+
+void wd_copy_text(const uint16_t *text, int32_t length) {
+    if (!text || length <= 0 || !OpenClipboard(nullptr)) return;
+    EmptyClipboard();
+    if (HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, (static_cast<size_t>(length) + 1) * sizeof(wchar_t))) {
+        if (auto place = static_cast<wchar_t *>(GlobalLock(memory))) {
+            std::copy(text, text + length, place);
+            place[length] = 0;
+            GlobalUnlock(memory);
+        }
+        // Dado certo, a memória passa a ser do sistema.
+        if (!SetClipboardData(CF_UNICODETEXT, memory)) GlobalFree(memory);
+    }
+    CloseClipboard();
 }
 #endif

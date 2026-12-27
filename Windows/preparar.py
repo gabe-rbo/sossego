@@ -21,16 +21,22 @@ IMPORTS = {
     "SwiftUI": "PortUI",
     "AppKit": "PortUI",
     "Darwin": "Foundation",
-    "CoreGraphics": "Foundation",
 }
+# No Mac, onde a montagem só serve para conferir, o Foundation não traz tudo o que há no CoreGraphics.
+if sys.platform != "darwin":
+    IMPORTS["CoreGraphics"] = "Foundation"
 
 # O que o Foundation do Windows não tem, e um nome que o AppKitBackend também usa.
 CALLS = {
     "NSViewRepresentable": "PortViewRepresentable",
     "URL.applicationSupportDirectory":
         "FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]",
+    # Aqui dois dedos no touchpad chegam como a roda do mouse, que não faz jogadas.
+    "Arraste o tabuleiro com o mouse, ou deslize **dois dedos** no trackpad.": "Arraste o tabuleiro com o mouse.",
 }
 
+# Os textos falam do Mac. "Computador" sozinho confundiria com o adversário, por isso "este PC".
+WORDS = {r"\bMacs\b": "computadores", r"\b([Oo]utro|seu|do|ao) Mac\b": r"\1 computador", r"\bMac\b": "PC"}
 
 # Aqui um construtor de views embrulha até o vazio, e o tipo deixa de ser `EmptyView`.
 NOTHING = re.compile(r"\{ (?:_ in )?EmptyView\(\) \}\)")
@@ -45,6 +51,12 @@ def convert(text: str) -> str:
     for old, new in CALLS.items():
         text = text.replace(old, new)
     text = NOTHING.sub("nothing)", text)
+    # Aqui o @AppStorage só guarda o que é Codable; no SwiftUI basta ter um texto por trás.
+    text = re.sub(r"(\benum \w+: String(?:, CaseIterable)?) \{", r"\1, Codable {", text)
+    # Dentro de uma view, `Content` é o conteúdo dela, e não o do modificador.
+    text = text.replace("func body(content: Content)", "func body(content: ModifierContent)")
+    for old, new in WORDS.items():
+        text = re.sub(old, new, text)
     text = LETTERS.sub(r"\1\2 as Character\3", text)
     return re.sub(r"(?m)^(\s*(?:@\w+ )*(?:public )?import )(\w+)\s*$", swap, text)
 

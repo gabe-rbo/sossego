@@ -91,8 +91,8 @@ struct Placed<Child: View>: View {
             CGAffineTransform(translationX: point.x, y: point.y).rotated(by: angle).translatedBy(x: -point.x, y: -point.y))
         #elseif os(Windows)
         guard let element = widget as? WinUI.UIElement else { return }
-        let transform = RotateTransform()
-        transform.angle = degrees
+        let transform = CompositeTransform()
+        transform.rotation = degrees
         element.renderTransformOrigin = Point(x: Float(anchor.x), y: Float(anchor.y))
         element.renderTransform = transform
         #endif

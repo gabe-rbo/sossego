@@ -108,31 +108,81 @@ private struct ChangeView<Base: View, Value: Equatable>: View {
 
 extension View {
     public func foregroundStyle(_ color: Color) -> some View { foregroundColor(color) }
+    /// Um ícone de duas cores sai com a do fundo dele, e a figura fica vazada.
+    public func foregroundStyle(_ figure: Color, _ ground: Color) -> some View { foregroundColor(ground) }
+    public func background(_ color: Color) -> some View { background { color } }
+    @_disfavoredOverload
+    public func focusable(_ isFocusable: Bool) -> some View { focusable(isFocusable ? Focusability.unmodified : .disabled) }
+    @_disfavoredOverload
+    public func frame(width: CGFloat? = nil, height: CGFloat? = nil, alignment: Alignment = .center) -> some View {
+        frame(width: width.map { Int($0.rounded()) }, height: height.map { Int($0.rounded()) }, alignment: alignment)
+    }
     @_disfavoredOverload
     public func font(_ font: Font?) -> some View { ifLet(font) { view, font in view.font(font) } }
     /// Os algarismos já têm a mesma largura nas fontes usadas.
     public func monospacedDigit() -> some View { self }
+    /// O clarão de quem é atingido na Coroa Partida; o empurrão continua.
+    public func brightness(_ amount: Double) -> some View { self }
     public func minimumScaleFactor(_ factor: CGFloat) -> some View { self }
     public func controlSize(_ size: ControlSize) -> some View { self }
     public func fontDesign(_ design: Font.ExtraDesign) -> some View { self }
-    public func labelStyle(_ style: LabelStyle) -> some View { environment(\.labelStyle, style) }
 }
 
 public enum ControlSize: Sendable { case mini, small, regular, large, extraLarge }
-public enum LabelStyle: Sendable { case automatic, titleOnly, iconOnly, titleAndIcon }
-
-extension EnvironmentValues {
-    @Entry public var labelStyle: LabelStyle = .automatic
-}
 
 extension Color {
     /// Texto comum, que acompanha o modo claro ou escuro.
     public static let primary = Color.portPrimary
     public static let secondary = Color.portPrimary.opacity(0.6)
     public static let tertiary = Color.portPrimary.opacity(0.35)
+    public static let quaternary = Color.portPrimary.opacity(0.18)
     public static let accentColor = Color.blue
     public static let tint = Color.blue
+    /// O fundo de uma barra presa à borda da janela.
+    public static let bar = Color.adaptive(light: Color(white: 0.96), dark: Color(white: 0.17))
+
+    public init(hue: Double, saturation: Double, brightness: Double, opacity: Double = 1) {
+        // Cada componente cai, sobe e volta a cair a um terço de volta dos outros.
+        func part(_ shift: Double) -> Double {
+            let place = (shift + hue * 6).truncatingRemainder(dividingBy: 6)
+            return brightness * (1 - saturation * max(0, min(place, 4 - place, 1)))
+        }
+        self.init(red: part(5), green: part(3), blue: part(1), opacity: opacity)
+    }
+
+    public enum ShadowStyle: Sendable {
+        case shadow
+        public static func drop(color: Color = .black, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> Self { .shadow }
+    }
+    /// Sem sombra, como nas outras views.
+    public func shadow(_ style: ShadowStyle) -> Color { self }
+
+    public enum RGBColorSpace: Sendable { case sRGB }
+    public init(_ space: RGBColorSpace, red: Double, green: Double, blue: Double, opacity: Double = 1) {
+        self.init(red: red, green: green, blue: blue, opacity: opacity)
+    }
+
+    /// Entre esta cor e outra, em cada um dos modos, claro e escuro.
+    public func mix(with other: Color, by fraction: Double) -> Color {
+        // As telas só misturam cores ao desenhar, na thread principal, quando já existe uma superfície.
+        MainActor.assumeIsolated { mixed(with: other, by: fraction) }
+    }
+
+    @MainActor private func mixed(with other: Color, by fraction: Double) -> Color {
+        guard let environment = Canvas.lastEnvironment else { return self }
+        func mixed(_ scheme: ColorScheme) -> Color {
+            let environment = environment.with(\.colorScheme, scheme)
+            let (a, b) = (resolve(in: environment), other.resolve(in: environment))
+            func between(_ a: Float, _ b: Float) -> Double { Double(a) + (Double(b) - Double(a)) * fraction }
+            return Color(red: between(a.red, b.red), green: between(a.green, b.green), blue: between(a.blue, b.blue),
+                         opacity: between(a.opacity, b.opacity))
+        }
+        return .adaptive(light: mixed(.light), dark: mixed(.dark))
+    }
 }
+
+/// Aqui todo estilo é uma cor.
+public func AnyShapeStyle(_ color: Color) -> Color { color }
 
 // MARK: Movimento
 
@@ -147,6 +197,7 @@ public struct Animation: Equatable, Sendable {
     public static let snappy = Animation()
     public static let bouncy = Animation()
     public static let spring = Animation()
+    public static func timingCurve(_ a: Double, _ b: Double, _ c: Double, _ d: Double, duration: Double = 0.35) -> Animation { Animation() }
     public static func linear(duration: Double) -> Animation { Animation() }
     public static func easeIn(duration: Double) -> Animation { Animation() }
     public static func easeOut(duration: Double) -> Animation { Animation() }
@@ -227,6 +278,7 @@ public struct AnyTransition: Sendable {
     public static func scale(scale: CGFloat, anchor: UnitPoint = .center) -> Self { Self() }
     public static func move(edge: Edge) -> Self { Self() }
     public static func offset(x: CGFloat = 0, y: CGFloat = 0) -> Self { Self() }
+    public static func offset(_ size: CGSize) -> Self { Self() }
     public static func asymmetric(insertion: Self, removal: Self) -> Self { Self() }
     public func combined(with other: Self) -> Self { self }
 }

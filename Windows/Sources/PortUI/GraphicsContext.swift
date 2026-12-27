@@ -63,8 +63,12 @@ public struct GraphicsContext {
     public func drawLayer(content: (inout GraphicsContext) throws -> Void) rethrows {
         var layer = GraphicsContext(environment: recorder.environment)
         layer.recorder.colors = recorder.colors
+        // Quem desenha na camada continua na mesma posição; a camada inteira só tem recorte, transparência e mistura.
+        layer.state.transform = state.transform
         try content(&layer)
-        recorder.commands.append(DrawCommand(.layer(layer.commands), state))
+        var whole = state
+        whole.transform = .identity
+        recorder.commands.append(DrawCommand(.layer(layer.commands), whole))
     }
 
     // MARK: Cores
@@ -128,8 +132,9 @@ public struct GraphicsContext {
 
     public struct ResolvedImage {
         let run: TextRun
+        var picture: Picture?
         public var shading: Shading?
-        public var size: CGSize { DrawingSystem.measurer.size(of: run, width: .infinity) }
+        public var size: CGSize { picture?.size ?? DrawingSystem.measurer.size(of: run, width: .infinity) }
     }
 
     public func resolve(_ text: Text) -> ResolvedText {
@@ -139,7 +144,7 @@ public struct GraphicsContext {
     }
 
     public func resolve(_ image: Image) -> ResolvedImage {
-        ResolvedImage(run: TextRun(string: image.symbol, size: 17, isSymbol: true))
+        ResolvedImage(run: TextRun(string: image.symbol, size: 17, isSymbol: true), picture: image.picture)
     }
 
     public func draw(_ text: Text, at point: CGPoint, anchor: UnitPoint = .center) {
@@ -171,6 +176,10 @@ public struct GraphicsContext {
     public func draw(_ image: ResolvedImage, in rect: CGRect) {
         let size = image.size
         guard size.width > 0, size.height > 0 else { return }
+        if let picture = image.picture {
+            recorder.commands.append(DrawCommand(.picture(picture, in: rect), state))
+            return
+        }
         var run = image.run
         run.size *= min(rect.width / size.width, rect.height / size.height)
         place(run, image.shading ?? .color(.portPrimary), rect)

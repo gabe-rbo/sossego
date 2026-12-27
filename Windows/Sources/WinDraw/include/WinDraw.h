@@ -11,6 +11,7 @@ extern "C" {
 
 typedef struct WDSurface WDSurface;
 typedef struct WDShape WDShape;
+typedef struct WDPicture WDPicture;
 
 typedef struct { float a, b, c, d, tx, ty; } WDMatrix;
 typedef struct { float red, green, blue, alpha, location; } WDStop;
@@ -24,7 +25,7 @@ typedef struct {
     const uint16_t *_Nonnull text;
     int32_t length;
     float size;
-    int32_t weight, design, isItalic; // design: 0 comum, 1 serifa, 2 arredondada, 3 largura fixa
+    int32_t weight, design, isItalic, isUnderlined, isStruck; // design: 0 comum, 1 serifa, 2 arredondada, 3 largura fixa
 } WDText;
 
 /// `source` é o IUnknown de um SurfaceImageSource de `width` por `height` pixels. Devolve nulo se o vídeo não abriu.
@@ -48,6 +49,15 @@ void wd_pop_clip(WDSurface *_Nonnull surface);
 void wd_push_layer(WDSurface *_Nonnull surface);
 void wd_pop_layer(WDSurface *_Nonnull surface, float opacity, int32_t blend);
 
+/// Uma imagem guardada, em pixels. O que se desenha entre as duas primeiras chamadas vai para ela. `begin` devolve 0 se
+/// não deu, e então não se chama `end`.
+int32_t wd_begin_picture(WDSurface *_Nonnull surface, int32_t width, int32_t height, float scale);
+WDPicture *_Nullable wd_end_picture(WDSurface *_Nonnull surface);
+/// 0 se a placa de vídeo em que a imagem estava não existe mais.
+int32_t wd_picture_is_current(WDPicture *_Nonnull picture);
+void wd_picture_destroy(WDPicture *_Nonnull picture);
+void wd_draw_picture(WDSurface *_Nonnull surface, WDPicture *_Nonnull picture, float x, float y, float width, float height, float opacity);
+
 void wd_paint_solid(WDSurface *_Nonnull surface, WDStop color, float opacity);
 void wd_paint_linear(WDSurface *_Nonnull surface, const WDStop *_Nonnull stops, int32_t count, float x0, float y0, float x1, float y1, float opacity);
 void wd_paint_radial(WDSurface *_Nonnull surface, const WDStop *_Nonnull stops, int32_t count, float x, float y, float radius, float opacity);
@@ -56,6 +66,9 @@ void wd_fill(WDSurface *_Nonnull surface, WDShape *_Nonnull shape);
 void wd_stroke(WDSurface *_Nonnull surface, WDShape *_Nonnull shape, const WDStroke *_Nonnull stroke);
 void wd_text(WDSurface *_Nonnull surface, const WDText *_Nonnull text, float x, float y, float width);
 void wd_measure(const WDText *_Nonnull text, float width, float *_Nonnull outWidth, float *_Nonnull outHeight);
+
+/// Põe um texto na área de transferência.
+void wd_copy_text(const uint16_t *_Nullable text, int32_t length);
 
 #ifdef __cplusplus
 }

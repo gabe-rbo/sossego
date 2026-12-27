@@ -15,6 +15,7 @@ struct NativeSurface: WinUIElementRepresentable {
 
     func makeWinUIElement(context: Context) -> WinUI.Canvas {
         DrawingSystem.measurer = DirectWriteMeasurer()
+        DrawingSystem.copy = { text in Array(text.utf16).withUnsafeBufferPointer { wd_copy_text($0.baseAddress, Int32($0.count)) } }
         return context.coordinator.panel
     }
 
@@ -121,7 +122,7 @@ extension TextRun {
             guard let start = units.baseAddress else { return }
             var text = WDText(
                 text: start, length: Int32(units.count), size: Float(size), weight: weight, design: design.rawValue,
-                isItalic: isItalic ? 1 : 0)
+                isItalic: isItalic ? 1 : 0, isUnderlined: isUnderlined ? 1 : 0, isStruck: isStruck ? 1 : 0)
             body(&text)
         }
     }
@@ -131,6 +132,12 @@ extension WDMatrix {
     fileprivate init(_ t: CGAffineTransform) {
         self.init(a: Float(t.a), b: Float(t.b), c: Float(t.c), d: Float(t.d), tx: Float(t.tx), ty: Float(t.ty))
     }
+}
+
+private final class PictureCache {
+    let bitmap: OpaquePointer
+    init(_ bitmap: OpaquePointer) { self.bitmap = bitmap }
+    deinit { wd_picture_destroy(bitmap) }
 }
 
 @MainActor private struct Direct2DRenderer {
@@ -186,8 +193,34 @@ extension WDMatrix {
             }
             use(paint, state)
             run.withText { wd_text(surface, $0, Float(box.minX), Float(box.minY), Float(box.width) + 1) }
+        case .picture(let picture, let rect):
+            if state.brightness == 0, let bitmap = bitmap(of: picture) {
+                wd_draw_picture(surface, bitmap, Float(rect.minX), Float(rect.minY), Float(rect.width), Float(rect.height), Float(state.opacity))
+                return
+            }
+            // Mais clara, por um instante, a figura é desenhada traço a traço.
+            for command in picture.commands(in: rect, brightness: state.brightness) {
+                var command = command
+                command.state.opacity *= state.opacity
+                command.state.transform = command.state.transform.concatenating(state.transform)
+                for index in command.state.clips.indices {
+                    command.state.clips[index].transform = command.state.clips[index].transform.concatenating(state.transform)
+                }
+                self.draw([command])
+            }
         case .layer: break
         }
+    }
+
+    /// A imagem fica na placa de vídeo enquanto o desenho existir. Se a placa some, é feita outra.
+    private func bitmap(of picture: Picture) -> OpaquePointer? {
+        if let cache = picture.cache as? PictureCache, wd_picture_is_current(cache.bitmap) != 0 { return cache.bitmap }
+        let size = (Int32((picture.size.width * picture.scale).rounded(.up)), Int32((picture.size.height * picture.scale).rounded(.up)))
+        guard size.0 > 0, size.1 > 0, wd_begin_picture(surface, size.0, size.1, Float(picture.scale)) != 0 else { return nil }
+        draw(picture.commands)
+        guard let bitmap = wd_end_picture(surface) else { return nil }
+        picture.cache = PictureCache(bitmap)
+        return bitmap
     }
 
     private func use(_ paint: Paint, _ state: DrawState) {

@@ -10,6 +10,8 @@ public struct Text: Equatable, Sendable {
     var ownWeight: Font.Weight?
     var ownColor: Color?
     var isItalic = false
+    var isUnderlined = false
+    var isStruck = false
 
     public init(_ string: String) { self.string = string }
     public init<S: StringProtocol>(_ string: S) { self.string = String(string) }
@@ -33,6 +35,8 @@ public struct Text: Equatable, Sendable {
     public func fontWeight(_ weight: Font.Weight?) -> Text { with { $0.ownWeight = weight } }
     public func bold() -> Text { fontWeight(.bold) }
     public func italic() -> Text { with { $0.isItalic = true } }
+    public func underline(_ isOn: Bool = true) -> Text { with { $0.isUnderlined = isOn } }
+    public func strikethrough(_ isOn: Bool = true) -> Text { with { $0.isStruck = isOn } }
     public func foregroundStyle(_ color: Color) -> Text { with { $0.ownColor = color } }
     public func foregroundColor(_ color: Color?) -> Text { with { $0.ownColor = color } }
     /// Os algarismos já têm a mesma largura nas fontes usadas.
@@ -41,9 +45,12 @@ public struct Text: Equatable, Sendable {
     @MainActor func run(in environment: EnvironmentValues) -> TextRun {
         let font = (ownFont ?? environment.font).resolve(in: environment.fontResolutionContext)
         let design: TextRun.Design = font.pointSize.isSerifSize ? .serif : font.design == .monospaced ? .monospaced : .standard
-        return TextRun(
+        var run = TextRun(
             string: symbol ?? string, size: font.pointSize, weight: (ownWeight ?? font.weight).number,
             design: design, isItalic: isItalic || font.isItalic, isSymbol: symbol != nil)
+        run.isUnderlined = isUnderlined
+        run.isStruck = isStruck || environment.isStruck
+        return run
     }
 }
 
@@ -56,6 +63,14 @@ extension Font {
     public static func system(size: Double, weight: Weight? = nil, design: ExtraDesign) -> Font {
         system(size: design == .serif ? size.markedAsSerif : size, weight: weight, design: Design?.none)
     }
+}
+
+extension Font {
+    public static func system(_ style: TextStyle, design: ExtraDesign, weight: Weight? = nil) -> Font {
+        // Nenhum título dos jogos usa serifa com tamanho do sistema.
+        system(style, weight: weight, design: Design?.none)
+    }
+    public func bold() -> Font { weight(.bold) }
 }
 
 extension Double {
@@ -82,11 +97,44 @@ extension Font.Weight {
 /// Um ícone pelo nome. Os desenhos são nossos: os da Apple só podem ser usados nos sistemas dela.
 public struct Image: Equatable, Sendable {
     let symbol: String
+    /// Um desenho guardado, no lugar de um ícone.
+    var picture: Picture?
     public init(systemName: String) { symbol = systemName }
+    public init(decorative picture: Picture, scale: CGFloat) { (symbol, self.picture) = ("", picture) }
+
+    /// Enche o espaço que recebe, em vez de ter o tamanho de uma letra.
+    @MainActor public func resizable() -> some View { StretchedImage(image: self) }
+}
+
+private struct StretchedImage: View {
+    let image: Image
+    @Environment(\.foregroundColor) private var color
+
+    var body: some View {
+        Canvas { [image, color] context, size in
+            var resolved = context.resolve(image)
+            if let color { resolved.shading = .color(color) }
+            context.draw(resolved, in: CGRect(origin: .zero, size: size))
+        }
+    }
+}
+
+extension Image: View {
+    @MainActor public var body: some View { Text(self) }
 }
 
 extension Text: View {
     @MainActor public var body: some View { TextBody(text: self) }
+}
+
+extension EnvironmentValues {
+    @Entry var isStruck = false
+}
+
+extension View {
+    /// Risca os textos de dentro.
+    @_disfavoredOverload
+    public func strikethrough(_ isOn: Bool = true) -> some View { environment(\.isStruck, isOn) }
 }
 
 /// Palavras são um texto do sistema, que ele sabe ler em voz alta; ícones e letras com serifa são desenhados por nós.
@@ -96,7 +144,7 @@ private struct TextBody: View {
 
     var body: some View {
         let run = text.run(in: environment)
-        if run.isSymbol || run.design == .serif {
+        if run.isSymbol || run.design == .serif || run.isUnderlined || run.isStruck {
             let size = DrawingSystem.measurer.size(of: run, width: .infinity)
             Canvas { context, size in context.draw(text, at: CGPoint(x: size.width / 2, y: size.height / 2)) }
                 .frame(width: size.width, height: size.height)

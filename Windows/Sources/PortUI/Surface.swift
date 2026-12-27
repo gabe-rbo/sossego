@@ -71,12 +71,19 @@ public struct Canvas: View {
 
     public var body: some View { Surface(content: content) }
 
+    static var lastEnvironment: EnvironmentValues?
+
+    func commands(size: CGSize, _ environment: EnvironmentValues) -> [DrawCommand] {
+        var context = GraphicsContext(environment: environment)
+        draw(&context, size)
+        return context.commands
+    }
+
     private var content: SurfaceContent {
         var content = SurfaceContent(link: link, isClipped: true)
-        content.draw = { [draw] size, environment in
-            var context = GraphicsContext(environment: environment)
-            draw(&context, size)
-            return context.commands
+        content.draw = { size, environment in
+            Self.lastEnvironment = environment
+            return commands(size: size, environment)
         }
         if let pointer {
             content.pointer = { pointer($0); return true }

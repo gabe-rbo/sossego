@@ -43,6 +43,11 @@ public struct ScrollViewReader<Content: View>: View {
 
 // MARK: Pilhas
 
+extension VerticalAlignment {
+    /// O SwiftCrossUI não sabe onde fica a linha de base; centrados, textos de tamanhos próximos quase coincidem.
+    public static var firstTextBaseline: VerticalAlignment { .center }
+}
+
 // No SwiftCrossUI o espaço entre os itens é um inteiro; nos jogos ele costuma ser calculado.
 
 public struct HStack<Content: View>: View {

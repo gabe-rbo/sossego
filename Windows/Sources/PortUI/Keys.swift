@@ -60,7 +60,7 @@ extension View {
     }
 
     /// Só aperta o botão; o Windows não mostra o atalho.
-    fileprivate func shortcut(_ key: KeyEquivalent, _ modifiers: EventModifiers, action: @escaping () -> Void) -> some View {
+    func shortcut(_ key: KeyEquivalent, _ modifiers: EventModifiers, action: @escaping () -> Void) -> some View {
         onKeyPress(phases: .down) { press in
             // Ctrl chega como Control e Command juntos.
             guard press.key == key, press.modifiers.subtracting(.control) == modifiers.subtracting(.control) else { return .ignored }

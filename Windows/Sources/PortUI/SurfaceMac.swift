@@ -119,7 +119,10 @@ private func font(for run: TextRun) -> NSFont {
 }
 
 private func attributed(_ run: TextRun, _ color: NSColor = .black) -> NSAttributedString {
-    NSAttributedString(string: run.string, attributes: [.font: font(for: run), .foregroundColor: color])
+    var attributes: [NSAttributedString.Key: Any] = [.font: font(for: run), .foregroundColor: color]
+    if run.isStruck { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+    if run.isUnderlined { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+    return NSAttributedString(string: run.string, attributes: attributes)
 }
 
 struct CoreTextMeasurer: TextMeasurer {
@@ -172,6 +175,7 @@ private struct QuartzRenderer {
             let frame = CTFramesetterCreateFrame(
                 setter, CFRange(), CGPath(rect: CGRect(x: 0, y: -size.height, width: size.width, height: size.height), transform: nil), nil)
             CTFrameDraw(frame, context)
+        case .picture(let picture, let rect): draw(picture.commands(in: rect, brightness: brightness))
         case .layer(let commands):
             context.beginTransparencyLayer(auxiliaryInfo: nil)
             context.setAlpha(1)

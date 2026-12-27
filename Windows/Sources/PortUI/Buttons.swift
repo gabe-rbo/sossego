@@ -7,6 +7,9 @@ public struct Button<Content: View>: View {
     private let role: ButtonRole?
     private let action: () -> Void
     private let label: Content
+    @Environment(\.isProminent) private var isProminent
+    @Environment(\.portTint) private var tint
+    @Environment(\.isEnabled) private var isEnabled
 
     public init(role: ButtonRole? = nil, action: @escaping () -> Void, @ViewBuilder label: () -> Content) {
         self.init(role, action, label())
@@ -18,7 +21,18 @@ public struct Button<Content: View>: View {
 
     public var body: some View {
         let parts = UncheckedBox((press, label))
-        SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 })
+        if isProminent {
+            let color = tint ?? .accentColor
+            SwiftCrossUI.Button(action: { parts.value.0() }, label: {
+                parts.value.1
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background { RoundedRectangle(cornerRadius: 6).fill(color) }
+            })
+            .opacity(isEnabled ? 1 : 0.4)
+        } else {
+            SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 })
+        }
     }
 
     func press() {
@@ -50,10 +64,47 @@ public struct SwiftUILabel: View {
 
     @MainActor public init(_ title: String, systemImage: String) { (self.title, symbol) = (title, systemImage) }
 
-    public var body: some View {
+    public var body: some View { erased(style.value) }
+
+    private func erased<S: LabelStyle>(_ style: S) -> AnyView {
+        AnyView(style.makeBody(configuration: LabelStyleConfiguration(title: Text(title), icon: Image(systemName: symbol))))
+    }
+}
+
+public struct LabelStyleConfiguration {
+    public let title: Text
+    public let icon: Image
+}
+
+@MainActor public protocol LabelStyle {
+    associatedtype Body: View
+    typealias Configuration = LabelStyleConfiguration
+    @ViewBuilder func makeBody(configuration: Configuration) -> Body
+}
+
+public struct IconAndTitleLabelStyle: LabelStyle {
+    let showsIcon: Bool, showsTitle: Bool
+    nonisolated init(showsIcon: Bool, showsTitle: Bool) { (self.showsIcon, self.showsTitle) = (showsIcon, showsTitle) }
+
+    public func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
-            if style != .titleOnly { Text(Image(systemName: symbol)) }
-            if style != .iconOnly { Text(title) }
+            if showsIcon { Text(configuration.icon) }
+            if showsTitle { configuration.title }
         }
     }
+}
+
+extension LabelStyle where Self == IconAndTitleLabelStyle {
+    public static var automatic: Self { Self(showsIcon: true, showsTitle: true) }
+    public static var titleAndIcon: Self { Self(showsIcon: true, showsTitle: true) }
+    public static var titleOnly: Self { Self(showsIcon: false, showsTitle: true) }
+    public static var iconOnly: Self { Self(showsIcon: true, showsTitle: false) }
+}
+
+extension EnvironmentValues {
+    @Entry var labelStyle = UncheckedBox<any LabelStyle>(IconAndTitleLabelStyle(showsIcon: true, showsTitle: true))
+}
+
+extension View {
+    public func labelStyle<S: LabelStyle>(_ style: S) -> some View { environment(\.labelStyle, UncheckedBox(style)) }
 }

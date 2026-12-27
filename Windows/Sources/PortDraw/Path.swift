@@ -29,6 +29,21 @@ public struct Path: Equatable, Sendable {
     public init(roundedRect rect: CGRect, cornerRadius: CGFloat) {
         addRoundedRect(in: rect, cornerSize: CGSize(width: cornerRadius, height: cornerRadius))
     }
+    /// Cada canto com o seu raio.
+    public init(roundedRect rect: CGRect, cornerRadii radii: RectangleCornerRadii) {
+        let r = rect.standardized
+        let corners = [
+            (CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), radii.topTrailing),
+            (CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY), radii.bottomTrailing),
+            (CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.minX, y: r.minY), radii.bottomLeading),
+            (CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), radii.topLeading),
+        ]
+        move(to: CGPoint(x: r.midX, y: r.minY))
+        for (corner, next, radius) in corners {
+            addArc(tangent1End: corner, tangent2End: next, radius: min(radius, r.width / 2, r.height / 2))
+        }
+        closeSubpath()
+    }
     public init(roundedRect rect: CGRect, cornerSize: CGSize) { addRoundedRect(in: rect, cornerSize: cornerSize) }
 
     public var isEmpty: Bool { elements.isEmpty && derived.isEmpty }
@@ -209,6 +224,40 @@ public struct Path: Equatable, Sendable {
         return path
     }
 
+    /// A parte do contorno entre duas frações do seu comprimento, em retas curtas.
+    public func trimmedPath(from: CGFloat, to: CGFloat) -> Path {
+        let (from, to) = (max(0, from), min(1, to))
+        if from == 0, to == 1 { return self }
+        let lines = polylines(closing: true)
+        let lengths = lines.map { line in zip(line, line.dropFirst()).map { hypot($1.x - $0.x, $1.y - $0.y) } }
+        let whole = lengths.joined().reduce(0, +)
+        let (start, end) = (from * whole, to * whole)
+        var path = Path()
+        guard end > start else { return path }
+        var walked: CGFloat = 0
+        for (line, steps) in zip(lines, lengths) {
+            var isDrawing = false
+            for (index, step) in steps.enumerated() where step > 0 {
+                let (a, b) = (line[index], line[index + 1])
+                let (low, high) = (max(0, (start - walked) / step), min(1, (end - walked) / step))
+                walked += step
+                guard low < high else { continue }
+                if !isDrawing { path.move(to: CGPoint(x: a.x + (b.x - a.x) * low, y: a.y + (b.y - a.y) * low)) }
+                isDrawing = true
+                path.addLine(to: CGPoint(x: a.x + (b.x - a.x) * high, y: a.y + (b.y - a.y) * high))
+            }
+        }
+        return path
+    }
+
+    // No lugar do `CGPath`, que só existe nos sistemas da Apple.
+    public init(_ path: Path) { self = path }
+    public var cgPath: Path { self }
+    public func normalized(using rule: PathFillRule) -> Path { self }
+    public func copy(strokingWithWidth width: CGFloat, lineCap: CGLineCap, lineJoin: CGLineJoin, miterLimit: CGFloat) -> Path {
+        strokedPath(StrokeStyle(lineWidth: width, lineCap: lineCap, lineJoin: lineJoin, miterLimit: miterLimit))
+    }
+
     public func union(_ other: Path) -> Path {
         var path = Path()
         path.derived = [.union(self, other)]
@@ -338,5 +387,14 @@ public struct Path: Equatable, Sendable {
         guard inside >= 0 else { return [] }
         let root = inside.squareRoot()
         return [(-y + root) / (2 * x), (-y - root) / (2 * x)]
+    }
+}
+
+public enum PathFillRule: Sendable { case winding, evenOdd }
+
+public struct RectangleCornerRadii: Equatable, Sendable {
+    public var topLeading, bottomLeading, bottomTrailing, topTrailing: CGFloat
+    public init(topLeading: CGFloat = 0, bottomLeading: CGFloat = 0, bottomTrailing: CGFloat = 0, topTrailing: CGFloat = 0) {
+        (self.topLeading, self.bottomLeading, self.bottomTrailing, self.topTrailing) = (topLeading, bottomLeading, bottomTrailing, topTrailing)
     }
 }

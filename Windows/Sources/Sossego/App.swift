@@ -1,5 +1,6 @@
 import DefaultBackend
 import PortUI
+import RoomCore
 import SuiteCore
 import SuiteUI
 
@@ -21,32 +22,101 @@ struct SossegoApp: App {
 private struct LibraryView: View {
     let store: SaveStore
 
-    private static let games = catalog.sorted { $0.info.title.lowercased() < $1.info.title.lowercased() }
+    private static let games = catalog.sorted {
+        $0.info.title.compare($1.info.title, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedAscending
+    }
 
     /// Para testes, a variável `SOSSEGO_JOGO` abre direto em um jogo.
     @State private var open = ProcessInfo.processInfo.environment["SOSSEGO_JOGO"]
     @State private var family: GameFamily?
+    @State private var search = ""
+    /// Jogos com partida em andamento, do mais recente para o mais antigo.
+    @State private var inProgress: [String] = []
+    @State private var isJoining = false
+    private var room: RoomCenter { .shared }
+
+    /// O jogo da sala em que este computador entrou, quando ela já começou.
+    private var roomGame: String? {
+        guard let info = room.guest?.info, info.isPlaying, room.guest?.table != nil else { return nil }
+        return game(info.game)?.id
+    }
+
+    private func game(_ id: String) -> AnyGameModule? { Self.games.first { $0.id == id } }
+
+    private var shown: [AnyGameModule] {
+        Self.games.filter { game in
+            (family == nil || game.info.family == family)
+                && (search.isEmpty
+                    || game.info.title.range(of: search, options: [.caseInsensitive, .diacriticInsensitive]) != nil)
+        }
+    }
 
     var body: some View {
-        if let game = Self.games.first(where: { $0.id == open }) {
-            game.makeScreen(store).environment(\.leaveGame, { open = nil })
+        content
+            .onChange(of: roomGame) {
+                guard let roomGame else {
+                    // Quem saiu da sala por conta própria volta à biblioteca; quem recebeu um aviso, depois dele.
+                    if room.guest == nil, !hasNotice { open = nil }
+                    return
+                }
+                isJoining = false
+                open = roomGame
+            }
+            .onChange(of: open) { refresh() }
+            .onAppear { refresh() }
+            .sheet(isPresented: $isJoining) {
+                JoinRoomView(title: { game($0)?.info.title }) { isJoining = false }
+                    .interactiveDismissDisabled()
+                    .takesKeys()
+            }
+            .alert("A sala acabou", isPresented: Binding { hasNotice } set: { if !$0 { closeNotice() } }) {
+                Button("OK") { closeNotice() }
+            } message: {
+                Text(room.notice ?? "")
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let open, let game = game(open) {
+            game.makeScreen(store).environment(\.leaveGame, { self.open = nil })
         } else {
             VStack(spacing: 0) {
-                shelves
-                ScrollView { tiles.padding(24) }
+                header
+                ScrollView { shelves.padding(24) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.backdrop)
         }
     }
 
-    private var shelves: some View {
-        HStack(spacing: 8) {
-            shelf("Todos os jogos", nil)
-            ForEach(GameFamily.allCases.filter { family in Self.games.contains { $0.info.family == family } }) {
-                shelf($0.title, $0)
+    /// Enquanto se digita o código, o aviso aparece ali mesmo.
+    private var hasNotice: Bool { !isJoining && room.notice?.isEmpty == false }
+
+    private func closeNotice() {
+        room.notice = nil
+        open = nil
+    }
+
+    private func refresh() {
+        // A tela que fecha grava em `onDisappear`; espera essa volta do ciclo antes de ler o disco.
+        Task { inProgress = store.savedGames().filter { game($0) != nil } }
+    }
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                Text("Sossego").font(.title2)
+                Spacer()
+                SearchField("Buscar jogo", text: $search).frame(width: 220)
+                Button("Entrar em uma sala", systemImage: "person.2") { isJoining = true }
             }
-            Spacer()
+            HStack(spacing: 8) {
+                shelf("Todos os jogos", nil)
+                ForEach(GameFamily.allCases.filter { family in Self.games.contains { $0.info.family == family } }) {
+                    shelf($0.title, $0)
+                }
+                Spacer()
+            }
         }
         .padding(12)
         .background(Theme.cell)
@@ -56,27 +126,28 @@ private struct LibraryView: View {
         Button(title) { family = value }.disabled(family == value)
     }
 
-    private var tiles: some View {
-        GridOfTiles(games: Self.games.filter { family == nil || $0.info.family == family }) { open = $0 }
-    }
-}
-
-private struct GridOfTiles: View {
-    let games: [AnyGameModule]
-    let open: (String) -> Void
-    private let columns = 4
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            ForEach(Array(stride(from: 0, to: games.count, by: columns)), id: \.self) { start in
-                HStack(alignment: .top, spacing: 18) {
-                    ForEach(Array(games[start..<min(start + columns, games.count)])) { game in
-                        GameTile(game: game).onTapGesture { open(game.id) }
-                    }
-                }
+    private var shelves: some View {
+        let games = shown
+        // Só as mais recentes: com muitos jogos começados, o catálogo sumiria lá embaixo.
+        let started = inProgress.compactMap { id in games.first { $0.id == id } }.prefix(4)
+        return VStack(alignment: .leading, spacing: 28) {
+            if !started.isEmpty { section("Continuar", Array(started)) }
+            if games.isEmpty {
+                Text("Nenhum jogo com “\(search)”.").foregroundStyle(.secondary)
+            } else {
+                section(family?.title ?? "Todos os jogos", games)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func section(_ title: String, _ games: [AnyGameModule]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.title3)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 200, maximum: 280), spacing: 18)], alignment: .leading, spacing: 18) {
+                ForEach(games) { game in GameTile(game: game).onTapGesture { open = game.id } }
+            }
+        }
     }
 }
 
@@ -85,14 +156,14 @@ private struct GameTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            game.makeArtwork().frame(width: 232, height: 155)
+            game.makeArtwork().aspectRatio(1.5, contentMode: .fit)
             VStack(alignment: .leading, spacing: 3) {
                 Text(game.info.title).font(.headline)
                 Text(game.info.tagline).font(.callout).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true)
             }
             .padding(14)
         }
-        .frame(width: 232)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.cell)
         .cornerRadius(14)
     }

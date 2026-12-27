@@ -32,6 +32,8 @@ public struct TextRun: Hashable, Sendable {
     public var isItalic: Bool
     /// O texto é o nome de um ícone, desenhado por nós, e não palavras.
     public var isSymbol: Bool
+    public var isUnderlined = false
+    public var isStruck = false
 
     public init(
         string: String, size: CGFloat, weight: Int32 = 400, design: Design = .standard, isItalic: Bool = false,
@@ -74,6 +76,7 @@ public struct DrawCommand: Equatable, Sendable {
         case stroke(Path, Paint, StrokeStyle)
         /// `box` diz onde o texto quebra e alinha; o texto começa no canto de cima.
         case text(TextRun, Paint, box: CGRect)
+        case picture(Picture, in: CGRect)
         /// Desenhado à parte e só então posto na tela, com a transparência e a mistura do estado.
         case layer([DrawCommand])
     }
@@ -92,6 +95,8 @@ public protocol TextMeasurer: Sendable {
 public enum DrawingSystem {
     /// Escolhido uma vez, ao abrir o app, antes de qualquer desenho.
     nonisolated(unsafe) public static var measurer: any TextMeasurer = RoughMeasurer()
+    /// Põe um texto na área de transferência.
+    nonisolated(unsafe) public static var copy: (String) -> Void = { _ in }
 }
 
 /// Uma estimativa, para os testes que não têm sistema de texto.
