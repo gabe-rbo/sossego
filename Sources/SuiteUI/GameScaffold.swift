@@ -76,11 +76,19 @@ public struct GameScaffold<R: GameRules, Board: View, OptionsForm: View>: View {
             canRestart: session.canRestart,
             restart: { session.restart() },
             newGame: { session.newGame(options: $0) },
+            // Em sala, quem manda dar outra partida é quem a abriu.
+            canStartNew: !session.isGuest,
             optionsForm: optionsForm
         ) {
             if let state = session.state { board(state) }
         }
+        .safeAreaInset(edge: .top, spacing: 0) { RoomStrip(isWaitingToGoOn: session.isWaitingToGoOn) }
+        // A seta de voltar encerraria a sala sem aviso.
+        .navigationBarBackButtonHidden(session.room != nil)
         .toolbar {
+            if session.supportsRooms {
+                ToolbarItem { RoomButton(session: session, optionsForm: optionsForm) }
+            }
             ToolbarItemGroup {
                 Button("Desfazer", systemImage: "arrow.uturn.backward") { session.undo() }
                     .disabled(!session.canUndo)
@@ -127,6 +135,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     let canRestart: Bool
     let restart: () -> Void
     let newGame: (Options) -> Void
+    var canStartNew = true
     let optionsForm: (Binding<Options>) -> OptionsForm
     /// Chamado quando um popover abre, para um jogo em tempo real se pausar.
     var willInterrupt: () -> Void = {}
@@ -159,6 +168,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     }
 
     private func chooseNewGame() {
+        guard canStartNew else { return }
         willInterrupt()
         draft = options
     }
@@ -177,6 +187,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         ToolbarSpacer(.fixed)
         ToolbarItem {
             Button("Novo jogo", systemImage: "plus", action: chooseNewGame)
+                .disabled(!canStartNew)
                 .help("Novo jogo (⌘N)")
                 .popover(isPresented: Binding { draft != nil } set: { if !$0 { draft = nil } }, arrowEdge: .bottom) {
                     newGameForm
@@ -228,9 +239,11 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         } else if let result, !isResultHidden, !isPreparing {
             BannerView(result: result) {
                 Button("Ver o tabuleiro") { withAnimation { isResultHidden = true } }.buttonStyle(.glass)
-                Button("Jogar de novo") { newGame(options) }
-                    .buttonStyle(.glassProminent)
-                    .keyboardShortcut(.defaultAction)
+                if canStartNew {
+                    Button("Jogar de novo") { newGame(options) }
+                        .buttonStyle(.glassProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
             }
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
         }

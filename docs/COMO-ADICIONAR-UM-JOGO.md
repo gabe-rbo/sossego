@@ -208,10 +208,30 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 
   Diga o que aconteceu (`Cue`), não que nota tocar. O som não pode denunciar o que a tela esconde. Em jogos contra
   alguém, passe `seat`; em jogos de pontos, `ending`. Em tempo real, use `.sounds(chimes, music: music, in: session)`
-  e chame `chimes.play` quando algo acontecer. As músicas são `.felt` (piano), `.line` (marimbas) e `.porch` (violão).
+  e chame `chimes.play` quando algo acontecer, ou passe também `watch:`, com os números que importam. As músicas são `.felt` (piano), `.line` (marimbas) e `.porch` (violão).
   Efeitos começam ligados e baixos; música, só a pedido. Tudo é calculado na hora: nada de arquivos de áudio nem de
   melodias conhecidas. A origem de cada som está em `docs/SONS.md`.
 - Textos em português do Brasil. Sem anúncios, contas, compras ou música que comece sozinha.
+
+### Jogar em sala
+
+Um jogo de turnos para duas ou mais pessoas pode ser jogado por vários Macs no mesmo Wi-Fi. O Mac que abre a sala guarda
+a partida de verdade; cada pessoa recebe um `State` próprio, com o que o lugar dela pode ver, e a tela de sempre o
+desenha. Não há código de rede no jogo: basta um `Rules/<Nome>Room.swift` que faça as regras adotarem `RoomRules`, e o
+botão "Jogar em sala" aparece sozinho. Jogos em tempo real ficam de fora.
+
+- `view(of:for:)` faz a posição de um lugar. Quem olha vira o **lugar 0** (ou, nos jogos de duas cores, a cor da pessoa),
+  então mãos, placares, vez, histórico e tudo o que guarda um lugar giram juntos: use `rotated(from:)`.
+- **Nada escondido sai do Mac que abriu a sala.** Troque o gerador por `SeededGenerator(seed: 0)` e as cartas que a pessoa
+  não vê por outras possíveis, sorteadas de um jeito que só dependa do que ela já sabe.
+- Se a jogada cita um lugar, traduza em `tableMove` e `shownMove`. Em `shownMove`, apague também o que for segredo, como
+  as cartas passadas a outra pessoa.
+- `isIntermission` é a pausa entre rodadas: todas as pessoas precisam pedir para seguir.
+- Nos testes, `checkRoom` joga partidas inteiras ao acaso. Passe sempre `imagine`, que sorteia de novo tudo o que o lugar
+  não vê: se a vista mudar, algo vazou.
+- Na tela, os nomes vêm de `RoomNames` (`atTable`, `turn(of:_:)`, `opponent`). O histórico usa `match.state(after:)` em
+  vez de refazer as jogadas, porque dados e cartas saem no outro Mac. Um seletor próprio de adversário some quando
+  `RoomCenter.shared.isActive`.
 
 ## 4. Testar
 
@@ -240,6 +260,7 @@ O script deixa no máximo duas compilações ao mesmo tempo.
 - [ ] Nos jogos em tempo real: pausa sozinho ao perder o foco e mantém 60 quadros por segundo com a tela cheia.
 - [ ] Desfazer volta até a última decisão do jogador, mesmo com o computador pensando, e não passa de algo que
       estava escondido.
+- [ ] Se o jogo tem sala: `checkRoom` passa em toda variante e número de pessoas, com `imagine`.
 - [ ] Fechar no meio e abrir de novo continua a partida.
 - [ ] Fica bom no claro, no escuro e na menor janela.
 - [ ] Parado, o app usa perto de 0% de CPU.

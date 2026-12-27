@@ -1,4 +1,5 @@
 import GameCatalog
+import RoomCore
 import SuiteCore
 import SuiteUI
 import SwiftUI
@@ -17,6 +18,14 @@ struct LibraryView: View {
     @State private var search = ""
     /// Jogos com partida em andamento, do mais recente para o mais antigo.
     @State private var inProgress: [String] = []
+    @State private var isJoining = false
+    @State private var isConfirmingLeave = false
+    private var room: RoomCenter { .shared }
+    /// O jogo da sala em que este Mac entrou, quando ela já começou.
+    private var roomGame: String? {
+        guard let info = room.guest?.info, info.isPlaying, room.guest?.table != nil else { return nil }
+        return GameCatalog.game(info.game)?.id
+    }
 
     private var families: [GameFamily] {
         GameFamily.allCases.filter { family in GameCatalog.games.contains { $0.info.family == family } }
@@ -48,9 +57,39 @@ struct LibraryView: View {
                     }
             }
         }
-        .onChange(of: shelf) { path = [] }
+        .onChange(of: shelf) {
+            // Trocar de estante no meio de uma sala derrubaria a partida dos outros.
+            if room.isActive, !path.isEmpty { isConfirmingLeave = true } else { path = [] }
+        }
+        .confirmationDialog(room.host == nil ? "Sair da sala?" : "Encerrar a sala para todos?",
+                            isPresented: $isConfirmingLeave) {
+            Button(room.host == nil ? "Sair da sala" : "Encerrar sala", role: .destructive) { path = [] }
+            Button("Continuar jogando", role: .cancel) {}
+        }
+        .sheet(isPresented: $isJoining) {
+            JoinRoomView(title: { GameCatalog.game($0)?.info.title }) { isJoining = false }
+                .interactiveDismissDisabled()
+        }
+        .onChange(of: roomGame) {
+            guard let roomGame else { return }
+            isJoining = false
+            path = [roomGame]
+        }
+        .alert("A sala acabou", isPresented: Binding { hasNotice } set: { if !$0 { closeNotice() } }) {
+            Button("OK", action: closeNotice)
+        } message: {
+            Text(room.notice ?? "")
+        }
         .onChange(of: path) { refresh() }
         .onAppear(perform: refresh)
+    }
+
+    /// Enquanto se digita o código, o aviso aparece ali mesmo.
+    private var hasNotice: Bool { !isJoining && room.notice?.isEmpty == false }
+
+    private func closeNotice() {
+        room.notice = nil
+        path = []
     }
 
     private func refresh() {
@@ -77,6 +116,12 @@ struct LibraryView: View {
         }
         .navigationTitle("Sossego")
         .searchable(text: $search, prompt: "Buscar jogo")
+        .toolbar {
+            ToolbarItem {
+                Button("Entrar em uma sala", systemImage: "person.2") { isJoining = true }
+                    .help("Jogar com outro Mac no mesmo Wi-Fi")
+            }
+        }
     }
 
     private var title: String {

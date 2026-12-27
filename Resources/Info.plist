@@ -16,6 +16,8 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.puzzle-games</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSLocalNetworkUsageDescription</key><string>Para abrir salas e entrar nelas, com outros Macs no mesmo Wi-Fi.</string>
+    <key>NSBonjourServices</key><array><string>_sossego._tcp</string></array>
     <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict>
 </plist>

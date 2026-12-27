@@ -94,10 +94,12 @@ let coreTargets: [Target] = [
     .target(name: "SuiteCore"),
     .target(name: "CardCore", dependencies: ["SuiteCore"]),
     .target(name: "SuiteTestSupport", dependencies: ["SuiteCore"]),
+    // Salas no mesmo Wi-Fi: código, mensagens e conexão.
+    .target(name: "RoomCore"),
 ]
 
 let interfaceTargets: [Target] = [
-    .target(name: "SuiteUI", dependencies: ["SuiteCore"]),
+    .target(name: "SuiteUI", dependencies: ["SuiteCore", "RoomCore"]),
     .target(name: "CardUI", dependencies: ["SuiteCore", "CardCore", "SuiteUI"]),
     // A lista de jogos é gerada durante a compilação a partir das dependências de GameCatalog.
     .executableTarget(name: "CatalogTool"),
@@ -106,11 +108,12 @@ let interfaceTargets: [Target] = [
         name: "GameCatalog",
         dependencies: ["SuiteUI"] + games.map { .init(stringLiteral: "\($0)UI") },
         plugins: ["CatalogPlugin"]),
-    .executableTarget(name: "SuiteApp", dependencies: ["SuiteCore", "SuiteUI", "GameCatalog"]),
+    .executableTarget(name: "SuiteApp", dependencies: ["SuiteCore", "SuiteUI", "RoomCore", "GameCatalog"]),
     .testTarget(name: "SuiteCoreTests", dependencies: ["SuiteCore", "SuiteTestSupport"]),
+    .testTarget(name: "RoomCoreTests", dependencies: ["RoomCore"]),
     .testTarget(name: "CardCoreTests", dependencies: ["CardCore", "SuiteCore"]),
     .testTarget(name: "CardUITests", dependencies: ["CardUI", "CardCore"]),
-    .testTarget(name: "SuiteUITests", dependencies: ["SuiteUI", "SuiteCore"]),
+    .testTarget(name: "SuiteUITests", dependencies: ["SuiteUI", "SuiteCore", "RoomCore"]),
     .testTarget(name: "GameCatalogTests", dependencies: ["GameCatalog", "SuiteUI"]),
 ]
 

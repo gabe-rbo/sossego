@@ -28,7 +28,8 @@ public struct Match<R: GameRules>: Sendable {
         self.init(options: options, seed: seed, initial: try R.newGame(options: options, seed: seed))
     }
 
-    init(options: R.Options, seed: UInt64, initial: R.State) {
+    /// Uma partida que começa em uma posição já pronta.
+    public init(options: R.Options, seed: UInt64, initial: R.State) {
         self.options = options
         self.seed = seed
         states = [initial]
@@ -36,6 +37,8 @@ public struct Match<R: GameRules>: Sendable {
 
     public var state: R.State { states[cursor] }
     public var initialState: R.State { states[0] }
+    /// A posição depois de `count` jogadas, até `cursor`.
+    public func state(after count: Int) -> R.State { states[count] }
     public var status: GameStatus { R.status(of: state) }
     public var lastMove: Entry? { cursor > 0 ? entries[cursor - 1] : nil }
 
@@ -50,6 +53,33 @@ public struct Match<R: GameRules>: Sendable {
         states.append(next)
         cursor += 1
         return true
+    }
+
+    /// Acrescenta uma posição que veio pronta de quem conduz a partida, sem conferir a jogada.
+    ///
+    /// É como uma sala mostra a mesa a cada lugar: `state` já vem sem o que ele não pode ver, e por isso aplicar a
+    /// jogada aqui não daria no mesmo.
+    public mutating func adopt(_ move: R.Move, by author: MoveAuthor, leadingTo state: R.State) {
+        entries.removeSubrange(cursor...)
+        states.removeSubrange((cursor + 1)...)
+        entries.append(Entry(move: move, author: author))
+        states.append(state)
+        cursor += 1
+    }
+
+    /// Troca a posição atual por outra, sem ser uma jogada: em uma sala, quando alguém entra ou sai.
+    public mutating func revise(_ state: R.State) {
+        entries.removeSubrange(cursor...)
+        states.removeSubrange(cursor...)
+        states.append(state)
+    }
+
+    /// Volta a uma posição anterior e esquece as seguintes, sem os limites de Desfazer.
+    public mutating func rewind(to count: Int) {
+        guard (0..<cursor).contains(count) else { return }
+        entries.removeSubrange(count...)
+        states.removeSubrange((count + 1)...)
+        cursor = count
     }
 
     /// A última jogada humana, se nada escondido apareceu a partir dela.

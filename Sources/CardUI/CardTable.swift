@@ -83,6 +83,23 @@ public struct CardTable<ZoneID: Hashable>: View {
     private let onTapCard: (Card) -> Void
     private let onTapZone: (ZoneID) -> Void
 
+    /// Os números das cartas em uma sala. Uma classe, porque são calculados enquanto a mesa se desenha.
+    private final class Identities {
+        var table = CardIdentities()
+    }
+
+    /// Fora das salas cada carta física tem identidade própria.
+    private enum DrawingID: Hashable {
+        case card(Card)
+        case number(Int)
+    }
+
+    private struct Drawing: Identifiable {
+        let id: DrawingID
+        let index: Int
+        let placement: CardPlacement
+    }
+
     private struct Drag {
         var hit: Card?
         var cards: [Card]
@@ -94,6 +111,7 @@ public struct CardTable<ZoneID: Hashable>: View {
     /// Cartas em voo ficam acima das outras até pousar.
     @State private var flying: Set<Card> = []
     @State private var landing: Task<Void, Never>?
+    @State private var identities = Identities()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// - Parameters:
@@ -127,9 +145,7 @@ public struct CardTable<ZoneID: Hashable>: View {
             ForEach(zones, id: \.id) { zone in
                 emptySlot(zone).offset(x: zone.frame.minX, y: zone.frame.minY)
             }
-            ForEach(Array(placements.enumerated()), id: \.element.card) { index, placement in
-                cardView(placement, index: index)
-            }
+            ForEach(drawings) { cardView($0.placement, index: $0.index) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .contentShape(Rectangle())
@@ -140,6 +156,14 @@ public struct CardTable<ZoneID: Hashable>: View {
     }
 
     // MARK: Desenho
+
+    private var drawings: [Drawing] {
+        guard RoomCenter.shared.isActive else {
+            return placements.enumerated().map { Drawing(id: .card($1.card), index: $0, placement: $1) }
+        }
+        let ids = identities.table.ids(for: placements)
+        return placements.enumerated().map { Drawing(id: .number(ids[$0]), index: $0, placement: $1) }
+    }
 
     private func cardView(_ placement: CardPlacement, index: Int) -> some View {
         let card = placement.card
@@ -251,6 +275,11 @@ public struct CardTable<ZoneID: Hashable>: View {
     // MARK: Voo
 
     private func raiseMovedCards(from old: [CardPlacement], to new: [CardPlacement]) {
+        // Em uma sala, a carta fechada de antes era outra: voa a que se abriu agora.
+        guard !RoomCenter.shared.isActive else {
+            let open = Dictionary(uniqueKeysWithValues: old.filter(\.isFaceUp).map { ($0.card, $0.origin) })
+            return raise(Set(new.filter { $0.isFaceUp && open[$0.card] != $0.origin }.map(\.card)))
+        }
         let before = Dictionary(uniqueKeysWithValues: old.map { ($0.card, $0.origin) })
         let moved = new.filter { placement in
             guard let origin = before[placement.card] else { return false }

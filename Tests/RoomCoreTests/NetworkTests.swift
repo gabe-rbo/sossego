@@ -1,0 +1,57 @@
+import Foundation
+@testable import RoomCore
+import Testing
+
+@MainActor @Suite(.serialized) struct NetworkTests {
+    @Test func theCodeFindsTheRoomAndWrongCodesDoNot() async throws {
+        let code = RoomCode.random(), salt = RoomCode.randomSalt()
+        let start = ContinuousClock.now
+        let listener = try RoomListener(key: code.key(salt: salt), salt: salt)
+        print("chave:", ContinuousClock.now - start)
+        defer { listener.stop() }
+        var received: [Data] = []
+        listener.onFailure = { print("anúncio:", $0) }
+        var server: NetworkLink?
+        listener.onLink = { link in
+            server = link
+            link.onMessage = { received.append($0); link.send(Data("oi, \($0.count)".utf8)) }
+        }
+        let link = try await RoomFinder.connect(code: code)
+        var replies: [Data] = []
+        link.onMessage = { replies.append($0) }
+        link.send(Data(repeating: 7, count: 60_000))
+        link.send(Data([1]))
+        try await wait { replies.count == 2 }
+        #expect(received.map(\.count) == [60_000, 1])
+        var closed = false
+        link.onClose = { closed = true }
+        server?.close()
+        try await wait { closed }
+
+        await #expect(throws: RoomFinder.Failure.notFound) {
+            _ = try await RoomFinder.connect(code: .random(), timeout: .seconds(4))
+        }
+    }
+
+    private func wait(_ condition: () -> Bool) async throws {
+        for _ in 0..<1000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(condition())
+    }
+}
+
+@Suite struct CodeTests {
+    @Test func acceptsWhatPeopleType() {
+        #expect(RoomCode(" k7m 2qx ")?.description == "K7M-2QX")
+        #expect(RoomCode("K7M2Q") == nil)
+        #expect(RoomCode.formatted("k7m2") == "K7M-2" && RoomCode.formatted("k7m") == "K7M")
+        for _ in 0..<100 { let code = RoomCode.random(); #expect(RoomCode(code.description) == code) }
+    }
+
+    @Test func keysDependOnCodeAndRoom() {
+        let (a, b) = (RoomCode("AAAAAA")!, RoomCode("AAAAAB")!)
+        let salt = Data(repeating: 1, count: 16)
+        #expect(a.key(salt: salt, rounds: 10) == a.key(salt: salt, rounds: 10))
+        #expect(a.key(salt: salt, rounds: 10) != b.key(salt: salt, rounds: 10))
+        #expect(a.key(salt: salt, rounds: 10) != a.key(salt: Data(repeating: 2, count: 16), rounds: 10))
+    }
+}

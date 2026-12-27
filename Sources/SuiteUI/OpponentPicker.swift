@@ -13,11 +13,14 @@ public struct OpponentPicker: View {
     }
 
     public var body: some View {
-        Picker("Adversário", selection: isComputer) {
-            Text("Computador").tag(true)
-            Text("Duas pessoas").tag(false)
+        // Em sala, o adversário é quem entrar.
+        if !RoomCenter.shared.isActive {
+            Picker("Adversário", selection: isComputer) {
+                Text("Computador").tag(true)
+                Text("Duas pessoas").tag(false)
+            }
         }
-        if opponent.level != nil { LevelPicker(level) }
+        if !RoomCenter.shared.isActive, opponent.level != nil { LevelPicker(level) }
     }
 
     private var isComputer: Binding<Bool> {

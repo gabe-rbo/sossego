@@ -39,20 +39,34 @@ extension ComputerTurn where R: MultiplayerRules {
 /// calculado para outra época é descartado: nada chega atrasado depois de desfazer ou sair da tela.
 @MainActor @Observable
 public final class GameSession<R: GameRules> {
-    public private(set) var match: Match<R>?
+    public internal(set) var match: Match<R>?
     /// Criando um tabuleiro ou abrindo a partida salva.
     public private(set) var isPreparing = false
     public private(set) var isThinking = false
-    public private(set) var failure: String?
+    public internal(set) var failure: String?
+    /// A sala em que esta partida acontece, ou `nil` quando se joga só neste Mac.
+    public internal(set) var room: RoomRole?
+    /// Em sala, se a mesa espera por quem está neste Mac.
+    var isMyTurn = false
 
-    @ObservationIgnored private let game: String
+    @ObservationIgnored let game: String
     @ObservationIgnored private let store: SaveStore
     @ObservationIgnored private let computer: ComputerTurn<R>?
     @ObservationIgnored private var epoch = 0
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var needsSave = false
-    @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private(set) var isOpen = false
+    /// Como este jogo se joga em sala, se ele sabe.
+    @ObservationIgnored let roomPlay = RoomPlay<R>.find()
+    /// A partida de verdade, só no Mac que abriu a sala. `match` é o que se vê do lugar dele.
+    @ObservationIgnored var table: Match<R>?
+    @ObservationIgnored var tableID: UInt64 = 0
+    /// Quem já pediu para seguir depois de uma pausa, e a jogada que segue.
+    @ObservationIgnored var ready: Set<UUID> = []
+    @ObservationIgnored var readyMove: R.Move?
+    /// Quantas posições de `match` vieram da sala; a seguinte pode ser só prevista.
+    @ObservationIgnored var confirmed = 0
 
     public init(game: String, store: SaveStore, computer: ComputerTurn<R>? = nil) {
         self.game = game
@@ -66,16 +80,20 @@ public final class GameSession<R: GameRules> {
     public var options: R.Options { match?.options ?? savedOptions ?? R.defaultOptions }
     public var status: GameStatus { match?.status ?? .playing }
     /// O jogador pode agir agora.
-    public var acceptsInput: Bool { match != nil && !isPreparing && !isThinking && !status.isFinished }
-    public var canUndo: Bool { !isPreparing && match?.canUndo == true }
-    public var canRestart: Bool { !isPreparing && match?.canRestart == true }
-    public var canRedo: Bool { !isPreparing && match?.canRedo == true }
+    public var acceptsInput: Bool {
+        match != nil && !isPreparing && !isThinking && !status.isFinished && (room == nil || isMyTurn)
+    }
+    // Em sala uma jogada feita é de todos: não se desfaz nem se recomeça.
+    public var canUndo: Bool { room == nil && !isPreparing && match?.canUndo == true }
+    public var canRestart: Bool { room == nil && !isPreparing && match?.canRestart == true }
+    public var canRedo: Bool { room == nil && !isPreparing && match?.canRedo == true }
 
     // MARK: Comandos
 
     /// Continua a partida salva ou começa outra. A `GameScaffold` chama isto ao aparecer.
     public func open() {
         isOpen = true
+        if room == nil, let guest = RoomCenter.shared.guest, guest.info?.game == game { return join(guest) }
         guard match == nil else { return resumeComputer() }
         if let data = store.read(game) {
             prepare { [game, options] in
@@ -90,6 +108,7 @@ public final class GameSession<R: GameRules> {
     /// Para todo o trabalho em segundo plano e grava. A `GameScaffold` chama isto ao sair.
     public func close() {
         isOpen = false
+        if room != nil { RoomCenter.shared.leave() }
         stopWork()
         isPreparing = false
         flush()
@@ -97,6 +116,11 @@ public final class GameSession<R: GameRules> {
 
     public func newGame(options: R.Options? = nil, seed: UInt64 = .random(in: .min ... .max)) {
         let options = options ?? self.options
+        switch room {
+        case .host(let room): return startTable(in: room, options: options, seed: seed)
+        case .guest: return
+        case nil: break
+        }
         savedOptions = options
         prepare { try Match(options: options, seed: seed) }
     }
@@ -110,6 +134,7 @@ public final class GameSession<R: GameRules> {
     /// Joga pelo usuário. Devolve `false`, sem mudar nada, se a jogada for ilegal agora.
     @discardableResult
     public func play(_ move: R.Move) -> Bool {
+        if room != nil { return playInRoom(move) }
         guard acceptsInput, var next = match, next.play(move) else { return false }
         change(to: next)
         return true
@@ -119,6 +144,7 @@ public final class GameSession<R: GameRules> {
     /// Qualquer ação do usuário interrompe a sequência; Desfazer volta tudo de uma vez.
     public func playAutomatically(_ moves: [R.Move], every interval: Duration = .milliseconds(80)) {
         guard acceptsInput, !moves.isEmpty else { return }
+        guard room == nil else { return playAutomaticallyInRoom(moves, every: interval) }
         stopWork()
         work = Task { [weak self] in
             for move in moves {
@@ -144,7 +170,7 @@ public final class GameSession<R: GameRules> {
 
     // MARK: Trabalho em segundo plano
 
-    private func stopWork() {
+    func stopWork() {
         epoch += 1
         work?.cancel()
         work = nil
@@ -158,7 +184,9 @@ public final class GameSession<R: GameRules> {
         resumeComputer()
     }
 
-    private func prepare(_ make: @escaping @Sendable () throws -> Match<R>) {
+    func prepare(
+        _ make: @escaping @Sendable () throws -> Match<R>, then finish: ((Match<R>) -> Void)? = nil
+    ) {
         stopWork()
         failure = nil
         isPreparing = true
@@ -169,15 +197,16 @@ public final class GameSession<R: GameRules> {
             guard let self, self.epoch == ticket else { return }
             self.isPreparing = false
             switch result {
-            case .success(let match): self.change(to: match)
+            case .success(let match): if let finish { finish(match) } else { self.change(to: match) }
             case .failure: self.failure = "Não foi possível criar este jogo. Tente outras opções."
             }
         }
     }
 
-    private func resumeComputer() {
-        guard isOpen, !isThinking, !isPreparing, let computer, let match,
-              !match.status.isFinished, computer.isDue(match.state, match.options)
+    func resumeComputer() {
+        // Quem entrou em uma sala nunca chama o computador: isso é do Mac que a abriu, com a partida de verdade.
+        guard isOpen, !isThinking, !isPreparing, let computer, let match = room == nil ? match : table,
+              !match.status.isFinished, computer.isDue(match.state, match.options), !isPersonsTurn(in: match.state)
         else { return }
         stopWork()
         isThinking = true
@@ -195,7 +224,8 @@ public final class GameSession<R: GameRules> {
             _ = await pause
             guard let self, self.epoch == ticket else { return }
             self.isThinking = false
-            guard case .success(let move) = result, var next = self.match, next.play(move, by: .computer) else {
+            if self.table != nil, case .success(let move) = result, self.advance(move, by: .computer) { return }
+            guard self.table == nil, case .success(let move) = result, var next = self.match, next.play(move, by: .computer) else {
                 assertionFailure("O computador falhou ou escolheu uma jogada ilegal.")
                 self.failure = "O computador não conseguiu jogar. Desfaça a última jogada ou comece outra partida."
                 return
@@ -206,7 +236,7 @@ public final class GameSession<R: GameRules> {
 
     // MARK: Salvar
 
-    private var savedOptions: R.Options? {
+    var savedOptions: R.Options? {
         get { store.savedOptions(for: game, rulesVersion: R.rulesVersion) }
         set { store.saveOptions(newValue, for: game, rulesVersion: R.rulesVersion) }
     }
