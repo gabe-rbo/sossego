@@ -24,7 +24,7 @@ struct SheetView: View {
                 Spacer(minLength: 0)
             }
             if !sheet.note.isEmpty {
-                Text(sheet.note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(sheet.note).font(.callout).foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
             }
             ViewThatFits(in: .vertical) {
                 rows
@@ -38,7 +38,7 @@ struct SheetView: View {
             if sheet.choices.contains(where: { !$0.help.isEmpty }) {
                 Text(sheet.choices.indices.contains(marked) ? sheet.choices[marked].help : "")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 28, alignment: .topLeading)
             }
@@ -70,7 +70,7 @@ struct SheetView: View {
             }
             Text(choice.title).lineLimit(1).layoutPriority(1)
             Spacer(minLength: 4)
-            Text(choice.trailing).font(.callout).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.85)
+            Text(choice.trailing).font(.callout).monospacedDigit().foregroundStyle(Theme.quietInk).lineLimit(1).minimumScaleFactor(0.85)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

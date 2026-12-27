@@ -41,7 +41,7 @@ struct GoodsPicker: View {
     @ViewBuilder private func column(_ good: Good) -> some View {
         let count = view.hand[good]
         if draft == .broker {
-            Button { change(good, 1) } label: { icon(good, count, below: Text("\(good.rawValue + 1)").foregroundStyle(.secondary)) }
+            Button { change(good, 1) } label: { icon(good, count, below: Text("\(good.rawValue + 1)").foregroundStyle(Theme.quietInk)) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Pedir \(good.name) a todos")
         } else if let current {
@@ -53,7 +53,7 @@ struct GoodsPicker: View {
                 let delta = current.changes[good.rawValue]
                 Text(delta == 0 ? "·" : delta < 0 ? "−\(-delta)" : "+\(delta)")
                     .font(.callout.weight(.bold).monospacedDigit())
-                    .foregroundStyle(delta < 0 ? AnyShapeStyle(Theme.error) : delta > 0 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(delta < 0 ? AnyShapeStyle(Theme.error) : delta > 0 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(Theme.quietInk))
                     .frame(height: 13)
                 HStack(spacing: 4) {
                     if !isPlenty { sign("minus", "Dar \(good.name)", count + current.changes[good.rawValue] > 0) { change(good, -1) } }
@@ -62,7 +62,7 @@ struct GoodsPicker: View {
             }
         } else {
             icon(good, count, below: Text("\(view.table.rate(view.seat, good)):1")
-                .foregroundStyle(view.table.rate(view.seat, good) < 4 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.secondary)))
+                .foregroundStyle(view.table.rate(view.seat, good) < 4 ? AnyShapeStyle(Theme.done) : AnyShapeStyle(Theme.quietInk)))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(count) \(good.name)")
         }
@@ -113,7 +113,7 @@ struct ShelfButton: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 HStack(spacing: 3) {
-                    Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.quietInk)
                     Text(title).font(.callout.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 .padding(.horizontal, 4)
@@ -208,7 +208,7 @@ struct PartnerButton: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 HStack(spacing: 5) {
-                    Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    Text("\(number)").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.quietInk)
                     PlayerBadge(seat: seat)
                     Text(RincaoText.name(seat)).font(.callout.weight(.semibold))
                 }
@@ -217,7 +217,7 @@ struct PartnerButton: View {
                     Image(systemName: "arrow.right").font(.system(size: 10, weight: .bold))
                     GoodsRow(goods: terms.take, size: 16)
                 }
-                Text(isSame ? "topa" : "outra proposta").font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(isSame ? "topa" : "outra proposta").font(.system(size: 10)).foregroundStyle(Theme.quietInk)
             }
             .padding(.horizontal, 10)
             .frame(height: 62)

@@ -68,7 +68,7 @@ private struct FairScreen: View {
                 Picker("Baralho", selection: options.deck) {
                     ForEach(FairOptions.Deck.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                Text(options.wrappedValue.deck.text).font(.subheadline).foregroundStyle(.secondary)
+                Text(options.wrappedValue.deck.text).font(.subheadline).foregroundStyle(Theme.quietInk)
             })
         .onChange(of: session.isPreparing, initial: true) {
             if !session.isPreparing { best = records.best(session.options.recordMode) }

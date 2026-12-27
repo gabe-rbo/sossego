@@ -20,7 +20,7 @@ struct StallView: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Barraca").font(.title.bold())
-                        Text("Os trocados de cada partida compram melhorias que ficam.").foregroundStyle(.secondary)
+                        Text("Os trocados de cada partida compram melhorias que ficam.").foregroundStyle(Theme.quietInk)
                     }
                     Spacer()
                     Coins(amount: progress.coins).font(.title2.weight(.semibold))
@@ -81,7 +81,7 @@ struct StallView: View {
                     SpriteIcon(.arm(hero.arm)).equatable().frame(width: 32, height: 32).opacity(isHired ? 1 : 0.45)
                 }
                 Text(hero.name).font(.headline)
-                Text(hero.note).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(hero.note).font(.caption).foregroundStyle(Theme.quietInk).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if !isHired { HStack(spacing: 4) { Text("Chamar por"); Coins(amount: hero.price) }.font(.caption.weight(.semibold)) }
@@ -112,7 +112,7 @@ struct StallView: View {
             note(options.venue.note)
             if let next = Venue.allCases.first(where: { !progress.venues.contains($0) }) {
                 Label("Aguente \(StallProgress.minutesToUnlock) minutos \(progress.venues.last == .square ? "na Praça" : "no Beco") para abrir o \(next.name).", systemImage: "lock.fill")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Theme.quietInk)
             }
             Text("Dificuldade").font(.headline).accessibilityAddTraits(.isHeader)
             Picker("Dificuldade", selection: $options.difficulty) {
@@ -135,7 +135,7 @@ struct StallView: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.callout).foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Melhorias
@@ -167,7 +167,7 @@ struct StallView: View {
                         ForEach(0..<talent.topLevel, id: \.self) { Image(systemName: $0 < level ? "circle.fill" : "circle").font(.system(size: 7)) }
                     }
                 }
-                Text(talent.note).font(.caption).foregroundStyle(.secondary)
+                Text(talent.note).font(.caption).foregroundStyle(Theme.quietInk)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(talent.name), nível \(level) de \(talent.topLevel). \(talent.note)")
@@ -178,7 +178,7 @@ struct StallView: View {
                     .disabled(progress.coins < price)
                     .accessibilityLabel("Comprar \(talent.name) por \(price) trocados")
             } else {
-                Text("Completa").font(.caption).foregroundStyle(.secondary)
+                Text("Completa").font(.caption).foregroundStyle(Theme.quietInk)
             }
         }
     }

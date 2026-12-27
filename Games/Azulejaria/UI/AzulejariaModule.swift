@@ -59,7 +59,7 @@ private struct AzulejariaScreen: View {
                 }
                 Toggle("Oficina livre", isOn: options.isFree)
                     .help("Todas as ferramentas desde o começo, com encomendas sorteadas")
-                Text("Começar outra apaga a fábrica atual.").font(.callout).foregroundStyle(.secondary)
+                Text("Começar outra apaga a fábrica atual.").font(.callout).foregroundStyle(Theme.quietInk)
             })
         .sounds(chimes, music: music, in: session)
     }

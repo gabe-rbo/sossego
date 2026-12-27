@@ -137,7 +137,7 @@ private struct CampaignHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Campanha").font(.title.bold())
                 Label("\(earned) de \(CampaignProgress.maximum) estrelas", systemImage: "star.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
             }
             .accessibilityElement(children: .combine)
             Spacer()
@@ -291,7 +291,7 @@ private struct StageDetails: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(stage.name).font(.title2.bold()).accessibilityAddTraits(.isHeader)
                 Text(stage.intro)
-                Text("\(stage.waves.count) ondas").foregroundStyle(.secondary)
+                Text("\(stage.waves.count) ondas").foregroundStyle(Theme.quietInk)
             }
             heading("Dificuldade")
             Picker("Dificuldade", selection: $progress.difficulty) {
@@ -317,7 +317,7 @@ private struct StageDetails: View {
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        Text(text).font(.callout).foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -370,7 +370,7 @@ private struct UpgradeRow: View {
                 }
                 Text(track.note)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

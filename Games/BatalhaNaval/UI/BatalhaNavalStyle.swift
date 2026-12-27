@@ -158,7 +158,7 @@ struct BatalhaNavalSeaFrame<Content: View>: View {
             }
         }
         .font(.system(size: cell < 24 ? 9 : 11, weight: .semibold, design: .rounded))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.quietInk)
     }
 }
 

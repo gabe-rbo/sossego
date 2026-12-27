@@ -112,7 +112,7 @@ struct KitBar: View, Equatable {
                 HStack(spacing: 6) {
                     SpriteIcon(found).equatable().frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(found.level == Arm.special ? "Virou especial!" : "No caixote").font(.caption2).foregroundStyle(.secondary)
+                        Text(found.level == Arm.special ? "Virou especial!" : "No caixote").font(.caption2).foregroundStyle(Theme.quietInk)
                         Text(found.name).font(.callout.weight(.semibold))
                     }
                 }
@@ -245,13 +245,13 @@ struct ChoiceCards: View, Equatable {
                 SpriteIcon(card.offer).equatable().frame(width: 62, height: 62)
                 Text(card.offer.name).font(.headline).lineLimit(2)
                 Text(card.tag).font(.caption.weight(.semibold))
-                    .foregroundStyle(card.tag == "Novo" ? AnyShapeStyle(Theme.done) : AnyShapeStyle(.secondary))
-                Text(card.offer.note).font(.callout).foregroundStyle(.secondary)
+                    .foregroundStyle(card.tag == "Novo" ? AnyShapeStyle(Theme.done) : AnyShapeStyle(Theme.quietInk))
+                Text(card.offer.note).font(.callout).foregroundStyle(Theme.quietInk)
                 Spacer(minLength: 0)
                 if let partner = card.partner {
                     Label(partner, systemImage: "star.fill").font(.caption2).foregroundStyle(Theme.done)
                 }
-                Text("\(index + 1)").font(.caption.monospaced().weight(.semibold)).foregroundStyle(.secondary)
+                Text("\(index + 1)").font(.caption.monospaced().weight(.semibold)).foregroundStyle(Theme.quietInk)
             }
             .multilineTextAlignment(.center)
             .padding(10)

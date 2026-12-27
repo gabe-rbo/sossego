@@ -55,6 +55,7 @@ import Testing
                let size = line.firstMatch(of: /size: (?:[a-z]+\([^,()]*, )?(?:max\()?([0-9]+(?:\.[0-9]+)?)[,)]/), Double(size.1)! < 10,
                // O tamanho do ícone costuma vir na linha de baixo.
                index == 0 || !lines[index - 1].contains("Image(") { flag("letra menor que 10") }
+            if line.contains("foregroundStyle("), line.contains(/\.secondary\b/) { flag("cinza do sistema, em vez de Theme.quietInk") }
             if line.contains("minimumScaleFactor") { for scale in line.matches(of: /minimumScaleFactor\((0?\.[0-9]+)\)/) where Double(scale.1)! < 0.75 { flag("letra que encolhe demais") } }
             if line.contains(".opacity("), let fade = line.firstMatch(of: /\.opacity\([^?]*\? *(?:1 *: *)?(0?\.[0-9]+)/), Double(fade.1)! < 0.7, !line.contains("isPreparing"),
                lines[max(0, index - 3)...min(lines.count - 1, index + 3)].contains(where: { $0.contains(".disabled(") }) {
@@ -101,6 +102,7 @@ import Testing
         #expect(Self.problems(in: "Text(a).font(.system(size: 9.5))").count == 1)
         #expect(Self.problems(in: "Text(a).font(.system(size: max(8, cell * 0.2)))").count == 1)
         #expect(Self.problems(in: "Text(a).minimumScaleFactor(0.7)").count == 1)
+        #expect(Self.problems(in: "Text(a).foregroundStyle(.secondary)").count == 1)
         #expect(Self.problems(in: ".disabled(!ready)\n.opacity(ready ? 1 : 0.45)").count == 1)
         #expect(Self.problems(in: "Image(systemName: a).font(.system(size: 8))\nText(a).font(.system(size: 10))").isEmpty)
     }

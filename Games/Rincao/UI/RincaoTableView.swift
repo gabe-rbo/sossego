@@ -323,7 +323,7 @@ struct RincaoTableView: View {
         } else if picking != .idle {
             Text(advice)
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
                 .lineLimit(3)
                 .minimumScaleFactor(0.85)
                 .frame(maxWidth: .infinity, alignment: .leading)

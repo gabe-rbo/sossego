@@ -146,7 +146,7 @@ struct CachetaTableView: View {
     private var status: some View {
         Text(hint)
             .font(.system(size: 13, weight: canKnock || state.phase == .over ? .semibold : .regular))
-            .foregroundStyle(isMine ? .primary : .secondary)
+            .foregroundStyle(isMine ? Color.primary : Theme.quietInk)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }

@@ -67,13 +67,13 @@ struct TopBar: View, Equatable {
                 .accessibilityLabel(values.totalWaves.map { "Onda \(values.wave) de \($0)" } ?? "Onda \(values.wave)")
             if showsScore {
                 Label("\(values.score)", systemImage: "star.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .accessibilityLabel(quantity(values.score, "ponto", "pontos"))
             }
             Spacer(minLength: 4)
             if !values.arrivals.isEmpty {
                 HStack(spacing: 7) {
-                    if isWordy { Text("Vem aí").font(.caption).foregroundStyle(.secondary) }
+                    if isWordy { Text("Vem aí").font(.caption).foregroundStyle(Theme.quietInk) }
                     ForEach(values.arrivals) { arrival in
                         HStack(spacing: 2) {
                             SpriteIcon(subject: .critter(arrival.kind)).equatable().frame(width: 28, height: 28)
@@ -181,12 +181,12 @@ struct ShopBar: View, Equatable {
             VStack(alignment: .leading, spacing: 1) {
                 Text(kind.name).font(.headline)
                 Text(kind.note).lineLimit(2)
-                Text(summary(kind.stats(level: 1))).foregroundStyle(.secondary).lineLimit(1)
+                Text(summary(kind.stats(level: 1))).foregroundStyle(Theme.quietInk).lineLimit(1)
             }
             .font(.caption)
         } else {
             Text("Escolha uma torre e clique no quintal. Arraste para erguer uma parede inteira.")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(3).minimumScaleFactor(0.85)
+                .font(.callout).foregroundStyle(Theme.quietInk).lineLimit(3).minimumScaleFactor(0.85)
         }
     }
 
@@ -194,7 +194,7 @@ struct ShopBar: View, Equatable {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("\(tower.kind.name) \(tower.level)").font(.headline)
-                Text(summary(tower.stats)).foregroundStyle(.secondary)
+                Text(summary(tower.stats)).foregroundStyle(Theme.quietInk)
                 if tower.boost > 0 { Text("Arruda: +\(Int((tower.boost * 100).rounded()))%").foregroundStyle(Theme.done) }
             }
             .font(.caption)

@@ -115,7 +115,7 @@ struct KeenBoardView: View {
                     } label: {
                         VStack(spacing: 0) {
                             Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded)
-                            Text("\(left)").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(left)").font(.caption2).foregroundStyle(Theme.quietInk)
                         }
                         .frame(width: (isWide ? (row.count == 1 ? width : half) : 48) - 22, height: 38)
                     }

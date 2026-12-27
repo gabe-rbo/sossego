@@ -218,7 +218,8 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 - Nenhum texto fica abaixo de 10 pontos na tela, já contando `minimumScaleFactor` (nunca menor que 0,75) e letras
   proporcionais a uma casa: `max(10, casa * 0.2)`. Frases têm pelo menos 11 pontos. Só ícones podem ser menores.
 - Texto tem contraste de 4,5 para 1 com o fundo, no claro e no escuro. As cores de `Theme` já têm sobre
-  `cell` e `backdrop`; sobre o feltro, use `Theme.quietInk`.
+  `cell` e `backdrop`; sobre o feltro, e no lugar de `.secondary`, use
+  `Theme.quietInk`.
 - O que está indisponível continua legível: `.buttonStyle(.drawn)` nos botões desenhados à mão e `.available(_:)`
   no resto, em vez de `.opacity(0.4)`.
 - Texto não passa por cima de peça, linha, carta nem de outro texto. Meça com `textSize` e teste onde cada nome cai,

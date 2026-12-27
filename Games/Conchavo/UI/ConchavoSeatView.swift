@@ -39,7 +39,7 @@ struct ConchavoSeatView: View {
                 }
             }
             Group {
-                if isAlive { CoinCount(count: state.coins[seat]) } else { Text("Fora").font(.callout).foregroundStyle(.secondary) }
+                if isAlive { CoinCount(count: state.coins[seat]) } else { Text("Fora").font(.callout).foregroundStyle(Theme.quietInk) }
             }
             .frame(height: 20)
             HStack(spacing: 4) {

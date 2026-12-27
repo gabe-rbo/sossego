@@ -26,7 +26,7 @@ struct BuracoScoreSheet: View {
         VStack(spacing: 10) {
             VStack(spacing: 2) {
                 Text("Rodada \(state.handNumber)").font(.headline)
-                Text(ending).font(.callout).foregroundStyle(.secondary)
+                Text(ending).font(.callout).foregroundStyle(Theme.quietInk)
             }
             Grid(alignment: .trailing, horizontalSpacing: 24, verticalSpacing: 4) {
                 GridRow {
@@ -45,7 +45,7 @@ struct BuracoScoreSheet: View {
             }
             .monospacedDigit()
             if state.options.target != .singleHand {
-                Text("A partida vai até \(state.options.target.name).").font(.caption).foregroundStyle(.secondary)
+                Text("A partida vai até \(state.options.target.name).").font(.caption).foregroundStyle(Theme.quietInk)
             }
             HStack(spacing: 8) {
                 Button("Ver a mesa", action: hide).buttonStyle(.glass)

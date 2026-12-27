@@ -90,7 +90,7 @@ struct ConchavoTableView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if state.phase == .act, aiming == nil, !isOut, let last = state.log.last?.text {
-                Text(last).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(last).foregroundStyle(Theme.quietInk).multilineTextAlignment(.center)
             }
             HStack(spacing: fit == .narrow ? 6 : 10) { choices(fit) }
                 .controlSize(fit == .narrow ? .regular : .large)
@@ -226,7 +226,7 @@ struct ConchavoTableView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.quietInk)
         .popover(isPresented: $showsLog) { ConchavoLogView(events: state.log).frame(width: 260, height: 360) }
     }
 
@@ -349,7 +349,7 @@ private struct ActionButton: View {
                             Text("blefe").font(.system(size: 10, weight: .semibold)).foregroundStyle(Theme.error)
                         }
                     }
-                    Text(action.effect).font(.system(size: 11)).foregroundStyle(.secondary)
+                    Text(action.effect).font(.system(size: 11)).foregroundStyle(Theme.quietInk)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

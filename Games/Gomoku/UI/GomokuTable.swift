@@ -78,7 +78,7 @@ private struct GomokuBar: View {
                 Text("Escolha:").font(.headline)
                 choice.buttons.fixedSize()
             } else {
-                Text(GomokuText.opening(state) ?? GomokuText.roles(state)).font(.callout).foregroundStyle(.secondary)
+                Text(GomokuText.opening(state) ?? GomokuText.roles(state)).font(.callout).foregroundStyle(Theme.quietInk)
                     .multilineTextAlignment(.center)
             }
         }
@@ -145,13 +145,13 @@ private struct GomokuSidePanel: View {
                 if let color {
                     GomokuStoneView(color: color)
                 } else {
-                    Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).padding(3)
+                    Circle().strokeBorder(Theme.quietInk, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).padding(3)
                 }
             }
             .frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(name).font(.headline).lineLimit(1)
-                Text(color?.name ?? "Cor a escolher").font(.callout).foregroundStyle(.secondary)
+                Text(color?.name ?? "Cor a escolher").font(.callout).foregroundStyle(Theme.quietInk)
             }
             Spacer(minLength: 4)
         }
@@ -174,10 +174,10 @@ private struct GomokuSidePanel: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhuma pedra ainda").foregroundStyle(.secondary) }
+                    if list.isEmpty { Text("Nenhuma pedra ainda").foregroundStyle(Theme.quietInk) }
                     ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(.secondary).frame(width: 32, alignment: .trailing)
+                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 32, alignment: .trailing)
                             ForEach([2 * row, 2 * row + 1], id: \.self) { index in
                                 Text(index < list.count ? list[index] : "")
                                     .fontWeight(index == list.count - 1 ? .semibold : .regular)

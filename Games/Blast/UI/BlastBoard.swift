@@ -285,7 +285,7 @@ private struct BlastScoreboard: View, Equatable {
                 Spacer(minLength: 0)
             }
             .font(.system(size: 10))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
             .lineLimit(1)
             .fixedSize()
             .frame(maxWidth: .infinity, alignment: .leading)

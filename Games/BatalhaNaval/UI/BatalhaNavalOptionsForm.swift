@@ -26,7 +26,7 @@ struct BatalhaNavalOptionsForm: View {
         // Fora do menu, em uma linha só: a janela de opções não cresce depois de aberta.
         LabeledContent("Tamanhos") {
             Text(options.fleet.lengths.map(String.init).joined(separator: " "))
-                .monospacedDigit().foregroundStyle(.secondary)
+                .monospacedDigit().foregroundStyle(Theme.quietInk)
                 .accessibilityLabel(options.fleet.lengths.map(String.init).joined(separator: ", "))
         }
         Picker("Tiros", selection: $options.shots) {

@@ -31,11 +31,11 @@ struct ChessSidePanel: View {
             HStack {
                 Text(color.name).font(.headline)
                 if let level = state.opponent.level, color != state.humanColor {
-                    Text(RoomNames.opponent ?? level.name).font(.callout).foregroundStyle(.secondary)
+                    Text(RoomNames.opponent ?? level.name).font(.callout).foregroundStyle(Theme.quietInk)
                 }
                 Spacer()
                 if lead > 0 {
-                    Text("+\(lead)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("+\(lead)").font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk)
                 }
             }
             // Sobre a cor de uma casa clara, as peças pretas também aparecem no modo escuro.
@@ -68,12 +68,12 @@ struct ChessSidePanel: View {
             ScrollView {
                 LazyVStack(spacing: 4) {
                     if count == 0 {
-                        Text("Nenhum lance ainda").foregroundStyle(.secondary)
+                        Text("Nenhum lance ainda").foregroundStyle(Theme.quietInk)
                     }
                     ForEach(0..<(count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 8) {
                             Text("\(row + 1).")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.quietInk)
                                 .frame(width: 34, alignment: .trailing)
                             move(at: 2 * row)
                             move(at: 2 * row + 1)

@@ -30,16 +30,16 @@ struct GamaoSidePanel: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(player.name).font(.headline).underline(isTurn)
                 Text(player == .dark ? RoomNames.opponent ?? state.opponent.level?.name ?? pips : pips)
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Theme.quietInk)
                 if player == .dark, state.opponent.level != nil {
-                    Text(pips).font(.callout).foregroundStyle(.secondary)
+                    Text(pips).font(.callout).foregroundStyle(Theme.quietInk)
                 }
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 1) {
                 let score = state.score[player.seat.index]
                 Text("\(score)").font(.title2.monospacedDigit().weight(.semibold))
-                Text(score == 1 ? "ponto" : "pontos").font(.caption).foregroundStyle(.secondary)
+                Text(score == 1 ? "ponto" : "pontos").font(.caption).foregroundStyle(Theme.quietInk)
             }
         }
         .accessibilityElement(children: .combine)
@@ -84,7 +84,7 @@ struct GamaoScoreStrip: View {
             VStack(spacing: 0) {
                 Text(GamaoText.match(state)).font(.callout.weight(.semibold))
                 if GamaoText.usesCube(state) {
-                    Text(GamaoText.cube(state)).font(.caption).foregroundStyle(.secondary)
+                    Text(GamaoText.cube(state)).font(.caption).foregroundStyle(Theme.quietInk)
                 }
             }
             .lineLimit(1)
@@ -99,7 +99,7 @@ struct GamaoScoreStrip: View {
             GamaoChecker(player: player).frame(width: 22, height: 22)
             VStack(alignment: .leading, spacing: 0) {
                 Text("\(player == .dark ? RoomNames.opponent ?? player.name : player.name): \(state.score[player.seat.index])").font(.callout.weight(.semibold).monospacedDigit())
-                Text(GamaoText.pips(state.board.pips(player))).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(GamaoText.pips(state.board.pips(player))).font(.caption.monospacedDigit()).foregroundStyle(Theme.quietInk)
             }
         }
         .fixedSize()

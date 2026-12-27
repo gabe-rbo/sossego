@@ -41,7 +41,7 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
                 if session.room == nil {
                     options
                     Text(host.guestCount == 0 ? "Esperando alguém entrar com o código." : "Quem faltar é jogado pelo computador.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(.callout).foregroundStyle(Theme.quietInk)
                 }
                 HStack {
                     endButton("Encerrar sala")
@@ -81,7 +81,7 @@ private struct RoomPanel<R: GameRules, OptionsForm: View>: View {
     @ViewBuilder private var opening: some View {
         Text("Jogar em sala").font(.headline)
         Text("Outras pessoas no mesmo Wi-Fi entram com um código, cada uma no seu Mac. Este Mac conduz a partida, e a sala acaba se ele sair.")
-            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .font(.callout).foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
         Form { TextField("Seu nome", text: $name).onSubmit(open) }.formStyle(.columns)
         if let failure { warning(failure) }
         HStack {
@@ -148,7 +148,7 @@ private struct RoomCodeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Código da sala").font(.callout).foregroundStyle(.secondary)
+            Text("Código da sala").font(.callout).foregroundStyle(Theme.quietInk)
             HStack {
                 Text(code.description)
                     .font(.system(size: 34, weight: .semibold, design: .monospaced))
@@ -178,12 +178,12 @@ struct RoomSeats: View {
             ForEach(info.seats.indices, id: \.self) { index in
                 HStack(spacing: 8) {
                     Image(systemName: symbol(info.seats[index]))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                         .frame(width: 18)
                         .accessibilityHidden(true)
                     Text(info.seats[index]?.name ?? "Computador")
-                        .foregroundStyle(info.seats[index] == nil ? .secondary : .primary)
-                    if let note = note(index) { Text(note).font(.callout).foregroundStyle(.secondary) }
+                        .foregroundStyle(info.seats[index] == nil ? Theme.quietInk : Color.primary)
+                    if let note = note(index) { Text(note).font(.callout).foregroundStyle(Theme.quietInk) }
                     Spacer()
                     if let host, index > 0 { actions(host, index) }
                 }
@@ -281,7 +281,7 @@ public struct JoinRoomView: View {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
                     Text(guest.phase == .reconnecting ? "A conexão caiu. Tentando voltar…" : "Esperando \(info.seats[0]?.name ?? "quem abriu a sala") começar.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                 }
                 HStack {
                     Spacer()
@@ -290,7 +290,7 @@ public struct JoinRoomView: View {
             } else {
                 Text("Entrar em uma sala").font(.title2.weight(.semibold))
                 Text("Peça o código a quem abriu a sala. Os Macs precisam estar no mesmo Wi-Fi.")
-                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
                 Form {
                     TextField("Código", text: Binding { code } set: { code = RoomCode.formatted($0) }, prompt: Text("ABC-234"))
                         .font(.title2.monospaced())
@@ -307,7 +307,7 @@ public struct JoinRoomView: View {
                 HStack {
                     if isSearching {
                         ProgressView().controlSize(.small)
-                        Text("Procurando a sala…").foregroundStyle(.secondary)
+                        Text("Procurando a sala…").foregroundStyle(Theme.quietInk)
                     }
                     Spacer()
                     Button("Cancelar", role: .cancel, action: cancel).keyboardShortcut(.cancelAction)

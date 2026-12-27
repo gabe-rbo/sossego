@@ -27,7 +27,7 @@ struct FairCounter: View {
                     Text("\(tally.total.formatted()) \(tally.total == 1 ? "ponto" : "pontos")" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
                         .font(.title3.weight(.semibold))
                 } else {
-                    Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(.secondary)
+                    Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(Theme.quietInk)
                 }
             } else if !selection.isEmpty {
                 // Antes de jogar aparecem o tipo e o que ele vale; a conta inteira é surpresa.
@@ -37,12 +37,12 @@ struct FairCounter: View {
                 sum(points: preview.basePoints, mult: Double(preview.baseMult))
                 Text("\(selection.count) de 5 cartas, na ordem em que contam")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
             } else {
                 Text("Escolha até cinco cartas. A ordem da escolha é a ordem da fila.")
                     .font(.title3)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
             }
         }
     }
@@ -125,7 +125,7 @@ struct FairShop: View {
                     Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
                         + (reward.extra != 0 ? " · extras \(reward.extra)" : ""))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                 }
                 // Na menor janela, o título daria lugar à segunda fileira de ofertas.
                 if !isNarrow { Text("Barraca").font(.headline) }
@@ -200,7 +200,7 @@ struct FairShop: View {
                     .frame(height: isNarrow ? 18 : 34)
                 Text(name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
             }
-            Text(kind).font(.caption2).foregroundStyle(.secondary)
+            Text(kind).font(.caption2).foregroundStyle(Theme.quietInk)
             Text(text).font(.caption).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }

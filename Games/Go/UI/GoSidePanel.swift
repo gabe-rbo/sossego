@@ -57,7 +57,7 @@ struct GoSidePanel: View {
                 if state.options.handicap > 0 { Text("Vantagem de \(state.options.handicap) pedras") }
             }
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
             Divider()
             status
             Spacer(minLength: 0)
@@ -86,7 +86,7 @@ struct GoSidePanel: View {
             Text("Contagem").font(.title3.weight(.semibold))
             Text("Clique em um grupo para trocar entre vivo e morto. Os quadrados mostram de quem é cada ponto.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
                 .fixedSize(horizontal: false, vertical: true)
         case .over:
             Text(GoText.outcome(state))
@@ -106,12 +106,12 @@ struct GoSidePanel: View {
             GoStoneView(color: color).frame(width: 34, height: 34)
             VStack(alignment: .leading, spacing: 1) {
                 Text(color.name).font(.headline)
-                if let role { Text(role).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                if let role { Text(role).font(.callout).foregroundStyle(Theme.quietInk).lineLimit(1) }
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 0) {
                 Text(number).font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
-                Text(unit).font(.caption).foregroundStyle(.secondary)
+                Text(unit).font(.caption).foregroundStyle(Theme.quietInk)
             }
         }
         .padding(.horizontal, 10)
@@ -156,7 +156,7 @@ struct GoBar: View {
     private func text(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(title).font(.headline)
-            Text(detail).font(.caption).foregroundStyle(.secondary)
+            Text(detail).font(.caption).foregroundStyle(Theme.quietInk)
         }
         .monospacedDigit()
         .lineLimit(1)

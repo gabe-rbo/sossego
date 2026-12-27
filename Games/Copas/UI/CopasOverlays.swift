@@ -72,7 +72,7 @@ struct CopasOverlays: View {
                 Text(CopasNames.seats[seat]).font(.system(size: 12, weight: .semibold))
             }
             HStack(spacing: 6) {
-                Text(tally(state.scores[seat])).foregroundStyle(.secondary)
+                Text(tally(state.scores[seat])).foregroundStyle(Theme.quietInk)
                 if state.phase == .play, handPoints != 0 {
                     Label(handPoints > 0 ? "+\(handPoints)" : tally(handPoints), systemImage: "suit.heart.fill")
                         .labelStyle(.titleAndIcon)
@@ -105,7 +105,7 @@ struct CopasOverlays: View {
                     Text(CopasNames.seats[seat]).gridColumnAlignment(.leading)
                     if let last {
                         Text(last.points[seat] > 0 ? "+\(last.points[seat])" : tally(last.points[seat]))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.quietInk)
                             .gridColumnAlignment(.trailing)
                     }
                     Text(tally(state.scores[seat])).bold().gridColumnAlignment(.trailing)
@@ -114,7 +114,7 @@ struct CopasOverlays: View {
             }
             Text("\(state.handNumber)ª rodada, até \(state.options.target.rawValue)")
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
         }
         .font(.system(size: 13))
         .monospacedDigit()

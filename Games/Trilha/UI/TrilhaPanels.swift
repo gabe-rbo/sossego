@@ -23,10 +23,10 @@ struct TrilhaPlayerBar: View {
                 HStack(spacing: -7) {
                     ForEach(0..<hand, id: \.self) { _ in TrilhaPieceView(color: color).frame(width: 18, height: 18) }
                 }
-                Text("a pôr").font(.callout).foregroundStyle(.secondary)
+                Text("a pôr").font(.callout).foregroundStyle(Theme.quietInk)
             } else {
                 Text(position.canFly(color) ? "3 peças, voando" : quantity(position.onBoard(color), "peça", "peças"))
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Theme.quietInk)
             }
             if lost > 0 {
                 Text(lost == 1 ? "perdeu 1" : "perdeu \(lost)").font(.callout.weight(.semibold))
@@ -53,10 +53,10 @@ struct TrilhaMoveList: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(.secondary) }
+                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
                     ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(.secondary).frame(width: 30, alignment: .trailing)
+                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 30, alignment: .trailing)
                             ForEach([2 * row, 2 * row + 1], id: \.self) { index in
                                 Text(index < list.count ? list[index] : "")
                                     .fontWeight(index == list.count - 1 ? .semibold : .regular)

@@ -66,12 +66,12 @@ private struct OrderView: View, Equatable {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         Text(values.title).font(.headline)
-                        if let reward { Text(reward).font(.callout).foregroundStyle(.secondary) }
+                        if let reward { Text(reward).font(.callout).foregroundStyle(Theme.quietInk) }
                     }
                     .fixedSize()
                     Text(values.title).font(.headline)
                 }
-                Text(Words.tile(values.tile).firstUppercased).font(.callout).foregroundStyle(.secondary)
+                Text(Words.tile(values.tile).firstUppercased).font(.callout).foregroundStyle(Theme.quietInk)
                 // Na janela estreita, o ritmo sai antes de a contagem ser cortada.
                 ViewThatFits(in: .horizontal) {
                     progress(bar: 110, showsRate: true)
@@ -99,7 +99,7 @@ private struct OrderView: View, Equatable {
                 Capsule().fill(Theme.done).frame(width: bar * CGFloat(values.progress) / CGFloat(values.amount))
             }
             Text("\(values.progress) de \(values.amount)").font(.callout.monospacedDigit().weight(.medium))
-            if showsRate { Text("\(values.perMinute) por minuto").font(.callout.monospacedDigit()).foregroundStyle(.secondary) }
+            if showsRate { Text("\(values.perMinute) por minuto").font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk) }
         }
         .fixedSize()
     }

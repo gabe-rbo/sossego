@@ -155,7 +155,7 @@ struct TrinketTile: View {
             Text(counter > 0 ? kind.grown(counter) ?? " " : " ")
                 .font(.caption2)
                 .lineLimit(1)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
         }
         .frame(maxWidth: isNarrow ? .infinity : 100)
         .padding(isNarrow ? 2 : 6)

@@ -105,7 +105,7 @@ struct HoneycombBoard: View {
                     .buttonStyle(.glass)
                 }
                 if state.remaining > 1, state.queue.count > 1 {
-                    Text("Depois").font(.caption).foregroundStyle(.secondary)
+                    Text("Depois").font(.caption).foregroundStyle(Theme.quietInk)
                     HexTileView(tile: state.queue[1])
                         .frame(width: 58, height: 66)
                         .opacity(0.8)

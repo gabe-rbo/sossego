@@ -344,7 +344,7 @@ struct ContendaTableView: View {
                 Image(systemName: "scope").foregroundStyle(.tint).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(ContendaText.goal(view.goal, table)).font(.callout.weight(.medium)).lineLimit(2).minimumScaleFactor(0.85)
-                    if table.isAlive[me] { Text(ContendaText.progress(view.goal, table, seat: me)).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    if table.isAlive[me] { Text(ContendaText.progress(view.goal, table, seat: me)).font(.caption).foregroundStyle(Theme.quietInk).lineLimit(1) }
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -355,7 +355,7 @@ struct ContendaTableView: View {
     }
 
     private func reveal(_ seat: Int, _ goals: [Goal]) -> some View {
-        Text("\(Text(ContendaText.name(seat)).fontWeight(.semibold))  \(Text(ContendaText.goal(goals[seat], table)).foregroundStyle(.secondary))")
+        Text("\(Text(ContendaText.name(seat)).fontWeight(.semibold))  \(Text(ContendaText.goal(goals[seat], table)).foregroundStyle(Theme.quietInk))")
             .font(.caption)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -542,7 +542,7 @@ private struct PlayerStrip: View {
                         Text("\(table.lands(seat)) · \(table.army(seat))").font(.caption.monospacedDigit()).lineLimit(1)
                     }
                 } else {
-                    Text("Eliminado").font(.caption2).foregroundStyle(.secondary)
+                    Text("Eliminado").font(.caption2).foregroundStyle(Theme.quietInk)
                 }
             }
             Spacer(minLength: 0)
@@ -558,7 +558,7 @@ private struct PlayerStrip: View {
 
     private func count(_ symbol: String, _ value: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: symbol).font(.system(size: 8)).foregroundStyle(.secondary)
+            Image(systemName: symbol).font(.system(size: 8)).foregroundStyle(Theme.quietInk)
             Text("\(value)").font(.caption.monospacedDigit())
         }
         .fixedSize()
@@ -582,7 +582,7 @@ private struct NewsList: View {
                     Text(ContendaText.line(event, table))
                         .font(.callout)
                         .fontWeight(isStart ? .semibold : .regular)
-                        .foregroundStyle(isStart ? .primary : .secondary)
+                        .foregroundStyle(isStart ? Color.primary : Theme.quietInk)
                         .padding(.top, isStart ? 5 : 0)
                         .fixedSize(horizontal: false, vertical: true)
                 }

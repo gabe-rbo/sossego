@@ -27,7 +27,7 @@ struct BuracoAreas: View {
                     .placed(in: area)
                 Text(title(team, names))
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .lineLimit(1)
                     .padding(.horizontal, 6)
                     .placed(in: CGRect(x: area.minX, y: area.minY, width: area.width,
@@ -143,7 +143,7 @@ struct BuracoOverlays: View {
                 .lineLimit(1)
                 Text(summary ?? (isTurn ? "Jogando" : BuracoNames.cards(count)))
                     .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .lineLimit(2)
                     .minimumScaleFactor(0.96)
                     .fixedSize(horizontal: false, vertical: true)
@@ -185,7 +185,7 @@ struct BuracoOverlays: View {
     private func caption(_ text: String, under frame: CGRect, alignment: Alignment = .center) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .medium).monospacedDigit())
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
             .lineLimit(1)
             .placed(in: CGRect(x: frame.minX, y: frame.maxY + 1, width: frame.width, height: BuracoLayout.captionHeight), alignment: alignment)
     }

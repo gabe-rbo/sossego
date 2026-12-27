@@ -60,7 +60,7 @@ struct GoRulesForm: View {
             .formStyle(.columns)
             Text("Komi são os pontos das brancas por jogarem depois. Com vantagem, as pretas começam com pedras no tabuleiro, as brancas jogam primeiro e o komi é de meio ponto.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(width: 270)

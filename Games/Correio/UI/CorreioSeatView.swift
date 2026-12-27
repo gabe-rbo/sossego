@@ -76,7 +76,7 @@ struct CorreioSeatView: View {
                             }
                         }
                 } else {
-                    Text("Fora").font(.callout).foregroundStyle(.secondary)
+                    Text("Fora").font(.callout).foregroundStyle(Theme.quietInk)
                 }
             }
             .frame(height: cardWidth * 1.4)
@@ -133,7 +133,7 @@ struct GuestList: View {
                                     .foregroundStyle(index < seen ? Theme.faintInk : CorreioStyle.color(guest))
                             }
                         }
-                        Text(guest.summary).font(.system(size: 11)).foregroundStyle(.secondary)
+                        Text(guest.summary).font(.system(size: 11)).foregroundStyle(Theme.quietInk)
                     }
                     .lineLimit(1)
                 }

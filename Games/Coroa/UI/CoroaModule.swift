@@ -74,7 +74,7 @@ private struct CoroaScreen: View {
                 Picker("Monstros no caminho", selection: options.encounters) {
                     ForEach(CoroaOptions.Encounters.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                Text(note(options.wrappedValue)).font(.subheadline).foregroundStyle(.secondary)
+                Text(note(options.wrappedValue)).font(.subheadline).foregroundStyle(Theme.quietInk)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: 210, alignment: .leading)
             })

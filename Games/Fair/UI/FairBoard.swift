@@ -97,7 +97,7 @@ struct FairBoard: View {
                     .font(.caption.weight(.semibold))
                 Text(state.auctioneer.text).font(.caption)
             }
-            .foregroundStyle(state.rule == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.error))
+            .foregroundStyle(state.rule == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.error))
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Tipos de mão", systemImage: "list.number") { isShowingHands = true }
@@ -135,7 +135,7 @@ struct FairBoard: View {
                 } else {
                     Text("Vaga")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                         .frame(maxWidth: 112)
                         .frame(height: 92)
                         .background {

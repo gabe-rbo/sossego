@@ -33,7 +33,7 @@ struct CanteiroSidePanel: View {
             Text(message)
                 .font(.callout)
                 .fontWeight(isWarning ? .semibold : .regular)
-                .foregroundStyle(isWarning ? AnyShapeStyle(Theme.error) : AnyShapeStyle(.secondary))
+                .foregroundStyle(isWarning ? AnyShapeStyle(Theme.error) : AnyShapeStyle(Theme.quietInk))
                 .lineLimit(4)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: false)
@@ -93,14 +93,14 @@ struct CanteiroSidePanel: View {
                 HStack(spacing: 3) {
                     Text(CanteiroFlower.all[color].name).fontWeight(.semibold)
                     if isTurn { Image(systemName: "arrowtriangle.left.fill").font(.system(size: 8)) }
-                    if let tag = tag(color) { Text(tag).font(.caption).foregroundStyle(.secondary) }
+                    if let tag = tag(color) { Text(tag).font(.caption).foregroundStyle(Theme.quietInk) }
                 }
                 HStack(spacing: 0) {
                     Text(owner(color))
                     Text(" · \(status(color))").layoutPriority(1)
                 }
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
             }
             .font(.callout)
             .lineLimit(1)

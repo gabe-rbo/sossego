@@ -79,7 +79,7 @@ private struct StarPlayerRow: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(StarText.name(seat, state)).font(.headline).lineLimit(1)
                     Spacer(minLength: 4)
-                    Text(StarText.arrived(seat, state)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(StarText.arrived(seat, state)).font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk)
                 }
                 Capsule().fill(Theme.line).frame(height: 5).overlay(alignment: .leading) {
                     GeometryReader { bar in
@@ -110,7 +110,7 @@ private struct StarPlayerChip: View {
         HStack(spacing: 6) {
             StarBall(seat: seat).frame(width: 22, height: 22)
             if !isShort { Text(StarText.name(seat, state)).fontWeight(.semibold).lineLimit(1) }
-            Text(isShort ? "\(state.arrived(seat))" : StarText.arrived(seat, state)).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+            Text(isShort ? "\(state.arrived(seat))" : StarText.arrived(seat, state)).monospacedDigit().foregroundStyle(Theme.quietInk).fixedSize()
         }
         .padding(.horizontal, 10)
         .frame(maxHeight: .infinity)

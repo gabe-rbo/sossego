@@ -85,7 +85,7 @@ struct CachetaOverlays: View {
         Text(text)
             .font(.system(size: 11, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
             .lineLimit(1)
             .fixedSize()
             .placed(in: CGRect(x: frame.minX, y: frame.maxY + 3, width: frame.width, height: 15))
@@ -102,7 +102,7 @@ struct CachetaOverlays: View {
                 Text(state.names.seat(seat)).font(.system(size: 12, weight: .semibold))
             }
             HStack(spacing: 6) {
-                Text(isAlive ? points(state.lives[seat]) : "Fora").foregroundStyle(.secondary)
+                Text(isAlive ? points(state.lives[seat]) : "Fora").foregroundStyle(Theme.quietInk)
                 if state.phase == .over, let result = state.result, result.cost > 0, !isWinner, !state.hands[seat].isEmpty {
                     Text("−\(result.cost)").foregroundStyle(Theme.error)
                 }

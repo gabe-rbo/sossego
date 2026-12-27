@@ -375,7 +375,7 @@ struct GamaoTable: View {
                 Text("\(end.winner.name) venceram").font(.title2.weight(.semibold))
                 Text("\(GamaoText.kind(end.kind).capitalizedFirst) · \(GamaoText.points(end.points))")
                 Text("Placar: claras \(state.score[0]) × \(state.score[1]) escuras · até \(state.scoring.target)")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                 Button("Próximo jogo") { session.play(.nextGame) }
                     .buttonStyle(.glassProminent)
                     .controlSize(.large)

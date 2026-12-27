@@ -116,7 +116,7 @@ struct CopasTableView: View {
     private var status: some View {
         Text(hint)
             .font(.system(size: 13, weight: state.phase == .play ? .regular : .semibold))
-            .foregroundStyle(isMyTurn || isPassing || state.phase == .over ? .primary : .secondary)
+            .foregroundStyle(isMyTurn || isPassing || state.phase == .over ? Color.primary : Theme.quietInk)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }

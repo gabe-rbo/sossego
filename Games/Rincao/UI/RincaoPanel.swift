@@ -24,7 +24,7 @@ struct RincaoPanel: View {
                 }
             }
             HStack {
-                Text("Acontecimentos").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Acontecimentos").font(.caption.weight(.semibold)).foregroundStyle(Theme.quietInk)
                 Spacer()
                 Button(countsGoods ? "Esconder o que cada um deve ter" : "Mostrar o que cada um deve ter",
                        systemImage: countsGoods ? "eye" : "eye.slash") { countsGoods.toggle() }
@@ -42,7 +42,7 @@ struct RincaoPanel: View {
                 ForEach(lines, id: \.id) { line in
                     Text(line.text)
                         .font(.callout)
-                        .foregroundStyle(line.isRoll ? .primary : .secondary)
+                        .foregroundStyle(line.isRoll ? Color.primary : Theme.quietInk)
                         .fontWeight(line.isRoll ? .medium : .regular)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -90,7 +90,7 @@ private struct PlayerRow: View {
                 PlayerBadge(seat: seat)
                 Text(RincaoText.name(seat)).font(.callout.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 0)
-                if hidden > 0 { Text("+\(hidden)").font(.caption.weight(.semibold)).foregroundStyle(.secondary).help("Festas, que só você vê") }
+                if hidden > 0 { Text("+\(hidden)").font(.caption.weight(.semibold)).foregroundStyle(Theme.quietInk).help("Festas, que só você vê") }
                 Text("\(points)").font(.title3.weight(.bold).monospacedDigit())
                     .contentTransition(.numericText())
             }
@@ -104,7 +104,7 @@ private struct PlayerRow: View {
             if countsGoods, table.handSizes[seat] > 0 {
                 let goods = view.expected(of: seat)
                 HStack(spacing: 4) {
-                    if goods.isEmpty { Text("mão incerta").font(.caption).foregroundStyle(.secondary) } else { GoodsRow(goods: goods, size: 14) }
+                    if goods.isEmpty { Text("mão incerta").font(.caption).foregroundStyle(Theme.quietInk) } else { GoodsRow(goods: goods, size: 14) }
                 }
                 .font(.caption)
                 .opacity(0.72)
@@ -129,7 +129,7 @@ private struct PlayerRow: View {
             Image(systemName: symbol).font(.system(size: 10))
             Text("\(count)").font(.caption.weight(isTitle || isAlert ? .bold : .medium).monospacedDigit())
         }
-        .foregroundStyle(isAlert ? AnyShapeStyle(Theme.error) : isTitle ? AnyShapeStyle(RincaoStyle.ink) : AnyShapeStyle(.secondary))
+        .foregroundStyle(isAlert ? AnyShapeStyle(Theme.error) : isTitle ? AnyShapeStyle(RincaoStyle.ink) : AnyShapeStyle(Theme.quietInk))
         .padding(.horizontal, isTitle ? 5 : 0)
         .padding(.vertical, 1)
         .background { if isTitle { Capsule().fill(Color(light: 0xF6CF57, dark: 0xE9BF45)) } }

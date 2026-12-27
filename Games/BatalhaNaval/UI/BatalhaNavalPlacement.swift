@@ -48,7 +48,7 @@ struct BatalhaNavalPlacement: View {
                     Text(warning ?? (held?.isDrag == false
                         ? "Setas levam o navio, Espaço solta, R gira, Esc desiste."
                         : "Arraste para mover e clique para girar."))
-                        .foregroundStyle(warning == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.error))
+                        .foregroundStyle(warning == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.error))
                         .fontWeight(warning == nil ? .regular : .semibold)
                 }
                 .font(.callout)

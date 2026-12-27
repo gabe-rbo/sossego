@@ -62,7 +62,7 @@ private struct AlvaraScreen: View {
                 }
                 Toggle("Falência encerra o mandato", isOn: options.canFail)
                     .help("Sem isto, três meses no vermelho trazem uma intervenção do Estado")
-                Text("Começar outra apaga a cidade atual.").font(.callout).foregroundStyle(.secondary)
+                Text("Começar outra apaga a cidade atual.").font(.callout).foregroundStyle(Theme.quietInk)
             })
         .sounds(chimes, music: music, in: session)
     }

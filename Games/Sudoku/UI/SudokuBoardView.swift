@@ -97,7 +97,7 @@ struct SudokuBoardView: View {
                     } label: {
                         VStack(spacing: 0) {
                             Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded)
-                            Text("\(left)").font(.caption2).foregroundStyle(.secondary)
+                            Text("\(left)").font(.caption2).foregroundStyle(Theme.quietInk)
                         }
                         .frame(width: 26, height: 38)
                     }

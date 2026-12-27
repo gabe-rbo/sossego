@@ -109,7 +109,7 @@ struct TrucoOverlays: View {
             Text("\(names.team(0)) \(state.scores[0]) × \(state.scores[1]) \(names.team(1))")
                 .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
         }
         .lineLimit(1)
         .fixedSize()

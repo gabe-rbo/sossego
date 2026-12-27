@@ -101,7 +101,7 @@ struct IsletBoard: View {
             }
             .font(.subheadline)
             .monospacedDigit()
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
 
             if !state.offer.isEmpty {
                 Text("Escolha um lote").font(.subheadline.weight(.semibold))
@@ -133,7 +133,7 @@ struct IsletBoard: View {
                                 BuildingIcon(building: building)
                                 Text(building.name)
                                 Spacer()
-                                Text("\(state.count(building))").monospacedDigit().foregroundStyle(.secondary)
+                                Text("\(state.count(building))").monospacedDigit().foregroundStyle(Theme.quietInk)
                             }
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
@@ -149,7 +149,7 @@ struct IsletBoard: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             if let selected {
-                Text(selected.help).font(.subheadline).foregroundStyle(.secondary)
+                Text(selected.help).font(.subheadline).foregroundStyle(Theme.quietInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if state.canSail {

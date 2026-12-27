@@ -27,7 +27,7 @@ struct ReversiSidePanel: View {
             ReversiDiscView(color: color).frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(color.name).font(.headline)
-                if let role { Text(role).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
+                if let role { Text(role).font(.callout).foregroundStyle(Theme.quietInk).lineLimit(1) }
             }
             Spacer(minLength: 4)
             Text("\(count)").font(.system(size: 34, weight: .semibold, design: .rounded)).monospacedDigit()
@@ -48,14 +48,14 @@ struct ReversiSidePanel: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(.secondary) }
+                    if list.isEmpty { Text("Nenhuma jogada ainda").foregroundStyle(Theme.quietInk) }
                     ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 34, alignment: .trailing)
                             ForEach([2 * row, 2 * row + 1], id: \.self) { index in
                                 Text(index < list.count ? list[index].text : "")
                                     .fontWeight(index == list.count - 1 ? .semibold : .regular)
-                                    .foregroundStyle(index < list.count && list[index].point == nil ? .secondary : .primary)
+                                    .foregroundStyle(index < list.count && list[index].point == nil ? Theme.quietInk : Color.primary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }

@@ -28,12 +28,12 @@ struct DamasSidePanel: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(color.name).font(.headline)
                 Text(state.opponent.level.flatMap { color != state.humanColor ? RoomNames.opponent ?? $0.name : nil } ?? (isTurn ? "Joga agora" : " "))
-                    .font(.callout).foregroundStyle(.secondary)
+                    .font(.callout).foregroundStyle(Theme.quietInk)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text("\(taken)").font(.title3.monospacedDigit().weight(.semibold))
-                Text(taken == 1 ? "capturada" : "capturadas").font(.caption).foregroundStyle(.secondary)
+                Text(taken == 1 ? "capturada" : "capturadas").font(.caption).foregroundStyle(Theme.quietInk)
             }
         }
         .accessibilityElement(children: .combine)
@@ -44,10 +44,10 @@ struct DamasSidePanel: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    if list.isEmpty { Text("Nenhum lance ainda").foregroundStyle(.secondary) }
+                    if list.isEmpty { Text("Nenhum lance ainda").foregroundStyle(Theme.quietInk) }
                     ForEach(0..<(list.count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 8) {
-                            Text("\(row + 1).").foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 34, alignment: .trailing)
                             ForEach([2 * row, 2 * row + 1], id: \.self) { index in
                                 Text(index < list.count ? list[index] : "")
                                     .fontWeight(index == list.count - 1 ? .semibold : .regular)

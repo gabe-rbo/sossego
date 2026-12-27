@@ -32,7 +32,7 @@ struct PartyStrip: View {
                 Text(hero.kind.name).font(.callout.weight(.semibold))
                 Spacer(minLength: 0)
                 if let shown { Marks(condition: shown.condition) } else {
-                    Text("Nv \(hero.level)").font(.caption).foregroundStyle(.secondary)
+                    Text("Nv \(hero.level)").font(.caption).foregroundStyle(Theme.quietInk)
                 }
             }
             bar(life, topLife, "Vida", life * 4 <= topLife ? Theme.error : Theme.done)

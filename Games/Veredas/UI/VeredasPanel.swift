@@ -25,7 +25,7 @@ struct VeredasPanel: View {
                 buttons
                 Text(hint)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,7 +54,7 @@ struct VeredasPanel: View {
                     Spacer(minLength: 2)
                     Label("\(state.table.flags[player])", systemImage: "flag.fill")
                         .labelStyle(CompactLabel())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.quietInk)
                         .help("Bandeirinhas na mão")
                     Text("\(state.table.scores[player])")
                         .font(.system(.title3, design: .rounded, weight: .bold))

@@ -109,7 +109,7 @@ struct TrucoTableView: View {
     private var status: some View {
         Text(state.hint(canAct: canAct))
             .font(.system(size: 13, weight: mustAnswer || state.phase == .over ? .semibold : .regular))
-            .foregroundStyle(mustAnswer || state.phase == .over ? .primary : .secondary)
+            .foregroundStyle(mustAnswer || state.phase == .over ? Color.primary : Theme.quietInk)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
     }

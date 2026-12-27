@@ -163,7 +163,7 @@ private struct MancalaTable: View {
             Text(role).font(.title3.weight(.semibold))
             Spacer()
             Text(count > half ? "Já tem mais da metade" : "Faltam \(half + 1 - count) para vencer")
-                .font(.callout).foregroundStyle(.secondary).monospacedDigit()
+                .font(.callout).foregroundStyle(Theme.quietInk).monospacedDigit()
                 .opacity(state.position.isOver ? 0 : 1)
         }
         .padding(.horizontal, 14)

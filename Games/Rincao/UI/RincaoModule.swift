@@ -140,7 +140,7 @@ private struct RincaoOptionsForm: View {
         Picker("Mapa", selection: $options.map) {
             ForEach(RincaoMap.allCases, id: \.self) { Text($0.name).tag($0) }
         }
-        Text(options.map.note).font(.callout).foregroundStyle(.secondary)
+        Text(options.map.note).font(.callout).foregroundStyle(Theme.quietInk)
         PresetPicker(selection: $options, presets: [("Clássica", .classic), ("Mansa", .gentle), ("Rápida", .quick)],
                      applying: { $0.with(rulesOf: $1) })
         Picker("Pontos para vencer", selection: $options.target) {
@@ -152,7 +152,7 @@ private struct RincaoOptionsForm: View {
         Toggle("Trocas entre vizinhos", isOn: $options.tradesWithPeople)
         if options.players == 2, options.tradesWithPeople {
             Text("A dois, o computador quase sempre recusa: o que ajuda você atrapalha a ele.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.callout).foregroundStyle(Theme.quietInk).fixedSize(horizontal: false, vertical: true)
         }
         Toggle("Espalhar os números bons", isOn: $options.spreadsNumbers)
         Toggle("Dados equilibrados", isOn: $options.evenDice)

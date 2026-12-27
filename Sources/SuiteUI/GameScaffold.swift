@@ -297,7 +297,7 @@ private struct BannerView<Actions: View>: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(result.title).font(.headline)
-                Text(result.message).font(.callout).foregroundStyle(.secondary)
+                Text(result.message).font(.callout).foregroundStyle(Theme.quietInk)
             }
             // Na janela pequena quem quebra em linhas é a mensagem, não o nome dos botões.
             HStack(spacing: 8) { actions }.controlSize(.large).fixedSize()
@@ -335,7 +335,7 @@ private struct HelpView: View {
             Text(title).font(.headline)
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("•").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Text("•").foregroundStyle(Theme.quietInk).accessibilityHidden(true)
                     Text((try? AttributedString(markdown: item)) ?? AttributedString(item))
                         .fixedSize(horizontal: false, vertical: true)
                 }

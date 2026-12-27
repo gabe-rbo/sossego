@@ -68,7 +68,7 @@ struct CasaraoNotebook: View {
             .opacity(isFound ? 0.5 : 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             if isMine {
-                Text("sua").font(.caption).foregroundStyle(.secondary).frame(width: column * CGFloat(state.players))
+                Text("sua").font(.caption).foregroundStyle(Theme.quietInk).frame(width: column * CGFloat(state.players))
             } else {
                 ForEach(1...state.players, id: \.self) { owner in cell(clue, owner, notes[owner], scribbles) }
             }
@@ -134,13 +134,13 @@ struct InquiryList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Perguntas").font(.headline)
-            if state.inquiries.isEmpty { Text("Ninguém perguntou ainda.").foregroundStyle(.secondary) }
+            if state.inquiries.isEmpty { Text("Ninguém perguntou ainda.").foregroundStyle(Theme.quietInk) }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(state.inquiries.indices.reversed(), id: \.self) { index in
                         VStack(alignment: .leading, spacing: 1) {
                             Text("\(state.name(state.inquiries[index].asker)): \(state.inquiries[index].theory.phrase)?").fontWeight(.medium)
-                            Text(state.outcome(of: index)).foregroundStyle(.secondary)
+                            Text(state.outcome(of: index)).foregroundStyle(Theme.quietInk)
                         }
                         .font(.callout)
                         .fixedSize(horizontal: false, vertical: true)

@@ -76,7 +76,7 @@ struct CorreioTableView: View {
                         Text(event.text)
                             .font(.callout)
                             .fontWeight(event.isImportant ? .semibold : .regular)
-                            .foregroundStyle(event.isImportant ? Theme.ink : Color.secondary)
+                            .foregroundStyle(event.isImportant ? Theme.ink : Theme.quietInk)
                     }
                 }
                 .multilineTextAlignment(.center)
@@ -164,7 +164,7 @@ struct CorreioTableView: View {
                 Discards(guests: state.discardedGuests(of: 0), width: width * 0.24)
                 Text(status)
                     .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 136, alignment: .leading)

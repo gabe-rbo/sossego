@@ -12,7 +12,7 @@ struct BatalhaNavalFleetList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.quietInk)
             ForEach(Set(lengths).sorted(by: >), id: \.self) { length in
                 let total = lengths.count { $0 == length }
                 let left = afloat.count { $0 == length }

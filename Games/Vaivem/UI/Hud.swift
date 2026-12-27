@@ -79,12 +79,12 @@ struct TopBar: View, Equatable {
         HStack(spacing: 8) {
             if values.medals < 3 {
                 let from = values.medals == 0 ? 0 : values.goals[values.medals - 1], to = values.goals[values.medals]
-                Text("\(Self.medalNames[values.medals]) em \(to)").font(.callout).foregroundStyle(.secondary)
+                Text("\(Self.medalNames[values.medals]) em \(to)").font(.callout).foregroundStyle(Theme.quietInk)
                 Capsule().fill(.quaternary).frame(width: 70, height: 6).overlay(alignment: .leading) {
                     Capsule().fill(Theme.done).frame(width: 70 * CGFloat(values.delivered - from) / CGFloat(to - from))
                 }
             } else {
-                Text("Ouro conquistado").font(.callout).foregroundStyle(.secondary)
+                Text("Ouro conquistado").font(.callout).foregroundStyle(Theme.quietInk)
             }
         }
         .accessibilityElement(children: .combine)

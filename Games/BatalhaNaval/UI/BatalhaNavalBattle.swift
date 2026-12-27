@@ -48,7 +48,7 @@ struct BatalhaNavalBattle: View {
                                                   afloat: state.knownAfloat(on: 1))
                         } else {
                             Text("Os afundados não são avisados.")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Theme.quietInk)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -70,7 +70,7 @@ struct BatalhaNavalBattle: View {
         HStack {
             Text(title).font(.headline)
             Spacer(minLength: 4)
-            if let detail { Text(detail).font(.callout).foregroundStyle(.secondary) }
+            if let detail { Text(detail).font(.callout).foregroundStyle(Theme.quietInk) }
         }
         .lineLimit(1)
         .frame(height: 18)
@@ -99,7 +99,7 @@ struct BatalhaNavalBattle: View {
             Text(word)
                 .font(shot == nil ? .callout : .headline)
                 .foregroundStyle(isHit ? AnyShapeStyle(Theme.error) : AnyShapeStyle(.primary))
-            Text(detail).font(.caption).foregroundStyle(.secondary)
+            Text(detail).font(.caption).foregroundStyle(Theme.quietInk)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity)

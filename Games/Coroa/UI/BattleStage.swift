@@ -55,7 +55,7 @@ struct BattleStage: View {
                 .opacity(playback.caption.isEmpty ? 0 : 1)
         } else if state.battle?.outcome == nil {
             HStack(spacing: 3) {
-                Text("Ordem").font(.caption).foregroundStyle(.secondary)
+                Text("Ordem").font(.caption).foregroundStyle(Theme.quietInk)
                 ForEach(Array(state.turnOrder(7).enumerated()), id: \.offset) { index, slot in
                     portrait(slot).opacity(index == 0 ? 1 : 0.8)
                 }

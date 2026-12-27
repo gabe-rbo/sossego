@@ -103,7 +103,7 @@ struct CoroaBoard: View {
     private var placard: some View {
         HStack(spacing: 8) {
             Text(state.spot.place.name + (state.spot.place.floor.map { " · \($0)º andar" } ?? "")).fontWeight(.medium)
-            Label("\(state.gold.formatted())", systemImage: "dollarsign.circle").monospacedDigit().foregroundStyle(.secondary)
+            Label("\(state.gold.formatted())", systemImage: "dollarsign.circle").monospacedDigit().foregroundStyle(Theme.quietInk)
         }
         .font(.callout)
         .lineLimit(1)
@@ -121,9 +121,9 @@ struct CoroaBoard: View {
                 if let speaker = message.speaker { Text(speaker).font(.headline).foregroundStyle(Theme.selection) }
                 Text(message.pages[line]).font(.body).fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    if message.pages.count > 1 { Text("\(line + 1) de \(message.pages.count)").font(.caption).foregroundStyle(.secondary) }
+                    if message.pages.count > 1 { Text("\(line + 1) de \(message.pages.count)").font(.caption).foregroundStyle(Theme.quietInk) }
                     Spacer()
-                    Image(systemName: line + 1 < message.pages.count ? "chevron.right" : "checkmark").foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: line + 1 < message.pages.count ? "chevron.right" : "checkmark").foregroundStyle(Theme.quietInk).accessibilityHidden(true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

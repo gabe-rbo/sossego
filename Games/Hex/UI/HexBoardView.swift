@@ -73,7 +73,7 @@ struct HexBoardView: View {
                 .help("Ficar com a pedra do adversário (T)")
             Text("Ela fica azul, espelhada pela diagonal")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: 130, alignment: .trailing)

@@ -21,7 +21,7 @@ struct CanteiroOptionsForm: View {
         // Altura fixa: a janela de opções não muda de tamanho ao trocar.
         Text(summary(options.table))
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Theme.quietInk)
             .lineLimit(2, reservesSpace: true)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -71,7 +71,7 @@ struct CanteiroRulesForm: View {
             Toggle("Bônus por plantar tudo", isOn: $options.countsBonus)
             Text("15 pontos, e mais 5 se a última foi a de um quadrado.")
                 .font(.callout)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
         }
         .fixedSize()
         .padding(16)

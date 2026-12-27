@@ -35,7 +35,7 @@ struct DominoSeatsView: View {
                 .font(.system(size: 13, weight: .bold, design: .rounded))
             Text("até \(state.options.target) · rodada \(state.roundNumber)")
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
         }
         .monospacedDigit()
         .lineLimit(1)
@@ -117,7 +117,7 @@ struct DominoSeatsView: View {
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 6) {
                 seatBadge(seat)
-                Text(count(seat)).font(.system(size: 11)).foregroundStyle(.secondary)
+                Text(count(seat)).font(.system(size: 11)).foregroundStyle(Theme.quietInk)
                 notice(seat)
             }
             .fixedSize()
@@ -142,7 +142,7 @@ struct DominoSeatsView: View {
                 .position(x: frame.midX, y: frame.minY + 10)
             Text(count(seat))
                 .font(.system(size: 11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.quietInk)
                 .fixedSize()
                 .position(x: frame.midX, y: frame.minY + 28)
             notice(seat)
@@ -174,7 +174,7 @@ struct DominoSeatsView: View {
                 .frame(width: 2 * short + 6, height: short + 6)
                 Text(tileCount(count)).font(.system(size: 11)).monospacedDigit()
                 if !isUsed {
-                    Text("sem compra").font(.system(size: 10)).foregroundStyle(.secondary)
+                    Text("sem compra").font(.system(size: 10)).foregroundStyle(Theme.quietInk)
                 }
             }
             .padding(6)

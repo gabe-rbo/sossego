@@ -119,7 +119,7 @@ struct PowerBar: View, Equatable {
             if let prompt {
                 Text(prompt)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
@@ -170,7 +170,7 @@ struct PowerBar: View, Equatable {
                     if wait > 0 { Text("\(wait)").font(.headline.monospacedDigit()) } else { Image(systemName: symbol).font(.body) }
                 }
                 .frame(height: 18)
-                Text(key).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
+                Text(key).font(.caption2.weight(.bold)).foregroundStyle(Theme.quietInk)
             }
             .frame(width: 44, height: 44)
             .contentShape(.circle)

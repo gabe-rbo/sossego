@@ -61,7 +61,7 @@ struct TownBar: View {
             HStack(spacing: 6) {
                 Text(Words.stages[values.milestone]).font(.headline)
                 Text(Words.number(values.population)).font(.headline.monospacedDigit())
-                Image(systemName: "person.2.fill").font(.callout).foregroundStyle(.secondary)
+                Image(systemName: "person.2.fill").font(.callout).foregroundStyle(Theme.quietInk)
             }
             if values.goal > 0 {
                 HStack(spacing: 8) {
@@ -74,10 +74,10 @@ struct TownBar: View {
                         Text(Words.number(values.goal))
                     }
                     .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.quietInk)
                 }
             } else {
-                Text("Todos os marcos alcançados").font(.callout).foregroundStyle(.secondary)
+                Text("Todos os marcos alcançados").font(.callout).foregroundStyle(Theme.quietInk)
             }
         }
         .help("Moradores. Bairros valem \(values.comfort) em média, e a cidade atrai \(values.appeal)% da gente que poderia vir.")
@@ -94,7 +94,7 @@ struct TownBar: View {
                 .foregroundStyle(values.isInDebt ? Theme.error : Theme.ink)
             Text("\(values.change < 0 ? "−" : "+")\(Words.number(abs(values.change))) por mês")
                 .font(.callout.monospacedDigit())
-                .foregroundStyle(values.change < 0 ? Theme.error : Color.secondary)
+                .foregroundStyle(values.change < 0 ? Theme.error : Theme.quietInk)
         }
         .fixedSize()
         .help("Arrecada \(Words.money(values.income)) e gasta \(Words.money(values.upkeep)) por mês")
@@ -119,7 +119,7 @@ struct TownBar: View {
                 Image(systemName: count > 0 ? "arrow.up" : count < 0 ? "arrow.down" : "equal").font(.caption2.weight(.bold))
                 Text("\(min(999, abs(count)))").font(.caption.monospacedDigit().weight(.medium))
             }
-            .foregroundStyle(count > 0 ? Theme.done : Color.secondary)
+            .foregroundStyle(count > 0 ? Theme.done : Theme.quietInk)
         }
         .frame(minWidth: 34)
         .help("\(Words.block(block)). \(text)")
@@ -134,7 +134,7 @@ struct TownBar: View {
                 Text("\(values.tax)%").font(.headline.monospacedDigit()).frame(width: 38)
                 step("plus", "Subir o imposto", values.tax + 1)
             }
-            Text(values.isLocked ? "Intervenção" : "Imposto").font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+            Text(values.isLocked ? "Intervenção" : "Imposto").font(.caption2.weight(.medium)).foregroundStyle(Theme.quietInk)
         }
         .fixedSize()
         .help(values.isLocked ? "O Estado fixou o imposto até o fim da intervenção" : "Imposto alto rende mais e espanta gente e oficinas")
@@ -166,7 +166,7 @@ struct RequestView: View, Equatable {
         HStack(spacing: 8) {
             Image(systemName: "megaphone.fill").font(.callout)
             if !isShort { Text(Words.request(request)).font(.callout.weight(.medium)) }
-            Text(Words.progress(request, now)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            Text(Words.progress(request, now)).font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk)
             Text("+\(Words.money(request.reward))").font(.callout.monospacedDigit().weight(.medium)).foregroundStyle(Theme.done)
             Button(action: refuse) { Image(systemName: "xmark").font(.caption.weight(.bold)).frame(width: 20, height: 20).contentShape(.circle) }
                 .buttonStyle(.plain)

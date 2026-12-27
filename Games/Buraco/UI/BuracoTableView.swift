@@ -271,7 +271,7 @@ struct BuracoTableView: View {
                 Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Theme.error)
                 Text(message).fontWeight(.semibold)
             } else {
-                Text(hint).foregroundStyle(.secondary)
+                Text(hint).foregroundStyle(Theme.quietInk)
             }
         }
         .font(.system(size: 12))

@@ -91,7 +91,7 @@ struct CasaraoTableView: View {
                         .strikethrough(isOut)
                     if !isTight {
                         Text("\(state.handCounts[seat])").font(.system(size: 11, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.quietInk)
                     }
                 }
                 .padding(.horizontal, isTight ? 3 : 5)
@@ -122,7 +122,7 @@ struct CasaraoTableView: View {
         let mine = state.hand(of: 0), count = CGFloat(max(1, mine.count)), hasTitle = !narrow && (width - 124) / count > 88
         let card = min(92, (width - (hasTitle ? 124 : narrow ? 84 : 46)) / count - 5)
         return HStack(spacing: 5) {
-            if hasTitle { Text("Suas cartas").font(.caption).foregroundStyle(.secondary) }
+            if hasTitle { Text("Suas cartas").font(.caption).foregroundStyle(Theme.quietInk) }
             ForEach(mine, id: \.self) { ClueCard(clue: $0, width: card) }
             Spacer(minLength: 0)
             if narrow {
@@ -164,7 +164,7 @@ struct CasaraoTableView: View {
             if !isAccusing, state.phase != .ask || !canPlay {
                 VStack(spacing: 1) {
                     ForEach(Array(news.enumerated()), id: \.offset) { _, event in
-                        Text(state.text(event)).foregroundStyle(.secondary).lineLimit(2)
+                        Text(state.text(event)).foregroundStyle(Theme.quietInk).lineLimit(2)
                     }
                 }
                 .font(.callout)
@@ -281,7 +281,7 @@ struct CasaraoTableView: View {
                         RoundedRectangle(cornerRadius: 6).strokeBorder(isOn ? Theme.selection : Theme.line, lineWidth: isOn ? 2.5 : 1)
                     }
                     .overlay(alignment: .topLeading) {
-                        if isNext { Text("\(clue.index + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).padding(2) }
+                        if isNext { Text("\(clue.index + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.quietInk).padding(2) }
                     }
                     .contentShape(.rect)
                 }
