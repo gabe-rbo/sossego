@@ -8,8 +8,8 @@ struct MutiraoLand: Shape {
     let inset: CGFloat
 
     private static let outline: [(Double, Double)] = [
-        (22, -3), (31, -2), (38, 7), (50, -1), (61, 1), (72, 6), (84, 7), (95, 9), (103, 21), (104, 38), (102, 51), (95, 62), (91, 70),
-        (90, 82), (89, 92), (79, 99), (74, 106), (67, 111), (66, 118), (55, 125), (44, 123), (31, 119), (29, 108), (31, 95), (30, 87),
+        (22, -3), (31, -2), (38, 7), (50, -1), (61, 1), (72, 6), (84, 7), (95, 9), (103, 21), (104, 38), (104, 53), (97, 63), (93, 71),
+        (90, 82), (89, 92), (79, 99), (74, 106), (71, 111), (69, 118), (55, 125), (44, 123), (31, 119), (29, 108), (31, 95), (30, 87),
         (23, 76), (19, 66), (17, 55), (3, 50), (-3, 38), (-3, 22), (9, 13),
     ]
 
@@ -34,11 +34,35 @@ struct MutiraoMap: View {
     let choose: (City) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var layout = LayoutCache.last
 
     var body: some View {
+        let step = LayoutCache.step(size)
+        ZStack {
+            MutiraoStyle.sea
+            if let layout {
+                // Enquanto a janela muda de tamanho, o mapa anterior acompanha; o novo entra assim que a conta acaba.
+                let fit = layout.width == step.width && layout.height == step.height
+                    ? 1 : min(size.width / layout.width, size.height / layout.height)
+                map(layout).scaleEffect(fit)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .task(id: step) {
+            guard layout.map({ $0.width != step.width || $0.height != step.height }) ?? true else { return }
+            let widths = LayoutCache.widths
+            let next = await offMain { MutiraoLayout(width: step.width, height: step.height) { widths[$0] ?? 60 } }
+            guard !Task.isCancelled else { return }
+            LayoutCache.last = next
+            layout = next
+        }
+    }
+
+    private func map(_ layout: MutiraoLayout) -> some View {
         let fresh = state.fresh, next = Set(state.threatLayers.prefix(state.nextLayers).joined())
-        let layout = LayoutCache.layout(for: size), pawns = layout.pawns(state.places), radius = layout.radius
-        ZStack(alignment: .topLeading) {
+        let pawns = layout.pawns(state.places), radius = layout.radius
+        return ZStack(alignment: .topLeading) {
             background(layout, pawns).accessibilityHidden(true)
             ForEach(City.all, id: \.self) { city in
                 let place = layout.points[city.rawValue], side = radius * 4.4
@@ -57,7 +81,7 @@ struct MutiraoMap: View {
             }
             names(layout).accessibilityHidden(true).allowsHitTesting(false)
             ForEach(state.places.indices, id: \.self) { seat in
-                let side = layout.pawnSide
+                let side = pawns[seat].side
                 RoleBadge(role: state.roles[seat], size: side, isMine: seat == state.hero)
                     .offset(x: pawns[seat].x - side / 2, y: pawns[seat].y - side / 2)
                     .allowsHitTesting(false)
@@ -66,9 +90,6 @@ struct MutiraoMap: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.4), value: state.places)
         }
         .frame(width: layout.width, height: layout.height)
-        .frame(width: size.width, height: size.height)
-        .background(MutiraoStyle.sea)
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
     }
 
     /// Os nomes ficam por cima das ligações, com um contorno da cor da terra.
@@ -86,15 +107,10 @@ struct MutiraoMap: View {
         }
     }
 
-    private func background(_ layout: MutiraoLayout, _ pawns: [(x: Double, y: Double)]) -> some View {
+    private func background(_ layout: MutiraoLayout, _ pawns: [MutiraoLayout.Pawn]) -> some View {
         let points = layout.points.map { CGPoint(x: $0.x, y: $0.y) }, radius = layout.radius, margin = layout.margin
         // A peça que ficou longe da cidade ganha um traço até ela.
-        let far = Set(state.places).compactMap { city -> (CGPoint, CGPoint)? in
-            let home = points[city.rawValue]
-            let near = state.places.indices.filter { state.places[$0] == city }.map { CGPoint(x: pawns[$0].x, y: pawns[$0].y) }
-                .min { hypot($0.x - home.x, $0.y - home.y) < hypot($1.x - home.x, $1.y - home.y) }!
-            return hypot(near.x - home.x, near.y - home.y) > radius * 2.8 ? (home, near) : nil
-        }
+        let far = layout.leads(state.places, pawns).map { (CGPoint(x: $0.from.x, y: $0.from.y), CGPoint(x: $0.pawn.x, y: $0.pawn.y)) }
         return Canvas { context, size in
             let area = CGRect(x: margin.x, y: margin.y, width: size.width - 2 * margin.x, height: size.height - 2 * margin.y - radius)
             let land = MutiraoLand(inset: 0).path(in: area)
@@ -127,14 +143,13 @@ struct MutiraoMap: View {
 
 /// O último mapa medido. O tamanho anda em passos, para a janela não medir tudo de novo a cada ponto que muda.
 @MainActor private enum LayoutCache {
-    private static var last: MutiraoLayout?
+    static var last: MutiraoLayout?
+    /// A largura de cada nome na letra do mapa.
+    static let widths = Dictionary(
+        uniqueKeysWithValues: Set(City.all.flatMap { [$0.name, $0.shortName] }).map { ($0, Double(textSize($0, size: 10, weight: .semibold).width)) })
 
-    static func layout(for size: CGSize) -> MutiraoLayout {
-        let width = max(240, (size.width / 6).rounded(.down) * 6), height = max(150, (size.height / 6).rounded(.down) * 6)
-        if let last, last.width == width, last.height == height { return last }
-        let layout = MutiraoLayout(width: width, height: height) { textSize($0, size: 10, weight: .semibold).width }
-        last = layout
-        return layout
+    static func step(_ size: CGSize) -> CGSize {
+        CGSize(width: max(240, (size.width / 6).rounded(.down) * 6), height: max(150, (size.height / 6).rounded(.down) * 6))
     }
 }
 

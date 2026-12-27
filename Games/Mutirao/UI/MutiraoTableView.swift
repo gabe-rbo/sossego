@@ -79,7 +79,7 @@ struct MutiraoTableView: View {
                             ViewThatFits(in: .horizontal) {
                                 hand(isBig: true)
                                 hand(isBig: false)
-                                ScrollView(.horizontal) { hand(isBig: false) }.scrollIndicators(.never)
+                                Wrap(spacing: 3) { ForEach(state.hands[me], id: \.self) { chip($0, me, isBig: false) } }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }

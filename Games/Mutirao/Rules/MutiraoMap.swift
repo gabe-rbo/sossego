@@ -17,6 +17,11 @@ public struct City: RawRepresentable, Codable, Hashable, Sendable {
 
     public var disease: Disease { Disease(rawValue: rawValue / 12)! }
     public var name: String { Atlas.names[rawValue] }
+    /// O nome para o mapa apertado: "P. Alegre".
+    public var shortName: String {
+        let parts = name.split(separator: " ")
+        return parts.count == 2 ? "\(parts[0].prefix(1)). \(parts[1])" : name
+    }
     public var neighbors: [City] { Atlas.neighbors[rawValue] }
     /// Posição no mapa, de 0 a 1 em cada eixo. É um esquema, não uma projeção.
     public var position: (x: Double, y: Double) {
@@ -42,13 +47,13 @@ public enum Atlas {
 
     static let points = [
         (25, 5), (28, 20), (14, 20), (4, 27), (7, 43), (20, 37),
-        (42, 16), (54, 6), (65, 13), (53, 25), (62, 30), (64, 44),
-        (77, 14), (79, 27), (90, 16), (96, 26), (96, 37), (86, 38),
-        (95, 48), (89, 57), (83, 65), (74, 51), (73, 37), (83, 76),
-        (25, 49), (41, 42), (36, 56), (27, 66), (40, 70), (37, 82),
-        (49, 62), (58, 64), (62, 54), (56, 74), (72, 63), (70, 76),
-        (82, 87), (74, 92), (63, 87), (68, 98), (51, 84), (48, 94),
-        (57, 102), (37, 97), (45, 107), (60, 112), (50, 118), (36, 113),
+        (42, 16), (54, 6), (65, 13), (53, 25), (59, 30), (64, 40),
+        (74, 13), (79, 27), (90, 16), (95, 25), (95, 40), (86, 38),
+        (99, 53), (91, 59), (83, 65), (72, 52), (73, 37), (87, 77),
+        (25, 49), (41, 42), (35, 56), (24, 67), (45, 65), (39, 82),
+        (53, 54), (61, 63), (58, 44), (53, 72), (68, 65), (66, 78),
+        (82, 87), (74, 92), (60, 85), (66, 100), (53, 86), (48, 94),
+        (60, 102), (37, 97), (45, 107), (63, 115), (50, 118), (36, 113),
     ]
 
     /// Estradas, rios e rotas de barco.

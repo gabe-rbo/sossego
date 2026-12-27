@@ -16,10 +16,12 @@ import AppKit
         #endif
     }
 
-    /// O mapa ao lado das mãos, com 430 pontos de altura ou mais, e o mapa em cima delas, na janela estreita.
+    /// O mapa ao lado das mãos, e o mapa em cima delas, na janela estreita. A menor janela, com a barra lateral toda aberta,
+    /// deixa 460 por 284 pontos, ou 243 de altura com a faixa da sala.
+    /// O mapa anda de 6 em 6 pontos, e aqui estão medidas dessas.
     static let sizes: [(Double, Double)] =
-        [352, 370, 390, 410, 430, 450, 480, 520, 600, 708, 820, 1000, 1300].flatMap { width in [430, 480, 560, 640, 800, 1000].map { (width, $0) } }
-        + [510, 530, 550, 570, 590, 610, 640].flatMap { width in [282, 300, 320, 350, 400, 520, 700].map { (width, $0) } }
+        [348, 354, 372, 390, 408, 432, 450, 480, 540, 600, 708, 1002].flatMap { width in [390, 432, 480, 600, 798].map { (width, $0) } }
+        + [456, 468, 480, 492, 504, 510, 528, 546, 570, 600, 630, 648].flatMap { width in [240, 252, 282, 300, 348, 432].map { (width, $0) } }
 
     @Test(arguments: sizes) func nothingCoversAName(width: Double, height: Double) {
         let layout = MutiraoLayout(width: width, height: height, measure: Self.measure)
@@ -27,35 +29,37 @@ import AppKit
         for (index, box) in layout.boxes.enumerated() {
             #expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, "\(layout.names[index]) sai do mapa")
         }
-        let side = layout.pawnSide
-        func hidden(_ places: [City]) -> Double {
-            zip(places, layout.pawns(places)).reduce(0) { sum, pawn in
-                sum + layout.covered(.init(x: pawn.1.x - side / 2, y: pawn.1.y - side / 2, width: side, height: side), by: pawn.0)
+        for one in City.all {
+            for other in City.all[..<one.rawValue] {
+                #expect(layout.mark(one).shared(layout.mark(other)) == 0, "\(one.name) toca \(other.name)")
             }
         }
-        var worst = (0.0, "")
         for city in City.all {
             for count in 1...4 {
-                let area = hidden(Array(repeating: city, count: count))
-                // Quatro peças juntas em um mapa apertado podem encostar de leve na borda de um nome.
-                if area > (count < 3 ? 3 : 10), area > worst.0 { worst = (area, "\(count) em \(city.name)") }
+                let hidden = layout.hidden(Array(repeating: city, count: count))
+                #expect(hidden == 0, "\(count) em \(city.name) cobrem \(hidden)")
             }
         }
-        #expect(worst.0 == 0, "\(worst.1) cobrem \(worst.0)")
     }
 
-    /// Peças de cidades vizinhas não ficam uma em cima da outra.
-    @Test func groupsStayApart() {
-        let layout = MutiraoLayout(width: 510, height: 282, measure: Self.measure), side = layout.pawnSide
-        for link in Atlas.links {
-            let pawns = layout.pawns([link.0, link.1, link.0, link.1])
-            for one in 0..<4 {
-                for other in 0..<one {
-                    let a = MutiraoLayout.Box(x: pawns[one].x, y: pawns[one].y, width: side, height: side)
-                    // As da mesma cidade se tocam de propósito.
-                    #expect(a.shared(.init(x: pawns[other].x, y: pawns[other].y, width: side, height: side)) <= side * side * 0.06)
+    /// Na menor janela, com e sem a faixa da sala: peças em duas cidades próximas, e em cidades sorteadas.
+    @Test(arguments: [(456.0, 240.0), (456, 282), (510, 282), (354, 432)]) func groupsStayApart(width: Double, height: Double) {
+        let layout = MutiraoLayout(width: width, height: height, measure: Self.measure)
+        for one in City.all {
+            for other in City.all where one != other && one.distance(to: other) <= 3 {
+                for places in [[one, other, one, other], [one, one, one, other]] {
+                    let hidden = layout.hidden(places)
+                    #expect(hidden == 0, "\(places.map(\.name)) cobrem \(hidden)")
                 }
             }
+        }
+        var random = SeededGenerator(seed: 11)
+        for _ in 0..<800 {
+            // Perto umas das outras, onde é mais apertado.
+            let first = City.all[random.int(below: City.count)], near = [first] + first.neighbors
+            let places = (0..<4).map { _ in near[random.int(below: near.count)] }
+            let hidden = layout.hidden(places)
+            #expect(hidden == 0, "\(places.map(\.name)) cobrem \(hidden)")
         }
     }
 }
