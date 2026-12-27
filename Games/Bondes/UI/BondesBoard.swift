@@ -164,8 +164,8 @@ struct BondesBoard: View {
 
     private func label(_ state: BondesState) -> String {
         let full = state.stops.filter(\.isCrowded).count
-        return "\(state.town.name): \(state.stops.count) pontos, \(state.lines.filter(\.isDrawn).count) linhas, \(state.delivered) passageiros entregues, "
-            + "\(full) pontos lotados"
+        return "\(state.town.name): \(quantity(state.stops.count, "ponto", "pontos")), \(quantity(state.lines.filter(\.isDrawn).count, "linha", "linhas")), \(quantity(state.delivered, "passageiro entregue", "passageiros entregues")), "
+            + "\(quantity(full, "ponto lotado", "pontos lotados"))"
     }
 
     private func describe(_ index: Int, _ state: BondesState) -> String {

@@ -64,7 +64,7 @@ private struct VaivemScreen: View {
                 Toggle("Sem fim", isOn: options.isEndless)
                     .help("Nenhum comércio fecha. Não conta para recordes.")
                 if let mode = options.wrappedValue.recordMode {
-                    LabeledContent("Recorde", value: "\(records.best(mode)) entregas")
+                    LabeledContent("Recorde", value: quantity(records.best(mode), "entrega", "entregas"))
                 }
             })
         .toolbar {
@@ -89,7 +89,7 @@ private struct VaivemScreen: View {
     private func result(_ state: VaivemState, _ outcome: GameOutcome) -> GameResult {
         let medal = [nil, "Bronze", "Prata", "Ouro"][state.medals]
         let place = state.closedShop.map { Trade.name(state.shops[$0].kind) } ?? ""
-        let score = "\(place): caixas demais. Você fez \(state.delivered) entregas em \(state.seconds / 60) min."
+        let score = "\(place): caixas demais. Você fez \(quantity(state.delivered, "entrega", "entregas")) em \(state.seconds / 60) min."
         let isRecord = state.delivered > best
         return GameResult(
             isRecord ? "Novo recorde!" : medal.map { "\($0)!" } ?? "O trânsito parou",

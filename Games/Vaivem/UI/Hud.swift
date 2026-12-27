@@ -56,16 +56,16 @@ struct TopBar: View, Equatable {
         HStack(spacing: 16) {
             Label("\(values.delivered)", systemImage: "shippingbox.fill")
                 .help("Entregas feitas")
-                .accessibilityLabel("\(values.delivered) entregas")
+                .accessibilityLabel(quantity(values.delivered, "entrega", "entregas"))
             Label("\(values.coins)", systemImage: "centsign.circle.fill")
                 .help("Moedas: cada entrega paga uma")
-                .accessibilityLabel("\(values.coins) moedas")
+                .accessibilityLabel(quantity(values.coins, "moeda", "moedas"))
             Label("\(values.tiles)", systemImage: "hexagon.fill")
                 .foregroundStyle(values.tiles < 4 ? AnyShapeStyle(Theme.error) : AnyShapeStyle(.primary))
                 .help("Ladrilhos: cada casa de rua usa um, e cada casa sobre a água usa três")
-                .accessibilityLabel("\(values.tiles) ladrilhos")
+                .accessibilityLabel(quantity(values.tiles, "ladrilho", "ladrilhos"))
             Label(String(format: "%d:%02d", values.seconds / 60, values.seconds % 60), systemImage: "clock")
-                .accessibilityLabel("\(values.seconds / 60) minutos e \(values.seconds % 60) segundos")
+                .accessibilityLabel(quantity(values.seconds / 60, "minuto", "minutos") + " e " + quantity(values.seconds % 60, "segundo", "segundos"))
             Spacer(minLength: 4)
             if !values.isEndless { goal }
         }

@@ -122,6 +122,11 @@ struct VaivemBoard: View {
         }
     }
 
+    private func missing(_ price: Int) -> String {
+        let count = price - state.coins
+        return (count == 1 ? "Falta " : "Faltam ") + quantity(count, "moeda", "moedas")
+    }
+
     private func complain(_ problem: BuildProblem) {
         switch problem {
         case .rock: say("Não dá para abrir rua na pedra")
@@ -135,8 +140,8 @@ struct VaivemBoard: View {
 
     private func label(_ state: VaivemState) -> String {
         let loose = state.homes.filter { state.roads[$0.cell] == 0 }.count, full = state.shops.filter(\.isCrowded).count
-        return "\(state.region.name): \(state.homes.count) casas, \(loose) sem rua, \(state.shops.count) comércios, \(full) lotados, "
-            + "\(state.delivered) entregas"
+        return "\(state.region.name): \(quantity(state.homes.count, "casa", "casas")), \(loose) sem rua, \(quantity(state.shops.count, "comércio", "comércios")), \(quantity(full, "lotado", "lotados")), "
+            + "\(quantity(state.delivered, "entrega", "entregas"))"
     }
 
     private func describe(_ cell: Int, _ state: VaivemState) -> String {
@@ -144,9 +149,9 @@ struct VaivemBoard: View {
         if let home = state.home(at: cell) {
             return place + "casa da cor \(Trade.name(state.homes[home].kind)), " + (state.roads[cell] == 0 ? "sem rua" : "com rua")
         }
-        if let shop = state.shop(at: cell) { return place + "\(Trade.name(state.shops[shop].kind)), \(state.shops[shop].orders) pedidos" }
+        if let shop = state.shop(at: cell) { return place + "\(Trade.name(state.shops[shop].kind)), \(quantity(state.shops[shop].orders, "pedido", "pedidos"))" }
         if let shop = state.shops.first(where: { $0.gate == cell }) { return place + "entrada: \(Trade.name(shop.kind))" }
-        if state.isPaved(cell) { return place + (state.roundabouts.contains(cell) ? "rotatória" : "rua com \(state.degree(cell)) ligações") }
+        if state.isPaved(cell) { return place + (state.roundabouts.contains(cell) ? "rotatória" : "rua com " + quantity(state.degree(cell), "ligação", "ligações")) }
         return place + ["terra", "água", "pedra"][state.region.ground[cell] == .land ? 0 : state.region.ground[cell] == .water ? 1 : 2]
     }
 
@@ -383,7 +388,7 @@ struct VaivemBoard: View {
         guard press.phase == .down else { return .ignored }
         let values = ShopValues(state)
         func shop(_ item: Purchase, _ stock: Int, _ new: Tool) {
-            stock > 0 || values.canPay(item) || tool == new ? choose(new) : say("Faltam \(values.price(item) - state.coins) moedas")
+            stock > 0 || values.canPay(item) || tool == new ? choose(new) : say(missing(values.price(item)))
         }
         switch press.key {
         case .escape:
@@ -402,7 +407,7 @@ struct VaivemBoard: View {
         switch press.characters.lowercased() {
         case "d": choose(.road)
         case "b": choose(.eraser)
-        case "l": values.canPay(.tiles) ? buyTiles() : say("Faltam \(values.price(.tiles) - state.coins) moedas")
+        case "l": values.canPay(.tiles) ? buyTiles() : say(missing(values.price(.tiles)))
         case "r": shop(.roundabout, values.spareRoundabouts, .roundabout)
         case "v": shop(.viaduct, values.spareViaducts, .viaduct)
         case "x": if let cursor { erase(cursor) }

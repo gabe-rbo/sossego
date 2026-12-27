@@ -66,7 +66,7 @@ private struct BondesScreen: View {
                 Toggle("Sem fim", isOn: options.isEndless)
                     .help("A cidade nunca fecha. Não conta para recordes.")
                 if let mode = options.wrappedValue.recordMode {
-                    LabeledContent("Recorde", value: "\(records.best(mode)) passageiros")
+                    LabeledContent("Recorde", value: quantity(records.best(mode), "passageiro", "passageiros"))
                 }
             })
         .toolbar {
@@ -91,7 +91,7 @@ private struct BondesScreen: View {
     private func result(_ state: BondesState, _ outcome: GameOutcome) -> GameResult {
         let medal = [nil, "Bronze", "Prata", "Ouro"][state.medals]
         let place = state.closedStop.map { state.stops[$0].place.name } ?? ""
-        let score = "\(place) lotou. Você levou \(state.delivered) passageiros em \(state.seconds / 60) min."
+        let score = "\(place) lotou. Você levou \(quantity(state.delivered, "passageiro", "passageiros")) em \(state.seconds / 60) min."
         let isRecord = state.delivered > best
         return GameResult(
             isRecord ? "Novo recorde!" : medal.map { "\($0)!" } ?? "A cidade parou",

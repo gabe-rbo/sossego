@@ -85,12 +85,12 @@ struct TopBar: View, Equatable {
         HStack(spacing: 16) {
             Label("\(values.delivered)", systemImage: "figure.walk")
                 .help("Passageiros que chegaram")
-                .accessibilityLabel("\(values.delivered) passageiros entregues")
+                .accessibilityLabel(quantity(values.delivered, "passageiro entregue", "passageiros entregues"))
             Label("\(values.coins)", systemImage: "ticket.fill")
                 .help("Passagens: cada passageiro que chega paga uma")
                 .accessibilityLabel("\(values.coins) passagens")
             Label(String(format: "%d:%02d", values.seconds / 60, values.seconds % 60), systemImage: "clock")
-                .accessibilityLabel("\(values.seconds / 60) minutos e \(values.seconds % 60) segundos")
+                .accessibilityLabel(quantity(values.seconds / 60, "minuto", "minutos") + " e " + quantity(values.seconds % 60, "segundo", "segundos"))
             Spacer(minLength: 4)
             if let selection, let line = values.line { lineTools(selection, line) } else if !values.isEndless { goal }
         }
@@ -192,7 +192,7 @@ struct ShopBar: View, Equatable {
         }
         .buttonStyle(.plain)
         .help(line.isDrawn ? "Linha \(number + 1) (\(number + 1))" : "Linha \(number + 1), ainda não usada")
-        .accessibilityLabel("Linha \(number + 1), " + (line.isDrawn ? "\(line.trams) bondes" : "não usada"))
+        .accessibilityLabel("Linha \(number + 1), " + (line.isDrawn ? quantity(line.trams, "bonde", "bondes") : "não usada"))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
