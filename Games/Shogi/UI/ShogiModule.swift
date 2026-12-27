@@ -112,7 +112,7 @@ private struct ShogiScreen: View {
             }
         }
         if hasHandicap {
-            Text("Quem dá a vantagem começa sem essas peças e faz o primeiro lance.").font(.callout).foregroundStyle(.secondary)
+            Text("Quem dá a vantagem começa sem essas peças e faz o primeiro lance.").font(.callout).foregroundStyle(Theme.quietInk)
         }
         Toggle("Rei que entra vence por pontos", isOn: options.countsEntry)
     }
@@ -196,7 +196,7 @@ private struct ShogiPanel: View {
                 if isTurn { Image(systemName: "circle.fill").font(.caption2).foregroundStyle(Theme.selection).accessibilityLabel("tem a vez") }
             }
             if state.options.countsEntry, count.isInside {
-                Text("Rei no campo adversário: \(count.pieces) peças, \(count.points) pontos").font(.callout).foregroundStyle(.secondary)
+                Text("Rei no campo adversário: \(count.pieces) peças, \(count.points) pontos").font(.callout).foregroundStyle(Theme.quietInk)
             }
         }
         .accessibilityElement(children: .combine)
@@ -207,10 +207,10 @@ private struct ShogiPanel: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 4) {
-                    if count == 0 { Text("Nenhum lance ainda").foregroundStyle(.secondary) }
+                    if count == 0 { Text("Nenhum lance ainda").foregroundStyle(Theme.quietInk) }
                     ForEach(0..<(count + 1) / 2, id: \.self) { row in
                         HStack(spacing: 6) {
-                            Text("\(row + 1).").foregroundStyle(.secondary).frame(width: 32, alignment: .trailing)
+                            Text("\(row + 1).").foregroundStyle(Theme.quietInk).frame(width: 32, alignment: .trailing)
                             move(at: 2 * row)
                             move(at: 2 * row + 1)
                         }

@@ -303,18 +303,60 @@ private struct SlowShogi {
         #expect(try game(computer(.mestre), computer(.casual), seed: 4).ending?.winner == .black)
     }
 
-    /// Mates de um e de três lances, achados por quem procura.
-    @Test(arguments: [
-        ("4k4/9/4P4/9/9/9/9/9/4K4 b G 1", 1),
-        ("7kl/5+P3/7+P1/9/9/9/9/9/K8 b R 1", 1),
-    ])
-    func findsMates(_ sfen: String, _ length: Int) throws {
+    @Test(arguments: ["4k4/9/4P4/9/9/9/9/9/4K4 b G 1", "7kl/5+P3/7+P1/9/9/9/9/9/K8 b R 1"])
+    func playsMateInOne(_ sfen: String) throws {
         let position = ShogiPosition(sfen: sfen)!
         let move = try #require(try ShogiMate(limit: 20_000).find(position))
-        #expect(!position.applying(move).hasMoves || length > 1)
+        #expect(!position.applying(move).hasMoves)
         var random = SeededGenerator(seed: 1)
         let end = try #require(state(sfen).applying(computer(.forte).chooseMove(from: state(sfen), seat: Seat(0), random: &random)))
-        #expect(length > 1 || end.ending == .mate(winner: .black))
+        #expect(end.ending == .mate(winner: .black))
+    }
+
+    /// O mate mais curto só com xeques, até `limit` lances, sem nenhum atalho: o juiz de quem procura mate.
+    private func plainMate(_ position: ShogiPosition, _ limit: Int) -> Int? {
+        for length in stride(from: 1, through: limit, by: 2) {
+            for move in position.legalMoves where isForced(position.applying(move), length - 1) { return length }
+        }
+        return nil
+    }
+
+    /// Está em xeque, e toda defesa leva a mate em até `length` lances.
+    private func isForced(_ position: ShogiPosition, _ length: Int) -> Bool {
+        guard position.isInCheck else { return false }
+        let defences = position.legalMoves
+        if defences.isEmpty { return true }
+        guard length > 0 else { return false }
+        return defences.allSatisfy { defence in
+            let next = position.applying(defence)
+            return next.legalMoves.contains { isForced(next.applying($0), length - 2) }
+        }
+    }
+
+    /// Em partidas de verdade, acha todo mate de até três lances, e o que acha é mesmo mate, conferido pelo juiz.
+    @Test func matesAreRealAndNoneIsMissed() throws {
+        var found: [Int: Int] = [:], random = SeededGenerator(seed: 12)
+        for seed in 0..<10 as Range<UInt64> {
+            var table = try ShogiRules.newGame(options: options(), seed: seed)
+            while table.ending == nil {
+                let position = table.position, move = try ShogiMate(limit: 60_000).find(position)
+                let shortest = plainMate(position, 3)
+                #expect(shortest == nil || move != nil, "mate perdido em \(position.sfen)")
+                if let move {
+                    // Mates mais longos que cinco lances o juiz levaria tempo demais para conferir.
+                    if let length = shortest ?? (isForced(position.applying(move), 4) ? 5 : nil) {
+                        found[length, default: 0] += 1
+                        #expect(isForced(position.applying(move), length - 1), "\(move) não é mate em \(position.sfen)")
+                    } else {
+                        found[7, default: 0] += 1
+                    }
+                }
+                let side = table.position.side
+                table = table.playing(try computer(side == .black ? .casual : .iniciante).chooseMove(from: table, seat: side.seat, random: &random))
+            }
+        }
+        print("mates por tamanho: \(found.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" })")
+        #expect(found[1, default: 0] > 0 && found[3, default: 0] > 0)
     }
 
     /// Quem procura mate não inventa: sem xeques, não acha nada.

@@ -26,8 +26,9 @@ struct ShogiBoard: View {
     private struct Selection {
         let place: ShogiPlace
         let moves: [ShogiMove]
-        /// Uma peça do outro lado, escolhida só para ver aonde vai.
+        /// Uma peça que não pode ser jogada agora, escolhida só para ver aonde vai.
         var reach: [ShogiSquare] = []
+        var canLift = true
 
         func canReach(_ target: ShogiSquare) -> Bool { moves.contains { $0.to == target } }
     }
@@ -295,7 +296,7 @@ struct ShogiBoard: View {
         case .moved:
             guard var drag else { return }
             drag.location = event.location
-            if hypot(event.location.x - drag.start.x, event.location.y - drag.start.y) > 4, selection?.reach.isEmpty == true { drag.isLifted = true }
+            if hypot(event.location.x - drag.start.x, event.location.y - drag.start.y) > 4, selection?.canLift == true { drag.isLifted = true }
             self.drag = drag
         case .ended:
             guard let drag else { return }
@@ -361,7 +362,7 @@ struct ShogiBoard: View {
         }
         // Uma peça que não é de quem joga: só mostra aonde ela vai.
         guard case .square(let square) = place else { return false }
-        selection = Selection(place: place, moves: [], reach: position.reach(from: square))
+        selection = Selection(place: place, moves: [], reach: position.reach(from: square), canLift: false)
         return true
     }
 
