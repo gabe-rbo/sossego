@@ -1,0 +1,151 @@
+import AppKit
+import ArcadeKit
+import BeltRules
+import SuiteUI
+import SwiftUI
+
+/// O campo: desenho, teclado e mouse.
+struct BeltBoard: View {
+    private enum Key: Hashable { case left, right, thrust, fire }
+
+    let session: RealtimeSession<BeltRules>
+    let state: BeltState
+    let progress: Double
+
+    @FocusState private var isFocused: Bool
+    @State private var held: Set<Key> = []
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height, 32))
+            ZStack {
+                Canvas { context, _ in
+                    BeltDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit).draw(&context)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(
+                    "Cinturão: \(state.score) pontos, \(state.lives) vidas, \(state.rocks.count) pedras")
+                ShipPointer(
+                    onAim: { session.send(.aim(Vector($0.x / unit, $0.y / unit))) },
+                    onButtons: { thrust, fire in
+                        isFocused = true
+                        if session.isPaused, thrust || fire { session.resume() }
+                        session.send(.mouse(thrust: thrust, fire: fire))
+                    })
+            }
+            .frame(width: unit * BeltState.width, height: unit * BeltState.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: [.down, .up], action: handle)
+        .onAppear { isFocused = true }
+        // Uma pausa solta tudo; na volta o campo recebe o teclado de novo.
+        .onChange(of: session.isPaused) {
+            if session.isPaused {
+                held = []
+            } else {
+                sendHeld()
+                Task { isFocused = true }
+            }
+        }
+        .onChange(of: session.isPreparing) {
+            if !session.isPreparing {
+                held = []
+                Task { isFocused = true }
+            }
+        }
+        .onChange(of: isFocused) {
+            if !isFocused {
+                held = []
+                sendHeld()
+            }
+        }
+    }
+
+    private func sendHeld() {
+        session.send(.keys(ShipControls(
+            turn: (held.contains(.right) ? 1 : 0) - (held.contains(.left) ? 1 : 0),
+            thrust: held.contains(.thrust), fire: held.contains(.fire))))
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        guard !session.status.isFinished else { return .ignored }
+        let letter = press.characters.lowercased()
+        if press.key == .downArrow || letter == "s" {
+            if press.phase == .down { session.send(.jump) }
+            return .handled
+        }
+        let key: Key? = switch press.key {
+        case .leftArrow: .left
+        case .rightArrow: .right
+        case .upArrow: .thrust
+        case .space: .fire
+        default:
+            switch letter {
+            case "a": .left
+            case "d": .right
+            case "w": .thrust
+            default: nil
+            }
+        }
+        guard let key else { return .ignored }
+        if press.phase == .down {
+            if session.isPaused { session.resume() }
+            held.insert(key)
+        } else {
+            held.remove(key)
+        }
+        sendHeld()
+        return .handled
+    }
+}
+
+/// O SwiftUI não entrega o botão direito segurado, por isso esta camada em AppKit.
+private struct ShipPointer: NSViewRepresentable {
+    let onAim: (CGPoint) -> Void
+    let onButtons: (_ thrust: Bool, _ fire: Bool) -> Void
+
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+
+    func updateNSView(_ view: Catcher, context: Context) {
+        view.onAim = onAim
+        view.onButtons = onButtons
+    }
+
+    final class Catcher: NSView {
+        var onAim: ((CGPoint) -> Void)?
+        var onButtons: ((Bool, Bool) -> Void)?
+        private var thrust = false
+        private var fire = false
+
+        override var isFlipped: Bool { true }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(
+                rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
+        }
+
+        private func aim(_ event: NSEvent) { onAim?(convert(event.locationInWindow, from: nil)) }
+
+        private func set(thrust: Bool? = nil, fire: Bool? = nil, _ event: NSEvent) {
+            self.thrust = thrust ?? self.thrust
+            self.fire = fire ?? self.fire
+            aim(event)
+            onButtons?(self.thrust, self.fire)
+        }
+
+        override func mouseMoved(with event: NSEvent) { aim(event) }
+        override func mouseDragged(with event: NSEvent) { aim(event) }
+        override func rightMouseDragged(with event: NSEvent) { aim(event) }
+        override func mouseDown(with event: NSEvent) { set(fire: true, event) }
+        override func mouseUp(with event: NSEvent) { set(fire: false, event) }
+        override func rightMouseDown(with event: NSEvent) { set(thrust: true, event) }
+        override func rightMouseUp(with event: NSEvent) { set(thrust: false, event) }
+        override func menu(for event: NSEvent) -> NSMenu? { nil }
+    }
+}
