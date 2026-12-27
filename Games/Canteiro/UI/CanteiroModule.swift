@@ -8,7 +8,7 @@ public enum CanteiroModule: GameModule {
     public static let info = GameInfo(
         id: "canteiro",
         title: "Canteiro",
-        tagline: "Plante canteiros de flores que só se tocam pela quina e ocupe o jardim.",
+        tagline: "Plante flores que só se tocam pela quina e ocupe o jardim.",
         family: .board,
         rules: [
             "Cada cor tem 21 formas, de um a cinco quadrados. Na sua vez, plante uma delas no jardim.",

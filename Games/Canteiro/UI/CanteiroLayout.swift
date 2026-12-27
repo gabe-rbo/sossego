@@ -40,8 +40,8 @@ struct CanteiroLayout: Equatable {
             // Cabe o resumo inteiro; quem encolhe é a mão.
             let summary = min(256, length - 130)
             panel = CGRect(x: x, y: top, width: panelWidth, height: summary)
-            handTitle = CGRect(x: x, y: panel.maxY + 6, width: panelWidth, height: title)
-            let room = max(60, length - summary - title - 6)
+            handTitle = CGRect(x: x, y: panel.maxY + 12, width: panelWidth, height: title)
+            let room = max(60, length - summary - title - 12)
             // As colunas que deixam as miniaturas maiores.
             var best = (columns: 6, mini: CGFloat(0))
             for columns in 4...9 {

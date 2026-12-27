@@ -35,7 +35,7 @@ struct CanteiroSidePanel: View {
                 .fontWeight(isWarning ? .semibold : .regular)
                 .foregroundStyle(isWarning ? AnyShapeStyle(Theme.error) : AnyShapeStyle(.secondary))
                 .lineLimit(4)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             HStack(spacing: 8) {
@@ -104,7 +104,6 @@ struct CanteiroSidePanel: View {
             }
             .font(.callout)
             .lineLimit(1)
-            .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 6)
