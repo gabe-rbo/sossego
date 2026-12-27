@@ -136,9 +136,16 @@ struct SnakeDrawing {
         let text = context.resolve(
             Text("Setas, WASD ou clique para começar").font(.headline).foregroundStyle(Theme.ink))
         let size = text.measure(in: board.size)
-        let middle = CGPoint(x: board.midX, y: board.height * 0.28)
-        let back = CGRect(x: middle.x - size.width / 2 - 14, y: middle.y - size.height / 2 - 8,
-                          width: size.width + 28, height: size.height + 16)
+        // Numa altura em que não cubra a fruta nem a cobra.
+        let things = ([state.food].compactMap { $0 } + state.body).map { point in
+            CGRect(x: CGFloat(point.column) * cell, y: CGFloat(point.row) * cell, width: cell, height: cell)
+        }
+        let places = [0.28, 0.14, 0.72, 0.86].map { height in
+            CGRect(x: board.midX - size.width / 2 - 14, y: board.height * height - size.height / 2 - 8,
+                   width: size.width + 28, height: size.height + 16)
+        }
+        let back = places.first { place in !things.contains { $0.intersects(place) } } ?? places[0]
+        let middle = CGPoint(x: back.midX, y: back.midY)
         context.fill(Path(roundedRect: back, cornerRadius: back.height / 2), with: .color(Theme.backdrop))
         context.draw(text, at: middle)
     }
