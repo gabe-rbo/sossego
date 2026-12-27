@@ -128,9 +128,8 @@ private struct ChoiceButton: View {
                 case .sprite(let key): SpriteIcon(key: key, span: 2.3, ground: 0.84).equatable().frame(width: 36, height: 34)
                 case .symbol(let name): Image(systemName: name).font(.body).frame(width: 36, height: 28)
                 }
-                Text(choice.label).font(.caption2.weight(.bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.7)
+                Text(choice.label).font(.caption2.weight(.bold).monospacedDigit()).lineLimit(1)
             }
-            .opacity(isAffordable ? 1 : 0.45)
             .frame(width: 54, height: 54)
             .foregroundStyle(Theme.ink)
             // Fundo cheio: por cima do campo, o vidro deixaria o preço ilegível.
@@ -139,7 +138,7 @@ private struct ChoiceButton: View {
             .shadow(color: .black.opacity(0.3), radius: 4, y: 2)
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .disabled(!isAffordable)
         .onHover {
             isInside = $0

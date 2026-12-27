@@ -207,9 +207,8 @@ private struct StageCard: View {
                 RoundedRectangle(cornerRadius: 12).strokeBorder(borderColor, lineWidth: isSelected ? 3 : 1)
             }
             .contentShape(RoundedRectangle(cornerRadius: 12))
-            .opacity(isUnlocked ? 1 : 0.5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .simultaneousGesture(TapGesture(count: 2).onEnded { if isUnlocked { onPlay() } })
         .disabled(!isUnlocked)
         .onHover { isHovered = $0 }

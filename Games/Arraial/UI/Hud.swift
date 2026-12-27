@@ -122,7 +122,7 @@ struct PowerBar: View, Equatable {
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.trailing)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.85)
             }
         }
         .frame(height: 52)
@@ -131,10 +131,11 @@ struct PowerBar: View, Equatable {
     private var heroButton: some View {
         Button { choose(.hero) } label: {
             HStack(spacing: 6) {
+                // Fora de combate, a contagem ocupa o lugar do retrato.
                 SpriteIcon.hero(values.hero).equatable()
                     .frame(width: 38, height: 38)
-                    .opacity(values.heroReturn > 0 ? 0.35 : 1)
-                    .overlay { if values.heroReturn > 0 { Text("\(values.heroReturn)").font(.title3.bold()) } }
+                    .opacity(values.heroReturn > 0 ? 0 : 1)
+                    .overlay { if values.heroReturn > 0 { Text("\(values.heroReturn)").font(.title3.bold().monospacedDigit()) } }
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Nível \(values.heroLevel)").font(.caption.weight(.semibold))
                     bar(values.heroHealth, Theme.done)
@@ -145,7 +146,7 @@ struct PowerBar: View, Equatable {
             .padding(.horizontal, 6)
             .frame(height: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(aim == .hero ? .regular.tint(Theme.selection.opacity(0.5)).interactive() : .regular.interactive(),
                      in: .rect(cornerRadius: 14))
         .disabled(values.heroReturn > 0)
@@ -164,20 +165,19 @@ struct PowerBar: View, Equatable {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ZStack {
-                Image(systemName: symbol).font(.title3).opacity(wait > 0 ? 0.25 : 1)
-                if wait > 0 { Text("\(wait)").font(.headline.monospacedDigit()) }
+            VStack(spacing: 1) {
+                Group {
+                    if wait > 0 { Text("\(wait)").font(.headline.monospacedDigit()) } else { Image(systemName: symbol).font(.body) }
+                }
+                .frame(height: 18)
+                Text(key).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
             }
             .frame(width: 44, height: 44)
-            .overlay(alignment: .bottomTrailing) {
-                Text(key).font(.caption2.weight(.bold)).foregroundStyle(.secondary).padding(4)
-            }
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.drawn)
         .glassEffect(isActive ? .regular.tint(Theme.selection.opacity(0.5)).interactive() : .regular.interactive(), in: .circle)
         .disabled(wait > 0 || !isReady)
-        .opacity(isReady ? 1 : 0.5)
         .help("\(name) (\(key)): \(note)")
         .accessibilityLabel(wait > 0 ? "\(name), pronto em \(quantity(wait, "segundo", "segundos"))" : name)
         .accessibilityHint(note)
