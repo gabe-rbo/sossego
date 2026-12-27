@@ -50,7 +50,7 @@ public final class GameSession<R: GameRules> {
     var isMyTurn = false
 
     @ObservationIgnored let game: String
-    @ObservationIgnored private let store: SaveStore
+    @ObservationIgnored let store: SaveStore
     @ObservationIgnored private let computer: ComputerTurn<R>?
     @ObservationIgnored private var epoch = 0
     @ObservationIgnored private var work: Task<Void, Never>?
