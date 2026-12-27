@@ -138,7 +138,7 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 | Inverter (Flip) | F | Inundação (Flood) | M |
 | Mesma cor (Same Game) | M | Senha (Guess) | F |
 | Resta um (Pegs) | M | Inércia (Inertia) | D |
-| Desembaraçar (Untangle) | M | | |
+| Desembaraçar (Untangle) ✓ | M | | |
 
 ## Paciências
 
