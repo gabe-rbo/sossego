@@ -63,7 +63,7 @@ struct SignpostPainter {
                 let isLinked = state.next[cell] != nil
                 self.arrow(arrow, at: spot, side * 0.4, color: isLinked ? Theme.faintInk.opacity(0.6) : Theme.ink, &context)
             } else {
-                star(at: spot, side * 0.19, &context)
+                star(at: CGPoint(x: rect.minX + side * 0.74, y: rect.minY + side * 0.74), side * 0.17, &context)
             }
             // Ainda falta saber quem vem antes.
             if state.previous(of: cell) == nil, board.numbers[cell] != 1 {
