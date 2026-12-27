@@ -46,7 +46,7 @@ import Testing
             let name: String
             switch state.scene {
             case .field: name = "mapa-\(state.spot.place)"
-            case .message(let message): name = message.pages.count > 1 ? "conversa" : "aviso"
+            case .message(let message): name = message.next == .ending ? "ultima-conversa" : message.pages.count > 1 ? "conversa" : "aviso"
             case .shop: name = "loja-\(state.spot.place)"
             case .inn: name = "pousada"
             case .ended: name = "fim"
@@ -56,6 +56,31 @@ import Testing
             }
             if found[name] == nil { found[name] = state }
         }
+        // As telas mais cheias que podem aparecer.
+        var full = try #require(found["mapa-castle3"])
+        full.scene = .field
+        for index in full.party.indices { full.party[index].restore() }
+        for item in Item.allCases { full.add(item, 3) }
+        found["cheia-mapa"] = full
+        for index in full.party.indices {
+            full.party[index].level = [14, 13, 14, 13][index]
+            full.party[index].experience = Hero.needed(at: full.party[index].level) - 1
+            full.party[index].restore()
+        }
+        var won = Arena.begin([.imp, .imp, .wraith, .blackKnight], bossAt: nil, in: full)
+        while won.battle?.outcome == nil {
+            let target = try #require(won.battle?.foes.firstIndex { $0.life > 0 })
+            for index in won.party.indices { won.party[index].restore() }
+            won = try #require(CoroaRules.applying(.fight(.attack(target)), to: won))
+        }
+        found["cheia-vitoria"] = won
+        for index in full.party.indices {
+            full.party[index].level = 30
+            full.party[index].restore()
+        }
+        var turn = Arena.begin([.dragon], bossAt: GridPoint(1, 1), in: full)
+        while turn.battle?.turn != 1 { turn = try #require(CoroaRules.applying(.fight(.defend), to: turn)) }
+        found["cheia-luta"] = turn
         for (name, state) in found { try JSONEncoder().encode(state).write(to: folder.appending(path: "\(name).json")) }
     }
 }

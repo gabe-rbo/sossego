@@ -331,6 +331,26 @@ private func walkthrough(_ options: CoroaOptions = CoroaOptions(), _ style: Bot.
         #expect(thefts == 1)
     }
 
+    /// O que Nina tirou é do grupo na hora, mesmo que depois ele fuja.
+    @Test func stolenGoldSurvivesAnEscape() throws {
+        var found = 0
+        for seed in 0..<60 as Range<UInt64> {
+            var state = try start(30)
+            state.random = SeededGenerator(seed: seed)
+            state = try wait(for: .nina, fight([.blackKnight], in: state))
+            let gold = state.gold
+            state = try play(.skill(.steal, 0), state)
+            guard let stolen = state.battle!.events.lazy.compactMap({ if case .stoleGold(let gold) = $0.kind { gold } else { nil } }).first,
+                  state.battle?.outcome == nil else { continue }
+            while state.battle?.outcome == nil { state = try play(.flee, state) }
+            guard state.battle?.outcome == .fled else { continue }
+            state = try #require(CoroaRules.applying(.collect, to: state))
+            #expect(state.gold == gold + stolen)
+            found += 1
+        }
+        #expect(found > 0)
+    }
+
     @Test func bossesCannotBeFledOrPutToSleep() throws {
         var state = fight([.dragon], in: try start(25), boss: GridPoint(1, 1))
         #expect(CoroaRules.applying(.fight(.flee), to: state) == nil)

@@ -127,7 +127,6 @@ public struct Battle: Codable, Equatable, Sendable {
     /// Onde estava o chefe, no mapa.
     let bossPoint: GridPoint?
     var flightTries = 0
-    var stolenGold = 0
 
     public var isBoss: Bool { bossPoint != nil }
 }
@@ -258,7 +257,6 @@ struct Arena {
         }
         guard standingFoes.isEmpty else { return false }
         var spoils = Spoils()
-        spoils.gold = battle.stolenGold
         for foe in battle.foes {
             spoils.experience += foe.kind.experience
             spoils.gold += foe.kind.gold
@@ -407,7 +405,7 @@ struct Arena {
             note(.stole(foe.kind.spec.loot), target)
         } else {
             let gold = foe.kind.level * (foe.kind.isBoss ? 15 : 5)
-            battle.stolenGold += gold
+            state.gold += gold
             note(.stoleGold(gold), target)
         }
     }

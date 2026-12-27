@@ -39,7 +39,10 @@ private struct CoroaScreen: View {
     @State private var chimes = Chimes()
     @AppStorage("coroa-som") private var hasSound = false
 
+    private let store: SaveStore
+
     init(store: SaveStore) {
+        self.store = store
         _session = State(initialValue: GameSession(game: CoroaModule.info.id, store: store))
     }
 
@@ -49,12 +52,12 @@ private struct CoroaScreen: View {
             caption: { state in "\(state.shards) de 3 pedaços · \(state.difficulty.name.lowercased())" },
             result: { state, _ in
                 GameResult("Montalva está salva!",
-                           "Nível \(state.party[0].level), \(counted(state.battles, "batalha", "batalhas")). Para outra aventura, use Novo jogo.",
+                           "Nível \(state.party[0].level), \(counted(state.battles, "batalha", "batalhas")). O reino espera quando vocês quiserem voltar.",
                            symbol: "crown.fill")
             },
             board: { state in CoroaBoard(state: state, session: session, chimes: chimes) },
             optionsForm: { options in
-                if let journey = session.options.journey {
+                if !session.status.isFinished, let journey = session.options.journey {
                     Picker("Aventura", selection: Binding {
                         options.wrappedValue.journey != nil
                     } set: { continues in
@@ -80,11 +83,25 @@ private struct CoroaScreen: View {
                     .help(hasSound ? "Desligar o som" : "Ligar o som")
             }
         }
+        .onChange(of: session.status.isFinished) { hadEnded, hasEnded in
+            if hasEnded {
+                // As opções ainda trazem a entrada do último andar; quem voltar depois começa do início.
+                store.saveOptions(fresh(session.options), for: CoroaModule.info.id, rulesVersion: CoroaRules.rulesVersion)
+            } else if hadEnded, session.options.journey != nil, session.match?.entries.isEmpty == true {
+                // "Jogar de novo" repete as mesmas opções. Desfazer a última conversa também sai do fim, mas guarda as jogadas.
+                session.newGame(options: fresh(session.options))
+            }
+        }
         .onChange(of: hasSound, initial: true) { chimes.isEnabled = hasSound }
         .onDisappear { chimes.rest() }
     }
 
+    private func fresh(_ options: CoroaOptions) -> CoroaOptions {
+        CoroaOptions(difficulty: options.difficulty, encounters: options.encounters)
+    }
+
     private func note(_ options: CoroaOptions) -> String {
+        if session.status.isFinished { return "Uma aventura nova, do início." }
         if let journey = options.journey {
             return "Volta para a entrada de \(journey.state.spot.place.name), com o que o grupo tinha ao chegar."
         }
