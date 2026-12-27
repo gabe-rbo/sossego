@@ -28,6 +28,11 @@ a aparência do jogo.
 | Rede (Net) | Lógica |
 | Sudoku ★ | Lógica |
 | Campo minado ★ | Lógica |
+| Galáxias (Galaxies) | Lógica |
+| Pérolas (Pearl) | Lógica |
+| Mapa de quatro cores (Map) | Lógica |
+| Torres (Towers) | Lógica |
+| Contas cercadas (Keen) | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
@@ -37,6 +42,7 @@ a aparência do jogo.
 | Cacheta ★ | Cartas |
 | Conchavo, inspirado em Coup ★ | Cartas |
 | Correio Elegante, inspirado em Love Letter ★ | Cartas |
+| Quermesse, inspirada em Balatro ★ | Cartas |
 | Hex ★ | Tabuleiro |
 | Xadrez | Tabuleiro |
 | Damas ★ | Tabuleiro |
@@ -45,6 +51,10 @@ a aparência do jogo.
 | Go ★ | Tabuleiro |
 | Dominó ★ | Tabuleiro |
 | Batalha naval ★ | Tabuleiro |
+| Quatro em linha | Tabuleiro |
+| Trilha | Tabuleiro |
+| Mancala | Tabuleiro |
+| Gomoku | Tabuleiro |
 | Veredas, inspirado em Carcassonne ★ | Tabuleiro |
 | Canteiro, inspirado em Blokus ★ | Tabuleiro |
 | Fuxico, inspirado em Azul ★ | Tabuleiro |
@@ -77,8 +87,8 @@ Compartilham o solucionador de quadrado latino.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) | D |
-| Desigualdades (Unequal) | D | Contas cercadas (Keen) | D |
+| Sudoku e variações (Solo) ★ ✓ | D | Torres (Towers) ✓ | D |
+| Desigualdades (Unequal) | D | Contas cercadas (Keen) ✓ | D |
 | Regiões numeradas (Filling) | D | Binário (Unruly) | M |
 | Nonograma (Pattern) | D | Mosaico (Mosaic) | M |
 
@@ -99,11 +109,11 @@ Compartilham a interação por arestas e a checagem de conectividade.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Laço (Loopy) ✓ | XD | Pérolas (Pearl) | XD |
+| Laço (Loopy) ✓ | XD | Pérolas (Pearl) ✓ | XD |
 | Trilhos (Tracks) | D | Diagonais (Slant) ✓ | D |
 | Pontes (Bridges) ✓ | D | Retângulos (Rectangles) | D |
-| Galáxias (Galaxies) | XD | Cercas (Palisade) | D |
-| Mapa de quatro cores (Map) | D | Setas em sequência (Signpost) | D |
+| Galáxias (Galaxies) ✓ | XD | Cercas (Palisade) | D |
+| Mapa de quatro cores (Map) ✓ | D | Setas em sequência (Signpost) | D |
 
 ### L4. Mover, girar e desembaraçar
 
@@ -181,8 +191,8 @@ Compartilham um motor de busca alfa-beta genérico.
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
 | Damas brasileiras ★ ✓ | D | Reversi ★ ✓ | M |
-| Quatro em linha | M | Trilha | M |
-| Mancala | F | Gomoku | D |
+| Quatro em linha ✓ | M | Trilha ✓ | M |
+| Mancala ✓ | F | Gomoku ✓ | D |
 | Jogo da onça | M | Hasami shogi | M |
 
 ### T2. Sorte, conexão e grandes tabuleiros
@@ -246,7 +256,7 @@ Em tempo real, sobre `RealtimeRules`, salvo quando indicado.
 | Dorfromantik ★ ✓ | Encaixar hexágonos de paisagem | M |
 | Islanders ★ ✓ | Construir em uma ilha para somar pontos | M |
 | Bejeweled ★ ✓ | Trocar pedras vizinhas e formar trios | M |
-| Balatro ★ | Mãos de pôquer com cartas que mudam as regras | XD |
+| Balatro ★ ✓ | Mãos de pôquer com cartas que mudam as regras | XD |
 
 ## Palavras
 

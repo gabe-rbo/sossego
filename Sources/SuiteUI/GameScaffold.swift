@@ -271,12 +271,14 @@ private struct BannerView<Actions: View>: View {
                 Text(result.title).font(.headline)
                 Text(result.message).font(.callout).foregroundStyle(.secondary)
             }
-            HStack(spacing: 8) { actions }.controlSize(.large)
+            // Na janela pequena quem quebra em linhas é a mensagem, não o nome dos botões.
+            HStack(spacing: 8) { actions }.controlSize(.large).fixedSize()
         }
         .padding(.leading, 20)
         .padding(.trailing, 14)
         .padding(.vertical, 14)
         .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 12)
         .padding(.bottom, 20)
         .accessibilityElement(children: .contain)
     }
