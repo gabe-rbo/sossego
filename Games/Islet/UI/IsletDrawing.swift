@@ -180,7 +180,7 @@ struct IsletDrawing {
     /// Um número sobre uma casa, verde se soma e vermelho se tira.
     func tag(_ points: Int, at center: CGPoint, scale: CGFloat = 1, _ context: inout GraphicsContext) {
         let text = context.resolve(
-            Text(points > 0 ? "+\(points)" : "\(points)")
+            Text(points > 0 ? "+\(points)" : tally(points))
                 .font(.system(size: max(9, unit * 0.3) * scale, weight: .bold, design: .rounded))
                 .foregroundStyle(points < 0 ? Theme.error : Theme.ink))
         let size = text.measure(in: CGSize(width: 200, height: 100))

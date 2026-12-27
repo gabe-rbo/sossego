@@ -16,7 +16,7 @@ enum CopasNames {
     }
 }
 
-func points(_ count: Int) -> String { abs(count) == 1 ? "\(count) ponto" : "\(count) pontos" }
+func points(_ count: Int) -> String { quantity(count, "ponto", "pontos") }
 
 @MainActor
 extension CopasRules.State {

@@ -72,9 +72,9 @@ struct CopasOverlays: View {
                 Text(CopasNames.seats[seat]).font(.system(size: 12, weight: .semibold))
             }
             HStack(spacing: 6) {
-                Text("\(state.scores[seat])").foregroundStyle(.secondary)
+                Text(tally(state.scores[seat])).foregroundStyle(.secondary)
                 if state.phase == .play, handPoints != 0 {
-                    Label(handPoints > 0 ? "+\(handPoints)" : "\(handPoints)", systemImage: "suit.heart.fill")
+                    Label(handPoints > 0 ? "+\(handPoints)" : tally(handPoints), systemImage: "suit.heart.fill")
                         .labelStyle(.titleAndIcon)
                         .foregroundStyle(handPoints > 0 ? Theme.error : Theme.done)
                 }
@@ -92,7 +92,7 @@ struct CopasOverlays: View {
         }
         .placed(in: layout.badges[seat], alignment: [.leading, .leading, .center, .trailing][seat])
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(CopasNames.seats[seat]): \(state.scores[seat]) no placar, \(handPoints) nesta rodada, "
+        .accessibilityLabel("\(CopasNames.seats[seat]): \(tally(state.scores[seat])) no placar, \(tally(handPoints)) nesta rodada, "
             + "\(quantity(state.hands[seat].count, "carta", "cartas"))")
     }
 
@@ -104,11 +104,11 @@ struct CopasOverlays: View {
                 GridRow {
                     Text(CopasNames.seats[seat]).gridColumnAlignment(.leading)
                     if let last {
-                        Text(last.points[seat] > 0 ? "+\(last.points[seat])" : "\(last.points[seat])")
+                        Text(last.points[seat] > 0 ? "+\(last.points[seat])" : tally(last.points[seat]))
                             .foregroundStyle(.secondary)
                             .gridColumnAlignment(.trailing)
                     }
-                    Text("\(state.scores[seat])").bold().gridColumnAlignment(.trailing)
+                    Text(tally(state.scores[seat])).bold().gridColumnAlignment(.trailing)
                 }
                 .fontWeight(state.leaders.contains(seat) ? .semibold : .regular)
             }

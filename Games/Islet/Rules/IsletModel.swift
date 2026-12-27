@@ -97,7 +97,7 @@ public enum Building: Int, CaseIterable, Codable, Sendable {
             default: ""
             }
         }.joined(separator: " ou ")
-        let sign = { (value: Int) in value > 0 ? "+\(value)" : "\(value)" }
+        let sign = { (value: Int) in value > 0 ? "+\(value)" : "−\(-value)" }
         var effects = Building.allCases.compactMap { other in
             neighbours[other].map { "\(sign($0)) por \(other.name.lowercased())" }
         }

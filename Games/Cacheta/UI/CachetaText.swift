@@ -34,7 +34,7 @@ struct CachetaNames {
     }
 }
 
-func points(_ count: Int) -> String { count == 1 ? "1 ponto" : "\(count) pontos" }
+func points(_ count: Int) -> String { quantity(count, "ponto", "pontos") }
 
 /// Como a mão aparece. Só muda a ordem na tela.
 enum HandOrder: String, CaseIterable {

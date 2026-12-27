@@ -76,7 +76,7 @@ private struct CopasScreen: View {
 
     private func result(_ state: CopasRules.State, _: GameOutcome) -> GameResult {
         let score = "Você terminou com \(points(state.scores[0])). Os outros: "
-            + state.scores.dropFirst().map(String.init).formatted(.list(type: .and).locale(.init(identifier: "pt_BR"))) + "."
+            + state.scores.dropFirst().map(tally).formatted(.list(type: .and).locale(.init(identifier: "pt_BR"))) + "."
         guard state.leaders.contains(0) else { return GameResult("Você perdeu", score, symbol: "flag.fill") }
         return GameResult(state.leaders.count == 1 ? "Você venceu" : "Você empatou em primeiro", score, symbol: "crown.fill")
     }
