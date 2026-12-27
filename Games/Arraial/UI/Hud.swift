@@ -53,9 +53,9 @@ struct TopBar: View, Equatable {
         HStack(spacing: 14) {
             Label("\(values.lives)", systemImage: "heart.fill")
                 .foregroundStyle(values.lives > 5 ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.error))
-                .accessibilityLabel("\(values.lives) vidas")
+                .accessibilityLabel(quantity(values.lives, "vida", "vidas"))
             Label("\(values.gold)", systemImage: "circle.circle.fill")
-                .accessibilityLabel("\(values.gold) moedas")
+                .accessibilityLabel(quantity(values.gold, "moeda", "moedas"))
             Label("\(values.wave)/\(values.totalWaves)", systemImage: "flag.fill")
                 .accessibilityLabel("Onda \(values.wave) de \(values.totalWaves)")
             Spacer(minLength: 4)
@@ -179,7 +179,7 @@ struct PowerBar: View, Equatable {
         .disabled(wait > 0 || !isReady)
         .opacity(isReady ? 1 : 0.5)
         .help("\(name) (\(key)): \(note)")
-        .accessibilityLabel(wait > 0 ? "\(name), pronto em \(wait) segundos" : name)
+        .accessibilityLabel(wait > 0 ? "\(name), pronto em \(quantity(wait, "segundo", "segundos"))" : name)
         .accessibilityHint(note)
     }
 }

@@ -120,8 +120,8 @@ struct ArraialBoard: View {
     }
 
     private func label(_ state: ArraialState) -> String {
-        "\(state.stage.name): onda \(state.wave) de \(state.totalWaves), \(state.lives) vidas, \(state.gold) moedas, "
-            + "\(state.enemies.count) inimigos no campo"
+        "\(state.stage.name): onda \(state.wave) de \(state.totalWaves), \(quantity(state.lives, "vida", "vidas")), \(quantity(state.gold, "moeda", "moedas")), "
+            + "\(quantity(state.enemies.count, "inimigo", "inimigos")) no campo"
     }
 
     private func describe(_ spot: Int, _ state: ArraialState) -> String {

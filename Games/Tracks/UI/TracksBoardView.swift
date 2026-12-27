@@ -195,7 +195,7 @@ struct TracksBoardView: View {
         let board = state.board
         if let line = TracksPainter.line(at: cell, on: board) {
             var parts = ["\(line < board.size.rows ? "Linha \(line + 1)" : "Coluna \(line - board.size.rows + 1)"): "
-                + "\(board.clue(ofLine: line)) casas com trilho"]
+                + "\(quantity(board.clue(ofLine: line), "casa com trilho", "casas com trilho"))"]
             switch analysis.lines[line] {
             case .pending: break
             case .satisfied: parts.append("completa")

@@ -134,7 +134,7 @@ struct TentsBoardView: View {
             guard (point.row == board.size.rows) != (point.column == board.size.columns) else { return "Canto vazio" }
             let isRow = point.column == board.size.columns
             let line = isRow ? point.row : board.size.rows + point.column
-            var parts = ["\(isRow ? "Linha \(point.row + 1)" : "Coluna \(point.column + 1)"): \(board.clue(ofLine: line)) barracas"]
+            var parts = ["\(isRow ? "Linha \(point.row + 1)" : "Coluna \(point.column + 1)"): \(quantity(board.clue(ofLine: line), "barraca", "barracas"))"]
             switch analysis.lines[line] {
             case .pending: break
             case .satisfied: parts.append("completa")

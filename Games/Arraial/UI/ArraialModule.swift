@@ -142,7 +142,7 @@ private struct ArraialScreen: View {
         }
         let stars = String(repeating: "★", count: state.stars) + String(repeating: "☆", count: 3 - state.stars)
         let gained = newStars > 0 ? " Você ganhou \(newStars) \(newStars == 1 ? "estrela" : "estrelas") para melhorias." : ""
-        return GameResult("Arraial a salvo  \(stars)", "\(state.lives) vidas restantes.\(gained)", symbol: "trophy.fill")
+        return GameResult("Arraial a salvo  \(stars)", "\(quantity(state.lives, "vida restante", "vidas restantes")).\(gained)", symbol: "trophy.fill")
     }
 
     private var finishButtons: some View {

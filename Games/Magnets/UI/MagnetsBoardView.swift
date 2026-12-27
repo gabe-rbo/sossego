@@ -157,7 +157,8 @@ struct MagnetsBoardView: View {
             let name = line < board.size.rows ? "Linha \(line + 1)" : "Coluna \(line - board.size.rows + 1)"
             let kind = pole == .plus ? "positivos" : "negativos"
             guard let clue = board.clue(ofLine: line, pole) else { return "\(name): conta de polos \(kind) escondida" }
-            var parts = ["\(name): \(clue) polos \(kind)"]
+            let one = pole == .plus ? "positivo" : "negativo"
+            var parts = ["\(name): \(quantity(clue, "polo \(one)", "polos \(kind)"))"]
             switch analysis.status(ofLine: line, pole) {
             case .pending: break
             case .satisfied: parts.append("completa")

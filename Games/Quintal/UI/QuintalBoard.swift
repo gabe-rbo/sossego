@@ -110,8 +110,8 @@ struct QuintalBoard: View {
     }
 
     private func label(_ state: QuintalState) -> String {
-        "\(state.options.yard.name): onda \(state.wave), \(state.lives) vidas, \(state.gold) moedas, "
-            + "\(state.critters.count) bichos no campo, \(state.towers.count) torres"
+        "\(state.options.yard.name): onda \(state.wave), \(quantity(state.lives, "vida", "vidas")), \(quantity(state.gold, "moeda", "moedas")), "
+            + "\(quantity(state.critters.count, "bicho", "bichos")) no campo, \(quantity(state.towers.count, "torre", "torres"))"
     }
 
     private func describe(_ state: QuintalState) -> String {

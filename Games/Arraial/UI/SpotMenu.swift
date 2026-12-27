@@ -85,7 +85,7 @@ struct SpotMenu: View, Equatable {
                                  angle: 45) { send(.setTargeting(spot: spot, next)) })
         }
         result.append(Choice(id: 12, face: .symbol("trash.fill"), label: "+\(values.refund)", title: "Vender",
-                             note: "Devolve \(values.refund) moedas.", angle: 135) { send(.sell(spot: spot)) })
+                             note: "Devolve \(quantity(values.refund, "moeda", "moedas")).", angle: 135) { send(.sell(spot: spot)) })
         return result
     }
 
@@ -145,7 +145,7 @@ private struct ChoiceButton: View {
             isInside = $0
             hover($0)
         }
-        .accessibilityLabel(choice.price.map { "\(choice.title), \($0) moedas" } ?? choice.title)
+        .accessibilityLabel(choice.price.map { "\(choice.title), \(quantity($0, "moeda", "moedas"))" } ?? choice.title)
         .accessibilityHint(choice.note)
     }
 }

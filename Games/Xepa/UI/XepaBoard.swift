@@ -112,7 +112,7 @@ struct XepaBoard: View {
         .accessibilityHidden(true)
         .overlay {
             Live(session) { state, _ in
-                FieldLabel(text: "\(state.options.venue.name): \(state.options.hero.name), \(state.minute) minutos, \(state.mobs.count) bichados em volta").equatable()
+                FieldLabel(text: "\(state.options.venue.name): \(state.options.hero.name), \(quantity(state.minute, "minuto", "minutos")), \(quantity(state.mobs.count, "bichado", "bichados")) em volta").equatable()
             }
         }
     }

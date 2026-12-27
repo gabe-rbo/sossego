@@ -60,15 +60,15 @@ struct TopBar: View, Equatable {
         HStack(spacing: 13) {
             Label("\(values.lives)", systemImage: "heart.fill")
                 .foregroundStyle(values.lives > 5 ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.error))
-                .accessibilityLabel("\(values.lives) vidas")
+                .accessibilityLabel(quantity(values.lives, "vida", "vidas"))
             Label("\(values.gold)", systemImage: "circle.circle.fill")
-                .accessibilityLabel("\(values.gold) moedas")
+                .accessibilityLabel(quantity(values.gold, "moeda", "moedas"))
             Label(values.totalWaves.map { "\(values.wave)/\($0)" } ?? "\(values.wave)", systemImage: "flag.fill")
                 .accessibilityLabel(values.totalWaves.map { "Onda \(values.wave) de \($0)" } ?? "Onda \(values.wave)")
             if showsScore {
                 Label("\(values.score)", systemImage: "star.fill")
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("\(values.score) pontos")
+                    .accessibilityLabel(quantity(values.score, "ponto", "pontos"))
             }
             Spacer(minLength: 4)
             if !values.arrivals.isEmpty {
