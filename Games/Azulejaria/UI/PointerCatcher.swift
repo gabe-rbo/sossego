@@ -4,7 +4,8 @@ import SwiftUI
 /// Eventos do mouse que o SwiftUI não entrega: botão direito, botão do meio, rolagem e pinça.
 struct PointerCatcher: NSViewRepresentable {
     enum Event {
-        case erase(CGPoint), endErase
+        /// `starts` diz que o botão acabou de descer.
+        case erase(CGPoint, starts: Bool), endErase
         case pan(CGSize)
         case zoom(CGFloat, CGPoint)
     }
@@ -27,8 +28,8 @@ struct PointerCatcher: NSViewRepresentable {
 
         private func place(_ event: NSEvent) -> CGPoint { convert(event.locationInWindow, from: nil) }
 
-        override func rightMouseDown(with event: NSEvent) { handle?(.erase(place(event))) }
-        override func rightMouseDragged(with event: NSEvent) { handle?(.erase(place(event))) }
+        override func rightMouseDown(with event: NSEvent) { handle?(.erase(place(event), starts: true)) }
+        override func rightMouseDragged(with event: NSEvent) { handle?(.erase(place(event), starts: false)) }
         override func rightMouseUp(with event: NSEvent) { handle?(.endErase) }
         override func otherMouseDown(with event: NSEvent) {}
         override func otherMouseDragged(with event: NSEvent) { handle?(.pan(CGSize(width: event.deltaX, height: event.deltaY))) }

@@ -62,9 +62,14 @@ private struct OrderView: View, Equatable {
                 .padding(7)
                 .background(Palette.depot, in: .rect(cornerRadius: 12))
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
+                // Sem largura para dizer o que ela libera, fica só o nome; o resto está na dica.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Text(values.title).font(.headline)
+                        if let reward { Text(reward).font(.callout).foregroundStyle(.secondary) }
+                    }
+                    .fixedSize()
                     Text(values.title).font(.headline)
-                    if let reward { Text(reward).font(.callout).foregroundStyle(.secondary) }
                 }
                 Text(Words.tile(values.tile).firstUppercased).font(.callout).foregroundStyle(.secondary)
                 // Na janela estreita, o ritmo sai antes de a contagem ser cortada.
@@ -81,11 +86,11 @@ private struct OrderView: View, Equatable {
                 .fixedSize()
                 .help("Moedas: o depósito paga por qualquer peça, e em dobro pelas da encomenda")
         }
-        .help("Encomenda \(values.completed + 1): \(Words.tile(values.tile))")
+        .help("Encomenda \(values.completed + 1): \(Words.tile(values.tile))" + (reward.map { ". \($0)" } ?? ""))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             "Encomenda \(values.completed + 1), \(values.title): \(Words.tile(values.tile)). \(values.progress) de \(values.amount) entregues, "
-                + "\(values.perMinute) por minuto. \(reward ?? "") \(quantity(values.coins, "moeda", "moedas"))")
+                + "\(values.perMinute) por minuto. \(reward.map { "\($0). " } ?? "")\(quantity(values.coins, "moeda", "moedas"))")
     }
 
     private func progress(bar: CGFloat, showsRate: Bool) -> some View {

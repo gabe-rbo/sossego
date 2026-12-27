@@ -34,6 +34,8 @@ struct AzulejariaBoard: View {
     @State private var hover: Int?
     @State private var isKeyboard = false
     @State private var pointer: CGPoint?
+    /// Onde o botão esquerdo desceu. Um traço cancelado não recomeça enquanto ele não sobe.
+    @State private var press: CGPoint?
     @State private var done: [[Placement]] = []
     @State private var undone: [[Placement]] = []
     @State private var notice: String?
@@ -104,8 +106,12 @@ struct AzulejariaBoard: View {
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { drag($0.location, from: $0.startLocation, size) }
-                .onEnded { _ in release() })
+                .onEnded { _ in
+                    release()
+                    press = nil
+                })
         .overlay { PointerCatcher { catchEvent($0, size) } }
+        .onChange(of: self.camera) { lookUnderPointer() }
         // Um traço que chega perto da beirada leva a vista junto.
         .task(id: stroke != nil) {
             while stroke != nil, !Task.isCancelled {
@@ -196,7 +202,8 @@ struct AzulejariaBoard: View {
     }
 
     private func drag(_ point: CGPoint, from start: CGPoint, _ size: CGSize) {
-        guard session.hasRun, !session.isPreparing else { return }
+        guard session.hasRun, !session.isPreparing, stroke != nil || press != start else { return }
+        press = start
         let camera = camera ?? .start(size)
         self.camera = camera
         if stroke == nil {
@@ -211,7 +218,7 @@ struct AzulejariaBoard: View {
         }
         if case .pan(let last) = stroke {
             self.camera!.pan(CGSize(width: point.x - last.x, height: point.y - last.y), size)
-            stroke = .pan(last: point)
+            (stroke, pointer) = (.pan(last: point), point)
         } else {
             follow(point)
         }
@@ -229,6 +236,15 @@ struct AzulejariaBoard: View {
             trail.move(to: cell)
             return .erase(trail)
         default: return stroke
+        }
+    }
+
+    /// A planta andou sob um ponteiro parado: a casa sob ele é outra.
+    private func lookUnderPointer() {
+        guard let pointer, !isKeyboard else { return }
+        switch stroke {
+        case nil, .pan: hover(over: camera?.cell(at: pointer))
+        default: follow(pointer)
         }
     }
 
@@ -267,8 +283,8 @@ struct AzulejariaBoard: View {
         guard session.hasRun, !session.isPreparing else { return }
         if camera == nil { camera = .start(size) }
         switch event {
-        case .erase(let point):
-            if stroke == nil, let cell = camera!.cell(at: point) {
+        case .erase(let point, let starts):
+            if starts, stroke == nil, let cell = camera!.cell(at: point) {
                 (isFocused, isKeyboard) = (true, false)
                 stroke = .erase(Trail(from: cell))
             }
