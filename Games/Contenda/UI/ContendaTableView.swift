@@ -347,8 +347,9 @@ struct ContendaTableView: View {
                     if table.isAlive[me] { Text(ContendaText.progress(view.goal, table, seat: me)).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Seu objetivo")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Seu objetivo: " + ContendaText.goal(view.goal, table))
+            .accessibilityValue(table.isAlive[me] ? ContendaText.progress(view.goal, table, seat: me) : "")
             .help("Seu objetivo. Os outros não o veem.")
         }
     }

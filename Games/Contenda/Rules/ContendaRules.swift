@@ -165,6 +165,8 @@ public enum ContendaRules: MultiplayerRules {
             state.table.arrived[to] += Int16(count)
             state.table.phase = .redeploy
             state.table.hasActed = true
+            // A última batalha já não é o assunto: a seta e os dados saem do mapa.
+            state.table.battle = nil
             state.table.tell(.moved(seat, from: from, to: to, count: count))
             checkGoal(&state)
 

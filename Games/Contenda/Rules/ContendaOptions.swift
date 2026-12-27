@@ -49,8 +49,8 @@ public struct ContendaOptions: Codable, Hashable, Sendable {
     public var redeploy = Redeploy.neighbors
     /// Na primeira rodada ninguém ataca.
     public var opensInPeace = true
-    /// Rodadas até contar as terras, ou 0 para jogar até o fim. Quase toda partida acaba bem antes do limite: ele evita
-    /// que exércitos enormes se vigiem para sempre.
+    /// Rodadas até contar as terras, ou 0 para jogar até o fim. O limite evita que exércitos enormes
+    /// se vigiem para sempre. Entre adversários fortes, quase toda partida acaba bem antes; entre iniciantes, muitas chegam lá.
     public var rounds = 30
 
     public init() {}

@@ -227,11 +227,13 @@ struct RulesTests {
             for index in $0.table.owner.indices { $0.table.owner[index] = 1 }
             for index in [a, b, c] { $0.table.owner[index] = 0 }
             ($0.table.troops[a], $0.table.troops[b], $0.table.troops[c]) = (5, 3, 1)
+            $0.table.battle = Battle(from: a, to: c, attacker: 0, defender: 1, attackDice: [6], defenseDice: [1])
         }
         #expect(Rules.applying(.redeploy(from: a, to: c, count: 1), to: state) == nil, "só entre vizinhas")
         #expect(Rules.applying(.redeploy(from: a, to: b, count: 5), to: state) == nil, "uma tropa fica")
         let next = Rules.applying(.redeploy(from: a, to: b, count: 4), to: state)!
         #expect(next.table.troops[b] == 7 && next.table.movable(b) == 3)
+        #expect(next.table.battle == nil, "a batalha anterior sai do mapa")
         #expect(Rules.applying(.redeploy(from: b, to: c, count: 4), to: next) == nil)
         let last = Rules.applying(.redeploy(from: b, to: c, count: 3), to: next)!
         #expect(last.table.troops[c] == 4 && last.table.movable(b) == 0)
