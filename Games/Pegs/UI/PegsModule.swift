@@ -13,7 +13,7 @@ public enum PegsModule: GameModule {
         rules: [
             "Um pino **salta sobre o vizinho** e cai no furo vazio logo depois dele. O pino pulado sai do tabuleiro.",
             "Os saltos vão para cima, para baixo e para os lados, nunca na diagonal.",
-            "Vence quem deixa **um pino só**, em qualquer furo. Terminar no furo que começou vazio é ainda mais bonito.",
+            "Vence quem deixa **um pino só**, em qualquer furo. Na Cruz, terminar no furo que começou vazio é ainda mais bonito.",
             "Todo começo tem solução. Se os saltos acabarem antes, desfaça e tente outro caminho.",
         ],
         controls: [
