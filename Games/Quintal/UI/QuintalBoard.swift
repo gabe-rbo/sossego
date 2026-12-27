@@ -23,6 +23,8 @@ struct QuintalBoard: View {
     @State private var selection: Int?
     /// Canto do bloco sob o ponteiro ou escolhido pelas setas.
     @State private var corner = GridPoint(8, 11)
+    /// Casa sob o ponteiro. O bloco de `corner` fica centrado nele e pode começar na torre vizinha.
+    @State private var pointed: GridPoint?
     /// O ponteiro está no campo, ou as setas foram usadas.
     @State private var isAiming = false
     @State private var usesKeys = false
@@ -66,6 +68,7 @@ struct QuintalBoard: View {
         .onChange(of: session.isPaused) { Task { isFocused = true } }
         .onChange(of: session.isPreparing) {
             (building, selection, isAiming, usesKeys) = (nil, nil, false, false)
+            pointed = nil
             Task { isFocused = true }
         }
     }
@@ -93,7 +96,9 @@ struct QuintalBoard: View {
         .onContinuousHover { phase in
             switch phase {
             case .active(let location): aim(at: location, unit)
-            case .ended: if !usesKeys, isAiming { isAiming = false }
+            case .ended:
+                pointed = nil
+                if !usesKeys, isAiming { isAiming = false }
             }
         }
         .gesture(DragGesture(minimumDistance: 0).onChanged { drag($0.location, unit) }.onEnded { release($0.location, unit) })
@@ -134,6 +139,8 @@ struct QuintalBoard: View {
         let new = corner(at: location, unit)
         // Só escreve quando muda de casa: cada escrita refaz a tela.
         if new != corner { corner = new }
+        let cell = cell(at: location, unit)
+        if cell != pointed { pointed = cell }
         if !isAiming { isAiming = true }
         if usesKeys { usesKeys = false }
     }
@@ -172,8 +179,10 @@ struct QuintalBoard: View {
 
     private func cancel() { (building, selection) = (nil, nil) }
 
-    /// A torre escolhida, ou a que está sob o cursor durante a construção.
-    private var focus: Tower? { selection.flatMap { state.tower($0) } ?? (isAiming ? tower(at: corner, state) : nil) }
+    /// A torre escolhida, ou a que está sob o cursor das setas ou sob o ponteiro.
+    private var focus: Tower? {
+        selection.flatMap { state.tower($0) } ?? (usesKeys ? corner : pointed).flatMap { tower(at: $0, state) }
+    }
 
     private func upgrade() {
         isFocused = true

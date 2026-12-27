@@ -32,7 +32,7 @@ public enum Difficulty: String, CaseIterable, Codable, Sendable {
 
     var healthScale: Double {
         switch self {
-        case .easy: 0.58
+        case .easy: 0.5
         case .normal: 0.7
         case .hard: 0.75
         }

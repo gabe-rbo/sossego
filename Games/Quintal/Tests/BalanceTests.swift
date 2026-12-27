@@ -27,14 +27,19 @@ import Testing
         #expect([1, 2].allSatisfy { play(.normal, .noMaze, seed: $0).lives == 0 })
     }
 
+    @Test func easyForgivesWhoIgnoresTheMaze() {
+        #expect([1, 2].allSatisfy { play(.easy, .noMaze, seed: $0).lives > 0 })
+    }
+
     @Test func aBeginnerLearnsBeforeLosing() {
+        // Torres ao acaso perdem, mas só depois de ver vários tipos de bicho.
         #expect([1, 2, 3].allSatisfy { play(.easy, .naive, seed: $0).wave >= 8 })
         #expect(play(.normal, .naive).lives == 0)
     }
 
     /// Mesmo com um labirinto perfeito, um tipo só de torre sai pior que a mistura.
     @Test(arguments: [TowerKind.slingshot, .sprinkler, .slipper, .jackfruit, .popsicle])
-    func noSingleTowerIsEnough(kind: TowerKind) {
+    func mixingBeatsAnySingleTower(kind: TowerKind) {
         #expect(play(.normal, .only(kind)).lives < play(.normal, .sensible).lives)
     }
 }

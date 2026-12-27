@@ -44,6 +44,19 @@ struct TopBar: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool { a.values == b.values }
 
     var body: some View {
+        // Na janela pequena saem primeiro o rótulo e o bônus, depois os pontos.
+        ViewThatFits(in: .horizontal) {
+            bar(showsScore: true, isWordy: true)
+            bar(showsScore: true, isWordy: false)
+            bar(showsScore: false, isWordy: false)
+        }
+        .font(.headline.monospacedDigit())
+        .labelStyle(.titleAndIcon)
+        .lineLimit(1)
+        .frame(height: 34)
+    }
+
+    private func bar(showsScore: Bool, isWordy: Bool) -> some View {
         HStack(spacing: 13) {
             Label("\(values.lives)", systemImage: "heart.fill")
                 .foregroundStyle(values.lives > 5 ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.error))
@@ -52,18 +65,21 @@ struct TopBar: View, Equatable {
                 .accessibilityLabel("\(values.gold) moedas")
             Label(values.totalWaves.map { "\(values.wave)/\($0)" } ?? "\(values.wave)", systemImage: "flag.fill")
                 .accessibilityLabel(values.totalWaves.map { "Onda \(values.wave) de \($0)" } ?? "Onda \(values.wave)")
-            Label("\(values.score)", systemImage: "star.fill")
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("\(values.score) pontos")
+            if showsScore {
+                Label("\(values.score)", systemImage: "star.fill")
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("\(values.score) pontos")
+            }
             Spacer(minLength: 4)
             if !values.arrivals.isEmpty {
                 HStack(spacing: 7) {
-                    Text("Vem aí").font(.caption).foregroundStyle(.secondary)
+                    if isWordy { Text("Vem aí").font(.caption).foregroundStyle(.secondary) }
                     ForEach(values.arrivals) { arrival in
                         HStack(spacing: 2) {
                             SpriteIcon(subject: .critter(arrival.kind)).equatable().frame(width: 28, height: 28)
                             Text("\(arrival.count)").font(.caption.weight(.semibold))
                         }
+                        .fixedSize()
                         .help("\(arrival.kind.stats.name): \(arrival.kind.stats.note)")
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("\(arrival.count) \(arrival.kind.stats.name). \(arrival.kind.stats.note)")
@@ -73,20 +89,17 @@ struct TopBar: View, Equatable {
                     HStack(spacing: 5) {
                         Image(systemName: "forward.fill")
                         if let countdown = values.countdown {
-                            Text(values.bonus > 0 ? "\(countdown) s · +\(values.bonus)" : "\(countdown) s")
+                            Text(isWordy && values.bonus > 0 ? "\(countdown) s · +\(values.bonus)" : "\(countdown) s")
                         } else {
                             Text(values.wave == 0 ? "Começar" : "Onda")
                         }
                     }
                 }
                 .buttonStyle(.glassProminent)
+                .fixedSize()
                 .help("Chamar a próxima onda (N). Adiantar rende moedas e pontos.")
             }
         }
-        .font(.headline.monospacedDigit())
-        .labelStyle(.titleAndIcon)
-        .lineLimit(1)
-        .frame(height: 34)
     }
 }
 
@@ -121,15 +134,21 @@ struct ShopBar: View, Equatable {
     nonisolated static func == (a: Self, b: Self) -> Bool { a.values == b.values }
 
     var body: some View {
-        HStack(spacing: 14) {
-            HStack(spacing: 5) {
-                ForEach(Array(TowerKind.allCases.enumerated()), id: \.element) { index, kind in shopButton(kind, key: index + 1) }
+        GeometryReader { proxy in
+            HStack(spacing: 14) {
+                // Na janela pequena não cabem os dois: a torre escolhida toma o lugar da loja.
+                if values.tower == nil || proxy.size.width > 640 {
+                    HStack(spacing: 5) {
+                        ForEach(Array(TowerKind.allCases.enumerated()), id: \.element) { index, kind in shopButton(kind, key: index + 1) }
+                    }
+                    .fixedSize()
+                }
+                Group {
+                    if let tower = values.tower { towerPanel(tower) } else { kindPanel(hovered ?? values.building) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .fixedSize()
-            Group {
-                if let tower = values.tower { towerPanel(tower) } else { kindPanel(hovered ?? values.building) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: proxy.size.height)
         }
         .frame(height: 60)
     }
