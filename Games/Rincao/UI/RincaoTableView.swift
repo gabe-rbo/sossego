@@ -42,6 +42,7 @@ struct Draft: Equatable {
 /// Mapa, vizinhos, mão e teclado.
 struct RincaoTableView: View {
     let view: RincaoRules.Observation
+    let finalPoints: [Int]?
     /// É a pessoa quem decide agora.
     let canPlay: Bool
     let play: (RincaoMove) -> Bool
@@ -65,7 +66,7 @@ struct RincaoTableView: View {
             VStack(spacing: 10) {
                 HStack(spacing: 12) {
                     board
-                    RincaoPanel(view: view).frame(width: isNarrow ? 206 : 250)
+                    RincaoPanel(view: view, finalPoints: finalPoints).frame(width: isNarrow ? 206 : 250)
                 }
                 bar(isNarrow)
             }

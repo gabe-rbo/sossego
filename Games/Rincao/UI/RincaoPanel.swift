@@ -5,6 +5,8 @@ import SwiftUI
 /// Quem está no vale e o que aconteceu.
 struct RincaoPanel: View {
     let view: RincaoRules.Observation
+    /// Os pontos de cada um com as cartas que estavam escondidas, quando a partida acaba.
+    let finalPoints: [Int]?
 
     @AppStorage("rincao-conta-bens") private var countsGoods = true
     @State private var position = ScrollPosition(edge: .bottom)
@@ -16,7 +18,9 @@ struct RincaoPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 4) {
                 ForEach(table.seats, id: \.self) { seat in
-                    PlayerRow(view: view, seat: seat, countsGoods: countsGoods && seat != view.seat)
+                    // No fim, a mão de cada um não importa mais, e o espaço fica para os acontecimentos.
+                    PlayerRow(view: view, seat: seat, finalPoints: finalPoints?[seat],
+                              countsGoods: countsGoods && seat != view.seat && finalPoints == nil)
                 }
             }
             HStack {
@@ -73,10 +77,12 @@ struct RincaoPanel: View {
 private struct PlayerRow: View {
     let view: RincaoRules.Observation
     let seat: Int
+    let finalPoints: Int?
     let countsGoods: Bool
 
     private var table: RincaoTable { view.table }
-    private var hidden: Int { seat == view.seat ? view.cards[.feast] : 0 }
+    private var hidden: Int { seat == view.seat && finalPoints == nil ? view.cards[.feast] : 0 }
+    private var points: Int { finalPoints ?? table.points(seat) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -85,7 +91,7 @@ private struct PlayerRow: View {
                 Text(RincaoText.name(seat)).font(.callout.weight(.semibold)).lineLimit(1)
                 Spacer(minLength: 0)
                 if hidden > 0 { Text("+\(hidden)").font(.caption.weight(.semibold)).foregroundStyle(.secondary).help("Festas, que só você vê") }
-                Text("\(table.points(seat))").font(.title3.weight(.bold).monospacedDigit())
+                Text("\(points)").font(.title3.weight(.bold).monospacedDigit())
                     .contentTransition(.numericText())
             }
             HStack(spacing: 9) {
@@ -131,7 +137,7 @@ private struct PlayerRow: View {
     }
 
     private var description: String {
-        var text = "\(RincaoText.name(seat)), \(RincaoText.points(table.points(seat))), \(table.handSizes[seat]) bens, \(table.cardCounts[seat]) cartas, "
+        var text = "\(RincaoText.name(seat)), \(RincaoText.points(points)), \(table.handSizes[seat]) bens, \(table.cardCounts[seat]) cartas, "
             + "\(table.sieves[seat]) peneiras, estrada de \(table.roadLengths[seat])"
         if table.longRoadHolder == seat { text += ", maior estrada" }
         if table.sieveHolder == seat { text += ", mais peneiras" }

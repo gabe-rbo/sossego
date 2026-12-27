@@ -82,6 +82,7 @@ private struct RincaoScreen: View {
             board: { state in
                 RincaoTableView(
                     view: RincaoRules.observation(of: state, for: Seat(0)),
+                    finalPoints: RincaoRules.status(of: state).isFinished ? state.table.seats.map(state.fullPoints) : nil,
                     canPlay: session.acceptsInput && state.table.decider == 0,
                     play: { session.play($0) },
                     answer: { session.playAutomatically([$0], every: .milliseconds(900)) })
