@@ -27,8 +27,9 @@ struct LoopPainter {
             context.fill(loop(metrics), with: .color(Theme.selection.opacity(0.18)))
         }
 
+        // Com o laço pronto, as guias, os pontos e as anotações saem de cena.
         var guides = Path()
-        for edge in 0..<board.edgeCount where state.marks[edge] == .empty {
+        for edge in 0..<board.edgeCount where state.marks[edge] == .empty && !analysis.isSolved {
             add(edge, to: &guides, metrics)
         }
         context.stroke(guides, with: .color(Theme.line.opacity(0.45)), lineWidth: 1)
@@ -42,7 +43,7 @@ struct LoopPainter {
             bands, with: .color(Theme.selection.opacity(0.25)),
             style: StrokeStyle(lineWidth: side * 0.4, lineCap: .round, lineJoin: .round))
 
-        for point in board.corners.points {
+        for point in board.corners.points where !analysis.isSolved {
             context.fill(circle(metrics.center(point), max(1.5, side * 0.06)), with: .color(Theme.faintInk))
         }
 
@@ -61,7 +62,7 @@ struct LoopPainter {
         context.stroke(
             core, with: .color(Theme.cell),
             style: StrokeStyle(lineWidth: max(1, side * 0.045), dash: [side * 0.13, side * 0.11]))
-        for edge in marks where state.marks[edge] == .blocked {
+        for edge in marks where state.marks[edge] == .blocked && !analysis.isSolved {
             cross(edge, color: Theme.faintInk, &context, metrics)
         }
 
