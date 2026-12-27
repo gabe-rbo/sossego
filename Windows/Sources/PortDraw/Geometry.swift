@@ -5,6 +5,12 @@ import Foundation
 
 // No Windows, o Foundation traz CGPoint, CGSize e CGRect, mas não o resto do CoreGraphics.
 #if !canImport(CoreGraphics)
+public struct CGVector: Equatable, Sendable {
+    public var dx: CGFloat, dy: CGFloat
+    public static let zero = CGVector()
+    public init(dx: CGFloat = 0, dy: CGFloat = 0) { (self.dx, self.dy) = (dx, dy) }
+}
+
 public struct CGAffineTransform: Equatable, Sendable {
     public var a, b, c, d, tx, ty: CGFloat
 

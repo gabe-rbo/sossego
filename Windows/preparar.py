@@ -62,6 +62,8 @@ def convert(text: str) -> str:
     text = re.sub(r"(\benum \w+: String(?:, CaseIterable)?) \{", r"\1, Codable {", text)
     # Dentro de uma view, `Content` é o conteúdo dela, e não o do modificador.
     text = text.replace("func body(content: Content)", "func body(content: ModifierContent)")
+    # O contorno de uma forma se calcula fora da thread principal, também quando ela guarda os pontos em uma constante.
+    text = re.sub(r"(?m)^((?:private |fileprivate )?)(struct \w+: (?:Insettable)?Shape\b)", r"\1nonisolated \2", text)
     for old, new in MASKS.items():
         text = re.sub(old, new, text)
     for old, new in WORDS.items():
