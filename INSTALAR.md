@@ -1,0 +1,64 @@
+# Instalar o Sossego
+
+## No Mac
+
+Precisa de um Mac com **Apple Silicon** (M1 ou mais novo) e **macOS 26** ou mais novo. São cerca de 45 MB.
+
+O app não tem a verificação da Apple, chamada notarização, porque ela exige uma conta paga de desenvolvedor. Por isso o
+macOS avisa na primeira vez que você abre. Escolha um dos dois jeitos.
+
+### Jeito 1: uma linha no Terminal
+
+Abra o **Terminal** (procure por ele no Spotlight, ⌘ espaço), cole esta linha e aperte Return:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh | bash
+```
+
+O [instalador](instalar.sh) confere se o Mac serve e se o arquivo chegou inteiro, e põe o app na pasta Aplicativos. Para
+atualizar, rode a mesma linha de novo: as partidas ficam.
+
+**Bom saber:** o que chega por esse caminho não passa pela verificação que o macOS faz na primeira abertura, e por isso
+nenhum aviso aparece. Você está confiando neste repositório. Se preferir que o macOS pergunte, use o jeito 2.
+
+### Jeito 2: pelo navegador
+
+1. Baixe **Sossego-mac.zip** na [última versão](https://github.com/gabe-rbo/sossego/releases/latest) e abra o arquivo.
+2. Arraste o **Sossego** para a pasta **Aplicativos**.
+3. Abra o Sossego. O macOS vai dizer que não pôde verificá-lo. Feche o aviso, **sem mover para o Lixo**.
+4. Vá ao menu Apple > **Ajustes do Sistema** > **Privacidade e Segurança** e desça até **Segurança**.
+5. Ao lado da mensagem sobre o Sossego, clique em **Abrir Mesmo Assim**. O botão aparece por cerca de uma hora depois da
+   tentativa do passo 3.
+6. Digite a senha do Mac e confirme.
+
+É só na primeira vez. A Apple explica os mesmos passos em
+[Abrir um app de um desenvolvedor não identificado](https://support.apple.com/pt-br/guide/mac-help/mh40616/mac).
+
+### Se algo der errado
+
+- **O botão "Abrir Mesmo Assim" não aparece:** tente abrir o app de novo e volte aos Ajustes.
+- **O Mac é da escola ou da empresa:** quem administra pode ter bloqueado apps de fora da App Store.
+- **As salas não encontram ninguém:** em Ajustes do Sistema > Privacidade e Segurança > **Rede Local**, ligue o Sossego.
+
+### Desinstalar
+
+Arraste o app para o Lixo. Para apagar também as partidas salvas, no Finder use **Ir > Ir para a Pasta…** e apague
+`~/Library/Application Support/Sossego`.
+
+## No Windows
+
+Uma versão para Windows 11 está em construção e ainda não pode ser baixada.
+
+## Compilar
+
+Com o Xcode 26 ou mais novo instalado:
+
+```bash
+git clone https://github.com/gabe-rbo/sossego.git
+```
+
+```bash
+cd sossego && scripts/jogos run
+```
+
+Um app compilado no próprio Mac abre sem aviso.

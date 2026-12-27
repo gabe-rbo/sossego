@@ -1,0 +1,70 @@
+name: Mac
+
+# A pedido, ou quando uma versão recebe uma etiqueta como v0.1.0. Nunca publica: deixa um rascunho em Releases, e
+# alguém confere e publica.
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: Versão, como 0.1.0
+        required: true
+      rascunho:
+        description: Deixar o rascunho em Releases
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac
+  cancel-in-progress: false
+
+jobs:
+  pacote:
+    # O macOS mais antigo em que o app roda, com o Xcode 26.
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      SCRATCH: .build-pacote
+    steps:
+      - uses: actions/checkout@v7
+      - name: Versão
+        env:
+          PEDIDA: ${{ inputs.versao || github.ref_name }}
+        run: |
+          versao="${PEDIDA#v}"
+          [[ "$versao" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "Versão inválida: $versao" >&2; exit 1; }
+          echo "VERSION=$versao" >> "$GITHUB_ENV"
+      - name: Montar
+        run: |
+          xcodebuild -version
+          scripts/jogos app
+          scripts/jogos pacote
+      - name: Instalar e abrir
+        run: |
+          ORIGEM="file://$PWD/$SCRATCH" DESTINO="$RUNNER_TEMP/Aplicativos" bash instalar.sh
+          app="$RUNNER_TEMP/Aplicativos/Sossego.app"
+          [ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$VERSION" ]
+          "$app/Contents/MacOS/Sossego" &
+          sleep 15
+          kill -0 $! || { echo "O app fechou sozinho." >&2; exit 1; }
+          kill $!
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Sossego-mac
+          path: |
+            .build-pacote/Sossego-mac.zip
+            .build-pacote/Sossego-mac.zip.sha256
+          include-hidden-files: true
+      - name: Rascunho em Releases
+        if: github.event_name == 'push' || inputs.rascunho
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "v$VERSION" >/dev/null 2>&1 ||
+            gh release create "v$VERSION" --draft --target "$GITHUB_SHA" --title "Sossego $VERSION" \
+              --notes "Como instalar: https://github.com/$GITHUB_REPOSITORY/blob/main/INSTALAR.md"
+          gh release upload "v$VERSION" --clobber "$SCRATCH/Sossego-mac.zip" "$SCRATCH/Sossego-mac.zip.sha256"

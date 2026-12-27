@@ -1,0 +1,47 @@
+# Como usar
+
+O que é igual em todos os jogos da versão para Mac. As regras de cada um estão no README dele, em `Games/<Nome>/`, e
+dentro do app, em **Como jogar** (⌘?).
+
+## Começar e continuar
+
+- Escolha um jogo na biblioteca, ou busque pelo nome. Os que você começou aparecem em **Continuar**.
+- **Novo jogo** (⌘N) abre as opções: tamanho, dificuldade, variante, adversário. O app se lembra das últimas que você usou.
+- **Recomeçar** (⌘R) volta ao início da mesma partida. Se houver algo a perder, ele pergunta antes.
+- Tudo é salvo sozinho, em `~/Library/Application Support/Sossego`. Não há conta, internet nem anúncio.
+
+| Atalho | O que faz |
+| --- | --- |
+| ⌘N | Novo jogo |
+| ⌘R | Recomeçar |
+| ⌘Z | Desfazer |
+| ⇧⌘Z | Refazer |
+| ⌘? | Como jogar |
+| P | Pausar, nos jogos em tempo real |
+
+Nos jogos por jogadas, desfazer não tem limite, a não ser quando algo escondido apareceu: uma carta comprada, um dado
+lançado, uma casa aberta. Os jogos em tempo real não têm desfazer e pausam sozinhos quando você sai da janela.
+
+## Computador
+
+Os jogos com adversário têm cinco níveis: **Iniciante**, **Casual**, **Intermediário**, **Forte** e **Mestre**. O padrão é
+Casual. O computador só usa o que um jogador no lugar dele poderia ver: nunca espia as suas cartas nem o que ainda vai
+ser sorteado.
+
+## Som
+
+Dois botões na barra de ferramentas, um para os **efeitos** e um para a **música**. Os efeitos começam ligados e baixos;
+a música, só se você pedir. A escolha vale para todos os jogos.
+
+## Jogar em sala
+
+Em 24 jogos por jogadas, cada pessoa pode jogar no próprio Mac, com todos no mesmo Wi-Fi.
+
+1. Quem vai abrir a sala entra no jogo, clica em **Jogar em sala**, escolhe um nome e clica em **Abrir sala**.
+2. Aparece um código, como `ABC-234`. Passe-o para as outras pessoas.
+3. Elas clicam em **Entrar em uma sala**, na biblioteca, e digitam o código.
+4. Quem abriu escolhe as opções e clica em **Começar**. Nos jogos que aceitam, os lugares que sobrarem ficam com o computador.
+
+O macOS pode pedir permissão para o app usar a rede local: aceite, ou as salas não funcionam. O Mac que abriu a sala conduz
+a partida, e ela acaba se ele sair. Em sala não há desfazer. Redes de hotel, escola ou empresa às vezes impedem que os
+computadores se enxerguem.
