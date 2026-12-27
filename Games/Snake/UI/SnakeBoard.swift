@@ -1,0 +1,82 @@
+import SnakeRules
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+/// O campo: desenho, teclado e mouse.
+struct SnakeBoard: View {
+    let session: RealtimeSession<SnakeRules>
+    let state: SnakeState
+    let progress: Double
+
+    @FocusState private var isFocused: Bool
+    @State private var isPressing = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = state.size
+            let cell = max(1, min(proxy.size.width / CGFloat(size.columns), proxy.size.height / CGFloat(size.rows), 44)
+                .rounded(.down))
+            Canvas { context, _ in
+                SnakeDrawing(state: state, progress: progress, cell: cell).draw(&context)
+            }
+            .frame(width: cell * CGFloat(size.columns), height: cell * CGFloat(size.rows))
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        // Uma curva por clique, mesmo que o ponteiro se mexa.
+                        guard !isPressing else { return }
+                        isPressing = true
+                        isFocused = true
+                        let target = GridPoint(Int(value.location.y / cell), Int(value.location.x / cell))
+                        if let turn = state.turn(toward: target) { steer(turn) }
+                    }
+                    .onEnded { _ in isPressing = false })
+            .accessibilityElement()
+            .accessibilityLabel("Campo da cobrinha, \(state.score) pontos")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: [.down, .repeat], action: handle)
+        .onAppear { isFocused = true }
+        // Voltar de uma pausa ou começar outra partida devolve o teclado ao campo.
+        .onChange(of: session.isRunning) {
+            if session.isRunning { Task { isFocused = true } }
+        }
+    }
+
+    private func steer(_ direction: GridDirection) {
+        if session.isPaused { session.resume() }
+        session.send(.turn(direction))
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        if press.key == .space {
+            if press.phase == .down, !session.status.isFinished {
+                session.isPaused ? session.resume() : session.pause()
+            }
+            return .handled
+        }
+        let direction: GridDirection? = switch press.key {
+        case .upArrow: .up
+        case .downArrow: .down
+        case .leftArrow: .left
+        case .rightArrow: .right
+        default:
+            switch press.characters.lowercased() {
+            case "w": .up
+            case "s": .down
+            case "a": .left
+            case "d": .right
+            default: nil
+            }
+        }
+        guard let direction, !session.status.isFinished else { return .ignored }
+        if press.phase == .down { steer(direction) }
+        return .handled
+    }
+}
