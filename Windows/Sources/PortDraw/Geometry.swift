@@ -9,6 +9,7 @@ public struct CGVector: Equatable, Sendable {
     public var dx: CGFloat, dy: CGFloat
     public static let zero = CGVector()
     public init(dx: CGFloat = 0, dy: CGFloat = 0) { (self.dx, self.dy) = (dx, dy) }
+    public init(dx: Int, dy: Int) { self.init(dx: CGFloat(dx), dy: CGFloat(dy)) }
 }
 
 public struct CGAffineTransform: Equatable, Sendable {

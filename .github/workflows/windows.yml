@@ -163,10 +163,16 @@ jobs:
             $i = New-Object System.Drawing.Bitmap 1920, 1080
             [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
             $i.Save("C:\fotos\$nome.png")
+            # Uma janela de uma cor só não desenhou nada. Estes pontos ficam dentro dela nas duas escalas.
+            $cores = foreach ($x in 0..39) { foreach ($y in 0..19) { $i.GetPixel(440 + 26 * $x, 180 + 34 * $y).ToArgb() } }
+            if (($cores | Select-Object -Unique).Count -lt 2) {
+              "${nome}: em branco" | Tee-Object -Append C:\fotos\estado.txt
+              $script:falhas++
+            }
           }
           $env:SOSSEGO_MEDIR = '1'
           # A lista de jogos e depois cada jogo pedido, com algumas teclas.
-          $falhas = 0
+          $script:falhas = 0
           $pastas = if ($env:JOGOS -eq 'todos') { (Get-ChildItem C:\s\Games -Directory).Name } else { $env:JOGOS.Split(' ') }
           # O nome da pasta nem sempre é o nome interno do jogo.
           $jogos = $pastas | ForEach-Object { (Select-String -Path "C:\s\Games\$_\UI\${_}Module.swift" -Pattern '^\s+id: "([^"]+)"').Matches[0].Groups[1].Value }
@@ -183,7 +189,7 @@ jobs:
               Fotografar "$nome-teclas"
             }
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
-            if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $falhas++ } else { Stop-Process $app }
+            if ($app.HasExited) { Get-Content "C:\fotos\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
           }
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
@@ -199,9 +205,9 @@ jobs:
             $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\150\$nome-erros.txt"
             Start-Sleep 5
             Fotografar "150\$nome"
-            if ($app.HasExited) { "$nome em 150%: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\150\$nome-erros.txt"; $falhas++ } else { Stop-Process $app }
+            if ($app.HasExited) { "$nome em 150%: terminou sozinho $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt; Get-Content "C:\fotos\150\$nome-erros.txt"; $script:falhas++ } else { Stop-Process $app }
           }
-          exit $falhas
+          exit $script:falhas
       - uses: actions/upload-artifact@v7
         if: always()
         with:

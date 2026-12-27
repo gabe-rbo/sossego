@@ -53,7 +53,7 @@ private struct LibraryView: View {
 
     var body: some View {
         content
-            .onChange(of: roomGame) {
+            .whenChanged(of: roomGame) {
                 guard let roomGame else {
                     // Quem saiu da sala por conta própria volta à biblioteca; quem recebeu um aviso, depois dele.
                     if room.guest == nil, !hasNotice { open = nil }
@@ -62,7 +62,7 @@ private struct LibraryView: View {
                 isJoining = false
                 open = roomGame
             }
-            .onChange(of: open) { refresh() }
+            .whenChanged(of: open) { refresh() }
             .onAppear { refresh() }
             .sheet(isPresented: $isJoining) {
                 JoinRoomView(title: { game($0)?.info.title }) { isJoining = false }
@@ -122,8 +122,12 @@ private struct LibraryView: View {
         .background(Theme.cell)
     }
 
-    private func shelf(_ title: String, _ value: GameFamily?) -> some View {
-        Button(title) { family = value }.disabled(family == value)
+    @ViewBuilder private func shelf(_ title: String, _ value: GameFamily?) -> some View {
+        if family == value {
+            Button(title) {}.buttonStyle(.glassProminent)
+        } else {
+            Button(title) { family = value }
+        }
     }
 
     private var shelves: some View {

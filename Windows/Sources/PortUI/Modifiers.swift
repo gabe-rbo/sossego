@@ -1,6 +1,6 @@
 import Foundation
 import PortDraw
-import SwiftCrossUI
+@_spi(Backends) import SwiftCrossUI
 
 // O que as telas usam do SwiftUI com outro nome ou outra forma no SwiftCrossUI.
 
@@ -81,26 +81,36 @@ extension View {
 // MARK: Mudanças
 
 extension View {
-    public func onChange<Value: Equatable>(
+    /// O `onChange` dos jogos; o `preparar.py` troca o nome. O do SwiftCrossUI guarda o valor em um `@State`, e cada
+    /// mudança refaz mais uma vez tudo o que está dentro dele: com vários em volta de um jogo, a tela não parava.
+    public func whenChanged<Value: Equatable>(
         of value: Value, initial: Bool = false, _ action: @escaping (Value, Value) -> Void
-    ) -> some View { ChangeView(base: self, value: value, isInitial: initial, action: action) }
+    ) -> some View { ChangeView(body: TupleView1(self), value: value, isInitial: initial, action: action) }
+
+    public func whenChanged<Value: Equatable>(
+        of value: Value, initial: Bool = false, _ action: @escaping () -> Void
+    ) -> some View { ChangeView(body: TupleView1(self), value: value, isInitial: initial) { _, _ in action() } }
 }
 
 private struct ChangeView<Base: View, Value: Equatable>: View {
-    let base: Base
+    let body: TupleView1<Base>
     let value: Value
     let isInitial: Bool
     let action: (Value, Value) -> Void
     @State private var last = Last()
 
+    /// Guarda sem avisar ninguém.
     final class Last: SwiftCrossUI.ObservableObject { var value: Value? }
 
-    var body: some View {
-        base.onChange(of: value, initial: true, perform: {
-            let old = last.value
-            last.value = value
-            if let old { action(old, value) } else if isInitial { action(value, value) }
-        })
+    func computeLayout<B: BaseAppBackend>(
+        _ widget: B.Widget, children: any ViewGraphNodeChildren, proposedSize: ProposedViewSize,
+        environment: EnvironmentValues, backend: B
+    ) -> ViewLayoutResult {
+        let old = last.value
+        last.value = value
+        if let old { if old != value { action(old, value) } } else if isInitial { action(value, value) }
+        return defaultComputeLayout(
+            widget, children: children, proposedSize: proposedSize, environment: environment, backend: backend)
     }
 }
 

@@ -17,7 +17,7 @@ public struct FrameClock: View {
     public var body: some View {
         let _ = ticker.onFrame = onFrame
         Color.clear
-            .onChange(of: isRunning, initial: true) { ticker.isRunning = isRunning }
+            .whenChanged(of: isRunning, initial: true) { ticker.isRunning = isRunning }
             .onDisappear { ticker.isRunning = false }
     }
 }
@@ -27,17 +27,19 @@ public struct FrameClock: View {
 @MainActor private final class Meter {
     static let shared = ProcessInfo.processInfo.environment["SOSSEGO_MEDIR"] == nil ? nil : Meter()
     private var frames: [Swift.Duration] = []
+    private var total = Swift.Duration.zero
 
     func count(_ interval: Swift.Duration) {
         frames.append(interval)
-        guard frames.count == 60 else { return }
+        total += interval
+        guard total > .seconds(2) else { return }
         let sorted = frames.map { $0 / .milliseconds(1) }.sorted()
-        frames = []
+        (frames, total) = ([], .zero)
         Task.detached {
             let sent = ContinuousClock.now
             await MainActor.run {
                 let wait = (ContinuousClock.now - sent) / .milliseconds(1)
-                let line = [sorted[30], sorted[56], sorted[59], wait].map { String(format: "%.1f", $0) }.joined(separator: " ")
+                let line = [sorted[sorted.count / 2], sorted[sorted.count * 19 / 20], sorted[sorted.count - 1], wait].map { String(format: "%.1f", $0) }.joined(separator: " ")
                 FileHandle.standardError.write(Data("medida: quadro do meio, 95% e pior; espera (ms): \(line)\n".utf8))
             }
         }

@@ -152,7 +152,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(backdrop)
         .onDisappear { GameBarHost.shared.show(nil) }
-        .onChange(of: result) { isResultHidden = false }
+        .whenChanged(of: result) { isResultHidden = false }
         .sheet(isPresented: $isShowingHelp) { HelpView(info: info) { isShowingHelp = false }.takesKeys() }
         .sheet(isPresented: Binding { draft != nil } set: { if !$0 { draft = nil } }) { newGameForm.takesKeys() }
         .confirming($discard)
@@ -266,7 +266,8 @@ public struct GameScreen: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            ShownBar()
+            // Tamanho fixo: a barra muda com o jogo, e uma mudança de tamanho dela refaria o jogo, que a publicaria de novo.
+            ShownBar().frame(maxWidth: .infinity).frame(height: 54)
             game.makeScreen(store)
         }
     }
@@ -274,7 +275,7 @@ public struct GameScreen: View {
 
 private struct ShownBar: View {
     @State private var host = GameBarHost.shared
-    var body: some View { if let bar = host.bar { bar } }
+    var body: some View { if let bar = host.bar { bar.frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cell) } }
 }
 
 /// O nome do jogo, a situação da partida e os botões. Os que vêm de fora da moldura ficam antes.

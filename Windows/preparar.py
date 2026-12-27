@@ -29,6 +29,8 @@ if sys.platform != "darwin":
 # O que o Foundation do Windows não tem, e um nome que o AppKitBackend também usa.
 CALLS = {
     "NSViewRepresentable": "PortViewRepresentable",
+    "-> CGPath": "-> Path",
+    ".onChange(of:": ".whenChanged(of:",
     "URL.applicationSupportDirectory":
         "FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]",
     # Aqui dois dedos no touchpad chegam como a roda do mouse, que não faz jogadas.
@@ -71,11 +73,35 @@ def theme(text: str) -> str:
     return text
 
 
+RUN = """    public private(set) var run: RealtimeRun<R>? {
+        didSet {
+"""
+RUN_APART = """    /// Avisa cada `Live` de que a partida andou.
+    @ObservationIgnored let frames = FrameSignal()
+    @ObservationIgnored public private(set) var run: RealtimeRun<R>? {
+        didSet {
+            frames.count &+= 1
+"""
+
+
+def realtime_session(text: str) -> str:
+    """O SwiftCrossUI refaz também todas as telas de fora de quem lê um dado observado. A partida muda a cada quadro, então
+    ela avisa por outro caminho, que só refaz o `Live` que a lê."""
+    if RUN not in text:
+        raise SystemExit("RealtimeSession.swift mudou de forma: veja `realtime_session` em Windows/preparar.py.")
+    return text.replace(RUN, RUN_APART)
+
+
 def convert(text: str) -> str:
     # O git do Windows baixa os arquivos com outra quebra de linha.
     text = text.replace("\r\n", "\n")
     if "public enum Theme {" in text:
         text = theme(text)
+    if "public final class RealtimeSession<" in text:
+        text = realtime_session(text)
+    # Alguns jogos têm o próprio `Live`; aqui ele precisa ser o da suíte, pelo mesmo motivo.
+    text = text.replace(
+        "if let run = session.run { content(run.state, run.progress) }", "SuiteUI.Live(session, content: content)")
     def swap(match: re.Match) -> str:
         return match[1] + IMPORTS.get(match[2], match[2])
     for old, new in CALLS.items():

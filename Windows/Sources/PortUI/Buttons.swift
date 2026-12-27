@@ -10,6 +10,7 @@ public struct Button<Content: View>: View {
     @Environment(\.isProminent) private var isProminent
     @Environment(\.portTint) private var tint
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dimsItself) private var dimsItself
 
     public init(role: ButtonRole? = nil, action: @escaping () -> Void, @ViewBuilder label: () -> Content) {
         self.init(role, action, label())
@@ -20,18 +21,20 @@ public struct Button<Content: View>: View {
     }
 
     public var body: some View {
-        let parts = UncheckedBox((press, label))
+        // Indisponível para o SwiftCrossUI, o botão ficaria quase apagado no Windows. Para ele, está sempre disponível;
+        // quem recusa o clique e enfraquece o texto, sem deixar de ser legível, é este.
+        let parts = UncheckedBox((isEnabled ? press : {}, label.environment(\.isEnabled, isEnabled)))
         if isProminent {
             let color = tint ?? .accentColor
             finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: {
-                // Indisponível, ele perde a cor mas continua legível.
                 parts.value.1
                     .foregroundColor(isEnabled ? .white : .portPrimary.opacity(0.75))
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background { RoundedRectangle(cornerRadius: 6).fill(isEnabled ? color : .portPrimary.opacity(0.12)) }
-            }))
+            }).environment(\.isEnabled, true))
         } else {
-            finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1 }))
+            finite(SwiftCrossUI.Button(action: { parts.value.0() }, label: { parts.value.1.opacity(isEnabled || dimsItself ? 1 : 0.6) })
+                .environment(\.isEnabled, true))
         }
     }
 

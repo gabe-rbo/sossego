@@ -46,7 +46,7 @@ extension View {
     ) -> some View {
         background {
             GeometryReader { proxy in
-                Color.clear.onChange(of: transform(proxy), initial: true) { _, value in action(value) }
+                Color.clear.whenChanged(of: transform(proxy), initial: true) { _, value in action(value) }
             }
         }
     }
@@ -235,6 +235,8 @@ public enum GlassButtonStyle: Sendable { case glass, glassProminent, borderedPro
 
 extension EnvironmentValues {
     @Entry var isProminent = false
+    /// O botão já se enfraquece sozinho quando está indisponível.
+    @Entry var dimsItself = false
 }
 
 extension Button {
@@ -268,7 +270,7 @@ extension View {
 private struct DimmedButton<Base: View>: View {
     let button: Base
     @Environment(\.isEnabled) private var isEnabled
-    var body: some View { button.buttonStyle(.plain).available(isEnabled) }
+    var body: some View { button.available(isEnabled).buttonStyle(.plain).environment(\.dimsItself, true) }
 }
 
 /// Agrupa vidros vizinhos no Mac; aqui não muda nada.

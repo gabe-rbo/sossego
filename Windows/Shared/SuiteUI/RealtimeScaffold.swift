@@ -1,5 +1,12 @@
 import SuiteCore
 import PortUI
+import protocol SwiftCrossUI.ObservableObject
+import class SwiftCrossUI.Published
+
+/// Muda a cada quadro. Não é `@Observable` porque o SwiftCrossUI refaria também todas as telas de fora.
+@MainActor final class FrameSignal: SwiftCrossUI.ObservableObject {
+    @SwiftCrossUI.Published var count = 0
+}
 
 /// A moldura de um jogo em tempo real. Igual à `GameScaffold`, com pausa e velocidade no lugar de desfazer.
 ///
@@ -63,6 +70,7 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
                 // Se dá para jogar em pausa, o botão cobriria o campo: aí o da barra ganha o nome por extenso.
                 if session.isPaused, !session.isPreparing, !R.acceptsInputWhilePaused {
                     Button("Continuar", systemImage: "play.fill") { session.resume() }
+                        .buttonStyle(.glassProminent)
                         .controlSize(.extraLarge)
                 }
             }
@@ -89,9 +97,9 @@ public struct RealtimeScaffold<R: RealtimeRules, Board: View, OptionsForm: View>
         }
         .onAppear { session.open() }
         .onDisappear { session.close() }
-        .onChange(of: appearsActive) { if !appearsActive, !runsInBackground { session.pause() } }
+        .whenChanged(of: appearsActive) { if !appearsActive, !runsInBackground { session.pause() } }
         // Uma partida que fica pronta depois que o jogador saiu do app espera por ele.
-        .onChange(of: session.isRunning) {
+        .whenChanged(of: session.isRunning) {
             if session.isRunning, !NSApp.isActive, !runsInBackground { session.pause() }
         }
         .onQuit { session.save() }
@@ -125,15 +133,18 @@ private var runsInBackground: Bool { UserDefaults.standard.bool(forKey: "RodarEm
 public struct Live<R: RealtimeRules, Content: View>: View {
     private let session: RealtimeSession<R>
     private let content: (R.State, Double) -> Content
+    @State private var frames: FrameSignal
 
     public init(
         _ session: RealtimeSession<R>, @ViewBuilder content: @escaping (R.State, Double) -> Content
     ) {
         self.session = session
         self.content = content
+        _frames = State(initialValue: session.frames)
     }
 
     public var body: some View {
+        let _ = frames.count
         if let run = session.run { content(run.state, run.progress) }
     }
 }
@@ -143,10 +154,17 @@ private struct LiveCaption<R: RealtimeRules>: View {
     let session: RealtimeSession<R>
     let caption: (R.State) -> String
     @Binding var text: String
+    @State private var frames: FrameSignal
+
+    init(session: RealtimeSession<R>, caption: @escaping (R.State) -> String, text: Binding<String>) {
+        (self.session, self.caption, _text) = (session, caption, text)
+        _frames = State(initialValue: session.frames)
+    }
 
     var body: some View {
+        let _ = frames.count
         let current = session.run.map { caption($0.state) } ?? ""
-        Color.clear.onChange(of: current, initial: true) { text = current }
+        Color.clear.whenChanged(of: current, initial: true) { text = current }
     }
 }
 
