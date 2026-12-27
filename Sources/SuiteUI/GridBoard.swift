@@ -50,6 +50,32 @@ public struct GridPointerEvent: Equatable, Sendable {
     public var isShiftDown: Bool
 }
 
+/// Onde está o cursor do teclado.
+struct GridCursor: Equatable {
+    private(set) var cell: GridPoint
+    private(set) var isVisible = false
+
+    init(at cell: GridPoint) { self.cell = cell }
+
+    /// O primeiro toque só mostra onde o cursor está. Depois, ele anda sem sair da grade.
+    mutating func move(_ direction: GridDirection, in size: GridSize) {
+        let next = cell.moved(direction)
+        if isVisible, size.contains(next) { cell = next }
+        isVisible = true
+    }
+
+    mutating func show() { isVisible = true }
+
+    /// O ponteiro esconde o cursor e o leva para a célula tocada.
+    mutating func touch(_ touched: GridPoint?) {
+        isVisible = false
+        if let touched { cell = touched }
+    }
+
+    /// Outro tabuleiro: volta ao começo, sem mudar se ele aparece ou não.
+    mutating func restart(at start: GridPoint) { cell = start }
+}
+
 /// Tabuleiro retangular desenhado em uma passada só, com ponteiro, teclado e VoiceOver.
 ///
 /// Setas movem o cursor; as outras teclas chegam em `onKey` com a célula do cursor.
@@ -58,6 +84,7 @@ public struct GridBoard<Overlay: View>: View {
 
     private let size: GridSize
     private let maximumCell: CGFloat
+    private let cursorStart: GridPoint
     private let label: (GridPoint) -> String
     private let onPointer: (GridPointerEvent) -> Void
     private let onKey: (GridPoint, KeyPress) -> Bool
@@ -65,17 +92,19 @@ public struct GridBoard<Overlay: View>: View {
     private let overlay: (GridMetrics) -> Overlay
     private var cursorSize: CGFloat = 1
 
-    @State private var cursor = GridPoint(0, 0)
-    @State private var isCursorVisible = false
+    @State private var cursor: GridCursor
     @FocusState private var isFocused: Bool
 
     /// - Parameters:
+    ///   - cursorStart: onde o cursor do teclado começa, e para onde volta quando ela ou `size` muda. Escolha outra
+    ///     célula se a do canto não faz parte do tabuleiro.
     ///   - label: descrição da célula para o VoiceOver, incluindo o conteúdo.
     ///   - onKey: devolva `true` se usou a tecla. Espaço é a ação principal do jogo.
     ///   - overlay: peças que precisam de animação própria, posicionadas com `GridMetrics`.
     public init(
         size: GridSize,
         maximumCell: CGFloat = 64,
+        cursorStart: GridPoint = GridPoint(0, 0),
         label: @escaping (GridPoint) -> String,
         onPointer: @escaping (GridPointerEvent) -> Void,
         onKey: @escaping (GridPoint, KeyPress) -> Bool,
@@ -84,6 +113,8 @@ public struct GridBoard<Overlay: View>: View {
     ) {
         self.size = size
         self.maximumCell = maximumCell
+        self.cursorStart = cursorStart
+        _cursor = State(initialValue: GridCursor(at: cursorStart))
         self.label = label
         self.onPointer = onPointer
         self.onKey = onKey
@@ -100,7 +131,7 @@ public struct GridBoard<Overlay: View>: View {
                     .accessibilityChildren { accessibleCells(metrics) }
                 overlay(metrics)
                     .allowsHitTesting(false)
-                if isCursorVisible, isFocused {
+                if cursor.isVisible, isFocused {
                     let side = metrics.cell * cursorSize
                     Group {
                         if cursorSize < 1 {
@@ -110,15 +141,14 @@ public struct GridBoard<Overlay: View>: View {
                         }
                     }
                     .frame(width: side, height: side)
-                    .position(metrics.center(cursor))
+                    .position(metrics.center(cursor.cell))
                     .allowsHitTesting(false)
                 }
                 PointerCatcher { phase, button, location, isShiftDown in
                     let cell = metrics.point(at: location)
                     if phase == .began {
                         isFocused = true
-                        isCursorVisible = false
-                        if let cell { cursor = cell }
+                        cursor.touch(cell)
                     }
                     onPointer(GridPointerEvent(
                         phase: phase, button: button, cell: cell, location: location, isShiftDown: isShiftDown))
@@ -132,7 +162,8 @@ public struct GridBoard<Overlay: View>: View {
         .focusEffectDisabled()
         .onKeyPress(phases: [.down, .repeat], action: handleKey)
         .onAppear { isFocused = true }
-        .onChange(of: size) { cursor = GridPoint(0, 0) }
+        .onChange(of: size) { cursor.restart(at: cursorStart) }
+        .onChange(of: cursorStart) { cursor.restart(at: cursorStart) }
     }
 
     /// Cursor do teclado redondo e menor que a célula, para jogos em que ela é um ponto, como um canto ou uma
@@ -152,13 +183,11 @@ public struct GridBoard<Overlay: View>: View {
         default: nil
         }
         if let direction {
-            // O primeiro toque só mostra onde o cursor está.
-            if isCursorVisible, size.contains(cursor.moved(direction)) { cursor = cursor.moved(direction) }
-            isCursorVisible = true
+            cursor.move(direction, in: size)
             return .handled
         }
-        guard onKey(cursor, press) else { return .ignored }
-        isCursorVisible = true
+        guard onKey(cursor.cell, press) else { return .ignored }
+        cursor.show()
         return .handled
     }
 
@@ -187,13 +216,14 @@ extension GridBoard where Overlay == EmptyView {
     public init(
         size: GridSize,
         maximumCell: CGFloat = 64,
+        cursorStart: GridPoint = GridPoint(0, 0),
         label: @escaping (GridPoint) -> String,
         onPointer: @escaping (GridPointerEvent) -> Void,
         onKey: @escaping (GridPoint, KeyPress) -> Bool,
         draw: @escaping Draw
     ) {
-        self.init(size: size, maximumCell: maximumCell, label: label, onPointer: onPointer, onKey: onKey,
-                  draw: draw, overlay: { _ in EmptyView() })
+        self.init(size: size, maximumCell: maximumCell, cursorStart: cursorStart, label: label, onPointer: onPointer,
+                  onKey: onKey, draw: draw, overlay: { _ in EmptyView() })
     }
 }
 
