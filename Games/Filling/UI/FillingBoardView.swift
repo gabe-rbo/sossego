@@ -165,6 +165,6 @@ struct FillingBoardView: View {
         .fixedSize()
         // Os botões não tiram o teclado do tabuleiro.
         .focusable(false)
-        .disabled(!session.acceptsInput || selected.isEmpty)
+        .disabled(!session.acceptsInput)
     }
 }
