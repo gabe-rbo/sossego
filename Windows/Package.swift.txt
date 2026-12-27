@@ -98,6 +98,10 @@ let interface: [Target] = [
     ]),
 ]
 
+/// `GAMES_ONLY=1` monta as telas sem o programa, para ver os erros de todas de uma vez.
+let targets = roomsOnly ? rooms + roomTests : shared + games + (rulesOnly ? [] : rooms + interface)
+let gamesOnly = Context.environment["GAMES_ONLY"] == "1"
+
 let package = Package(
     name: "SossegoWindows",
     defaultLocalization: "pt-BR",
@@ -106,6 +110,6 @@ let package = Package(
         .package(url: "https://github.com/moreSwift/swift-cross-ui", revision: "d5a02e1cb2cc804726c6deae5e95e7032d0dac70"),
         .package(url: "https://github.com/moreSwift/swift-winui", .upToNextMinor(from: "0.2.2")),
     ],
-    targets: roomsOnly ? rooms + roomTests : shared + games + (rulesOnly ? [] : rooms + interface),
+    targets: gamesOnly ? targets.filter { $0.name != "Sossego" } : targets,
     cxxLanguageStandard: .cxx17
 )

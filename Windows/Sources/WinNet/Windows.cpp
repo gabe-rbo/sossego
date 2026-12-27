@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <windns.h>
+#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -57,6 +58,14 @@ int32_t wn_aes_gcm(int32_t isSealing, const uint8_t *key, uint32_t keyCount, con
 
 // MARK: Rede local
 
+/// Com `SOSSEGO_REDE`, conta o que o Windows respondeu.
+static void log(const char *what, unsigned long status, const std::string &text = "") {
+    static const bool isOn = GetEnvironmentVariableW(L"SOSSEGO_REDE", nullptr, 0) > 0;
+    if (!isOn) return;
+    fprintf(stdout, "rede: %s, estado %lu %s\n", what, status, text.c_str());
+    fflush(stdout);
+}
+
 static std::wstring wide(const std::string &text) {
     std::wstring result(MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), static_cast<int>(result.size()));
@@ -88,6 +97,7 @@ struct WNBrowser {
 
 static void WINAPI resolved(DWORD status, PVOID context, PDNS_SERVICE_INSTANCE instance) {
     std::unique_ptr<std::shared_ptr<BrowseState>> state(static_cast<std::shared_ptr<BrowseState> *>(context));
+    log("resolvida", status, instance ? narrow(instance->pszInstanceName) + " " + narrow(instance->pszHostName) : "");
     if (status != ERROR_SUCCESS || !instance) {
         if (instance) DnsServiceFreeInstance(instance);
         return;
@@ -116,6 +126,9 @@ static void WINAPI resolved(DWORD status, PVOID context, PDNS_SERVICE_INSTANCE i
 
 static void WINAPI browsed(DWORD status, PVOID context, PDNS_RECORD records) {
     auto *state = static_cast<std::shared_ptr<BrowseState> *>(context);
+    log("busca", status);
+    for (PDNS_RECORD record = records; record; record = record->pNext)
+        log("registro do tipo", record->wType, narrow(reinterpret_cast<const wchar_t *>(record->pName)));
     if (status == ERROR_SUCCESS) {
         for (PDNS_RECORD record = records; record; record = record->pNext) {
             if (record->wType != DNS_TYPE_PTR || record->dwTtl == 0) continue;
@@ -145,7 +158,9 @@ WNBrowser *wn_browse(const char *service, WNFound found, void *context) {
     request.QueryName = browser->query.c_str();
     request.pBrowseCallback = browsed;
     request.pQueryContext = browser->forBrowse;
-    if (DnsServiceBrowse(&request, &browser->cancel) != DNS_REQUEST_PENDING) return nullptr;
+    const DNS_STATUS status = DnsServiceBrowse(&request, &browser->cancel);
+    log("pedido de busca", status);
+    if (status != DNS_REQUEST_PENDING) return nullptr;
     return browser.release();
 }
 
@@ -174,6 +189,7 @@ struct WNAnnouncement {
 
 static void WINAPI registered(DWORD status, PVOID context, PDNS_SERVICE_INSTANCE instance) {
     auto *state = static_cast<std::shared_ptr<AnnounceState> *>(context);
+    log("anúncio", status, instance ? narrow(instance->pszInstanceName) : "");
     if (instance) DnsServiceFreeInstance(instance);
     std::lock_guard<std::mutex> guard((*state)->lock);
     if ((*state)->finished) (*state)->finished((*state)->context, status == ERROR_SUCCESS);
