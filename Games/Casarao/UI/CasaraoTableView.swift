@@ -81,13 +81,13 @@ struct CasaraoTableView: View {
                     Pawn(suspect: state.pawns[seat], size: 18)
                         .overlay(alignment: .bottomTrailing) {
                             if isTight {
-                                Text("\(state.handCounts[seat])").font(.system(size: 9, weight: .bold, design: .rounded))
-                                    .frame(width: 12, height: 12)
+                                Text("\(state.handCounts[seat])").font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .frame(width: 13, height: 13)
                                     .background(CasaraoStyle.panel, in: .circle)
                                     .offset(x: 3, y: 3)
                             }
                         }
-                    Text(state.name(seat)).font(.system(size: 12, weight: isTurn ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(state.name(seat)).font(.system(size: 12, weight: isTurn ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.85)
                         .strikethrough(isOut)
                     if !isTight {
                         Text("\(state.handCounts[seat])").font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -101,7 +101,7 @@ struct CasaraoTableView: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .strokeBorder(state.decider == seat ? Theme.selection : .clear, lineWidth: 2)
                 }
-                .opacity(isOut ? 0.55 : 1)
+                .available(!isOut)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(spoken(seat)), \(quantity(state.handCounts[seat], "carta", "cartas"))"
                     + (isTurn ? ", na vez" : "") + (isOut ? ", fora do caso" : ""))
@@ -257,7 +257,7 @@ struct CasaraoTableView: View {
     private func choice(_ title: String, _ key: String?) -> some View {
         HStack(spacing: 7) {
             Text(title).lineLimit(1)
-            if let key { Text(key).font(.caption).opacity(0.65).accessibilityHidden(true) }
+            if let key { Text(key).font(.caption).opacity(0.85).accessibilityHidden(true) }
         }
     }
 
@@ -272,7 +272,7 @@ struct CasaraoTableView: View {
                 } label: {
                     VStack(spacing: 0) {
                         Image(systemName: clue.symbol).font(.system(size: 11)).frame(height: 13)
-                        Text(clue.name).font(.system(size: narrow && kind == .room ? 9 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(clue.name).font(.system(size: narrow && kind == .room ? 10 : 11, weight: .medium)).lineLimit(1).minimumScaleFactor(0.91)
                     }
                     .foregroundStyle(CasaraoStyle.color(clue))
                     .frame(maxWidth: 74, minHeight: 30)
@@ -281,7 +281,7 @@ struct CasaraoTableView: View {
                         RoundedRectangle(cornerRadius: 6).strokeBorder(isOn ? Theme.selection : Theme.line, lineWidth: isOn ? 2.5 : 1)
                     }
                     .overlay(alignment: .topLeading) {
-                        if isNext { Text("\(clue.index + 1)").font(.system(size: 8, weight: .bold)).foregroundStyle(.secondary).padding(3) }
+                        if isNext { Text("\(clue.index + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary).padding(2) }
                     }
                     .contentShape(.rect)
                 }

@@ -129,23 +129,23 @@ private struct RoomTile: View {
     let go: () -> Void
 
     var body: some View {
-        let clue = Clue.room(room), size = max(9, unit * 0.46)
+        let clue = Clue.room(room), size = max(10, unit * 0.46)
         Button(action: go) {
             ZStack(alignment: .top) {
                 Rectangle().fill(CasaraoStyle.floors[room])
                 VStack(spacing: 1) {
                     HStack(spacing: 3) {
                         if isOpen { KeyMark("\(room + 1)") } else { Image(systemName: clue.symbol).font(.system(size: size * 0.85)) }
-                        Text(clue.name).font(.system(size: size, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(clue.name).font(.system(size: size, weight: .bold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.9)
                     }
                     .frame(height: max(15, size * 1.3))
                     if hasPassage, let other = House.passages[room] {
                         Label("Túnel: \(Clue.room(other).name)", systemImage: "arrow.triangle.swap")
                             .labelStyle(.titleOnly)
-                            .font(.system(size: max(8, size * 0.72)))
+                            .font(.system(size: max(10, size * 0.72)))
                             .opacity(0.8)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.9)
                     }
                 }
                 .foregroundStyle(Theme.ink)

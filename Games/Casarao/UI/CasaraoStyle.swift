@@ -44,7 +44,7 @@ struct ClueCard: View {
         HStack(spacing: 4) {
             if let key { KeyMark(key) }
             Image(systemName: clue.symbol).font(.system(size: 12)).frame(width: 17)
-            Text(clue.name).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(clue.name).font(.system(size: 12, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.85)
         }
         .foregroundStyle(CasaraoStyle.color(clue))
         .padding(.horizontal, 5)

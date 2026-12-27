@@ -9,7 +9,7 @@ public enum CasaraoModule: GameModule {
     public static let info = GameInfo(
         id: "casarao",
         title: "Sumiço no Casarão",
-        tagline: "Descubra quem levou a coruja de prata, com o quê e onde a escondeu.",
+        tagline: "Quem levou a coruja de prata, com o quê, e onde a escondeu?",
         family: .board,
         rules: [
             "A coruja de prata sumiu. Das 21 cartas (6 pessoas, 6 objetos e 9 cômodos), uma de cada tipo fica escondida: é a **resposta**. As outras são repartidas.",
