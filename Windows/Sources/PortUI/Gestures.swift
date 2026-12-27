@@ -178,8 +178,12 @@ private struct PointerArea<Base: View>: View {
     @State private var box = PointerBox()
     @Environment(\.isEnabled) private var isEnabled
 
-    var body: some View {
-        let handler: (@MainActor (SurfacePointer) -> Bool)? = isEnabled ? { [box, action] in action($0, box.memory) } : nil
+    private var handler: (@MainActor (SurfacePointer) -> Bool)? {
+        guard isEnabled else { return nil }
+        return { [box, action] in action($0, box.memory) }
+    }
+
+    @ViewBuilder var body: some View {
         #if os(Windows)
         let _ = box.handler = handler
         Placed(base, box: box)

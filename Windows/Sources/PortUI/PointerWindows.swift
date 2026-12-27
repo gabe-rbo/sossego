@@ -11,7 +11,7 @@ import WindowsFoundation
     /// Sem fundo, o Windows não entrega o mouse; o transparente basta.
     static let clear = SolidColorBrush(UWP.Color(a: 0, r: 0, g: 0, b: 0))
 
-    var handler: ((SurfacePointer) -> Bool)?
+    var handler: (@MainActor (SurfacePointer) -> Bool)?
     private weak var element: FrameworkElement?
     private var gesture: SurfacePointer.Button?
     private var lastPress: (time: UInt64, place: CGPoint, count: Int)?

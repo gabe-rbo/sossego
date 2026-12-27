@@ -227,4 +227,4 @@ enum SymbolShapes {
 }
 
 /// Os nomes com desenho próprio, para a janela de prova.
-public enum Icons { public static let names = (SymbolShapes.all.keys + SymbolShapes.pictures.keys).sorted() }
+public enum Icons { public static let names: [String] = (Array(SymbolShapes.all.keys) + SymbolShapes.pictures.keys).sorted() }

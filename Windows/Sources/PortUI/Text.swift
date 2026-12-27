@@ -28,6 +28,8 @@ public struct Text: Equatable, Sendable {
     }
 
     public func font(_ font: Font?) -> Text { with { $0.ownFont = font } }
+    /// Sem o opcional, para ganhar do modificador igual que toda view tem.
+    public func font(_ font: Font) -> Text { with { $0.ownFont = font } }
     public func fontWeight(_ weight: Font.Weight?) -> Text { with { $0.ownWeight = weight } }
     public func bold() -> Text { fontWeight(.bold) }
     public func italic() -> Text { with { $0.isItalic = true } }

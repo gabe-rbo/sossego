@@ -106,7 +106,7 @@ private func font(for run: TextRun) -> NSFont {
     default: .heavy
     }
     let design: NSFontDescriptor.SystemDesign = switch run.design {
-    case .standard: .default
+    case .standard, .pictures: .default
     case .serif: .serif
     case .rounded: .rounded
     case .monospaced: .monospaced

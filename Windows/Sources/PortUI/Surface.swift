@@ -67,12 +67,19 @@ public struct Canvas: View {
         (draw, self.link, self.pointer) = (renderer, link, pointer)
     }
 
-    public var body: some View {
-        Surface(content: SurfaceContent(draw: { [draw] size, environment in
+    public var body: some View { Surface(content: content) }
+
+    private var content: SurfaceContent {
+        var content = SurfaceContent(link: link)
+        content.draw = { [draw] size, environment in
             var context = GraphicsContext(environment: environment)
             draw(&context, size)
             return context.commands
-        }, pointer: pointer.map { handle in { handle($0); return true } }, link: link))
+        }
+        if let pointer {
+            content.pointer = { pointer($0); return true }
+        }
+        return content
     }
 }
 

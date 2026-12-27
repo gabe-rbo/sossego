@@ -244,7 +244,7 @@ final class RoomListener {
         let context = Unmanaged.passRetained(report)
         announcement = wn_announce(
             RoomProtocol.service, UUID().uuidString, port, String(RoomProtocol.version), salt.base64EncodedString(),
-            { context, isAnnounced in
+            { @Sendable context, isAnnounced in
                 let report = Unmanaged<Report>.fromOpaque(context!).takeUnretainedValue()
                 DispatchQueue.main.async { MainActor.assumeIsolated { report.tell(isAnnounced == 1) } }
             }, context.toOpaque())
@@ -341,7 +341,7 @@ enum RoomFinder {
         let (events, feed) = AsyncStream.makeStream(of: Event.self)
         #if os(Windows)
         let context = Unmanaged.passRetained(Feed { feed.yield(.found($0)) })
-        let browser = wn_browse(RoomProtocol.service, { context, _, host, port, version, salt in
+        let browser = wn_browse(RoomProtocol.service, { @Sendable context, _, host, port, version, salt in
             Unmanaged<Feed>.fromOpaque(context!).takeUnretainedValue().found(Place(
                 host: String(cString: host!), port: port, version: version.map { String(cString: $0) },
                 salt: salt.map { String(cString: $0) }))

@@ -4,6 +4,7 @@ import PortDraw
 #if os(macOS)
 import AppKit
 #elseif os(Windows)
+import WindowsFoundation
 import WinUI
 #endif
 
@@ -17,17 +18,20 @@ struct Placed<Child: View>: View {
     let level: Double?
     /// Quem recebe o mouse que cair no conteúdo.
     let box: PointerBox?
+    /// Gira só o que se vê, em graus, em volta de um ponto; o lugar ocupado não muda.
+    let turn: (degrees: Double, anchor: UnitPoint)?
 
     init(
         _ child: Child, measure: @escaping (ProposedViewSize, (ProposedViewSize) -> ViewSize) -> ViewSize = { $1($0) },
         place: @escaping (ViewSize, ViewSize) -> CGPoint = { _, _ in .zero }, level: Double? = nil,
-        box: PointerBox? = nil
+        box: PointerBox? = nil, turn: (degrees: Double, anchor: UnitPoint)? = nil
     ) {
         body = TupleView1(child)
         self.measure = measure
         self.place = place
         self.level = level
         self.box = box
+        self.turn = turn
     }
 
     func layoutableChildren<B: BaseAppBackend>(backend: B, children: any ViewGraphNodeChildren) -> [LayoutSystem.LayoutableChild] { [] }
@@ -65,12 +69,32 @@ struct Placed<Child: View>: View {
             box.reader?.handler = box.handler
         }
         #endif
+        if let turn { rotate(widget, turn.degrees, around: turn.anchor, size: layout.size) }
         guard let level else { return }
         #if os(macOS)
         (widget as? AppKit.NSView)?.wantsLayer = true
         (widget as? AppKit.NSView)?.layer?.zPosition = level
         #elseif os(Windows)
         if let element = widget as? WinUI.UIElement { WinUI.Canvas.setZIndex(element, Int32(level)) }
+        #endif
+    }
+
+    private func rotate(_ widget: Any, _ degrees: Double, around anchor: UnitPoint, size: ViewSize) {
+        #if os(macOS)
+        guard let view = widget as? AppKit.NSView else { return }
+        view.wantsLayer = true
+        view.layer?.masksToBounds = false
+        // O SwiftCrossUI pode ainda não ter dado o tamanho; o ponto sai do que ele decidiu, com o y do AppKit.
+        let point = CGPoint(x: size.width * anchor.x, y: size.height * (view.isFlipped ? anchor.y : 1 - anchor.y))
+        let angle = (view.isFlipped ? degrees : -degrees) * .pi / 180
+        view.layer?.setAffineTransform(
+            CGAffineTransform(translationX: point.x, y: point.y).rotated(by: angle).translatedBy(x: -point.x, y: -point.y))
+        #elseif os(Windows)
+        guard let element = widget as? WinUI.UIElement else { return }
+        let transform = RotateTransform()
+        transform.angle = degrees
+        element.renderTransformOrigin = Point(x: Float(anchor.x), y: Float(anchor.y))
+        element.renderTransform = transform
         #endif
     }
 
@@ -100,6 +124,10 @@ extension View {
 }
 
 extension View {
+    public func rotationEffect(_ angle: Angle, anchor: UnitPoint = .center) -> some View {
+        Placed(self, turn: (angle.degrees, anchor))
+    }
+
     /// Oferece ao conteúdo o espaço já aumentado e mantém o lugar que ele ocupava. Serve a desenhos e formas, que
     /// enchem o que recebem; um texto não muda de tamanho.
     public func scaleEffect(_ scale: CGFloat, anchor: UnitPoint = .center) -> some View {
