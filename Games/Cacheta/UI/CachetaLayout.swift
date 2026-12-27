@@ -47,7 +47,7 @@ struct CachetaLayout {
         for seat in 1..<state.seatCount { addOpponent(seat, state: state, size: size, tableTop: tableTop, tableBottom: tableBottom) }
 
         if state.phase == .over, let win = state.result?.win {
-            addWin(win, state: state, middle: size.width / 2, y: middleY)
+            addWin(win, state: state, width: size.width, y: middleY)
         } else {
             addPiles(state, middle: size.width / 2, y: middleY)
         }
@@ -103,9 +103,14 @@ struct CachetaLayout {
         zones.append(CardZone(.pile, frame: frame(2), symbol: "tray", label: "Lixo"))
     }
 
-    private mutating func addWin(_ win: CachetaWin, state: CachetaRules.State, middle: CGFloat, y: CGFloat) {
-        let step = metrics.width * 0.36, gap = metrics.width * 0.24
+    private mutating func addWin(_ win: CachetaWin, state: CachetaRules.State, width: CGFloat, y: CGFloat) {
         let groups = win.melds + (win.spare.map { [[$0]] } ?? [])
+        // Cabe entre as mãos dos lados, que ocupam 0,65 de carta cada uma.
+        let room = width - (state.seatCount > 2 ? 2 * (metrics.width * 0.65 + 8) : 0)
+        let covered = groups.reduce(0) { $0 + $1.count - 1 }
+        let step = min(metrics.width * 0.36, (room - metrics.width * CGFloat(groups.count))
+            / (CGFloat(covered) + CGFloat(groups.count - 1) * 2 / 3))
+        let gap = step * 2 / 3, middle = width / 2
         let total = groups.reduce(CGFloat(groups.count - 1) * gap) { $0 + metrics.width + CGFloat($1.count - 1) * step }
         var x = middle - total / 2
         for group in groups {

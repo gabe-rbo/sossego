@@ -74,9 +74,10 @@ struct CachetaOverlays: View {
         }
     }
 
-    /// "Curinga 9♣ 9♠".
+    /// "Curinga 9♣ 9♠", ou só "Curinga 9" quando vale todo naipe.
     private var wildCaption: String {
         let wilds = [Card].decks().filter { state.options.isWild($0, vira: state.vira) }
+        if state.options.wild == .anySuit { return "Curinga \(wilds[0].rank!.symbol)" }
         return wilds.isEmpty ? "Vira" : "Curinga " + wilds.map(\.description).joined(separator: " ")
     }
 

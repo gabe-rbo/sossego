@@ -66,7 +66,9 @@ extension CachetaRules.State {
         case .over:
             guard let result, let winner = result.winner else { return "O monte acabou e ninguém bateu: ninguém perde ponto." }
             let how = result.win?.usesTen == true ? " com dez cartas" : ""
-            return winner == 0 ? "Você bateu\(how)! Cada um dos outros perde \(points(result.cost))."
+            let losers = hands.indices.filter { $0 != winner && !hands[$0].isEmpty }
+            let who = losers.count == 1 ? names.subject(losers[0]) : "Cada um dos outros"
+            return winner == 0 ? "Você bateu\(how)! \(who) perde \(points(result.cost))."
                 : "\(names.subject(winner)) bateu\(how). Você perde \(points(result.cost))."
         case .claim:
             return seat == 0 ? "Você bate com \(pile.last!.rank == .queen ? "a" : "o") \(pile.last!.name), que acabou de cair." : "\(names.subject(seat ?? 0)) quer a carta."
