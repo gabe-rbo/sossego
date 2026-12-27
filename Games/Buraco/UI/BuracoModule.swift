@@ -1,0 +1,88 @@
+import BuracoRules
+import CardCore
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+public enum BuracoModule: GameModule {
+    public static let info = GameInfo(
+        id: "buraco",
+        title: "Buraco",
+        tagline: "Monte canastras, pegue o morto e bata antes dos adversários.",
+        family: .cards,
+        rules: [
+            "Jogam dois baralhos. Cada um recebe 11 cartas e há dois **mortos** de 11. Ganha quem somar os pontos combinados.",
+            "Na sua vez, **compre** uma carta do monte ou **leve o lixo** inteiro, baixe o que quiser e termine **descartando** uma carta.",
+            "**Sequência**: três ou mais cartas seguidas do mesmo naipe. O ás vale antes do 2 ou depois do rei.",
+            "**Trinca**: três ou mais cartas do mesmo valor. Na variante Fechado valem trincas de qualquer valor.",
+            "O coringa e o 2 servem de **curinga**, no máximo um por jogo. O 2 pode virar carta comum quando a sequência do naipe dele chega ao lugar.",
+            "**Canastra** é um jogo de sete ou mais cartas: **suja** (com curinga) vale 100, **limpa** vale 200, limpa de 13 vale **500** e de ás a ás, **1000**.",
+            "No **lixo fechado** (o padrão), só se vê a carta de cima, e quem leva precisa usá-la na hora, em um jogo novo ou já baixado. No aberto, leva-se sem condição.",
+            "Quem fica sem cartas pega o **morto** e continua. Se o monte acabar, um morto que ninguém pegou vira monte; sem ele, a rodada termina.",
+            "**Bater** é ficar sem cartas depois do morto, tendo na mesa a canastra exigida. No padrão, limpa ou suja, sem precisar descartar a última. Até lá, fique com ao menos duas cartas.",
+            "Fim da rodada: somam-se as cartas baixadas (ás 15, 8 ao rei 10, 3 ao 7 valem 5, 2 vale 10, coringa 20), as canastras e 100 da batida. Descontam-se as cartas na mão e 100 se só o outro lado pegou o morto.",
+            "As variantes STBL e Aberto e as regras da casa mudam trincas, lixo, curingas e pontos.",
+        ],
+        controls: [
+            "Clique no monte para comprar. Clique nas cartas da mão para selecionar.",
+            "Clique no lixo para levá-lo com as cartas selecionadas; depois de comprar, clique nele (ou arraste uma carta) para descartar.",
+            "**Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele.",
+            "Teclado: **← →** movem o cursor, **Espaço** seleciona, **C** compra, **L** leva o lixo, **B** baixa, **D** descarta.",
+            "**1 a 9** acrescentam a seleção ao jogo com esse número, **Esc** limpa e **Return** começa a próxima rodada.",
+        ])
+
+    public static func makeScreen(store: SaveStore) -> some View { BuracoScreen(store: store) }
+    public static func makeArtwork() -> some View { BuracoArtwork() }
+}
+
+private struct BuracoScreen: View {
+    @State private var session: GameSession<BuracoRules>
+    @State private var showsHouseRules = false
+
+    init(store: SaveStore) {
+        _session = State(initialValue: GameSession(
+            game: BuracoModule.info.id, store: store,
+            computer: .players(pause: .milliseconds(650)) { state, _ in
+                let level = state.options.level
+                return Dictionary(uniqueKeysWithValues: (1..<state.options.seatCount).map {
+                    (Seat($0), BuracoComputer(level: level) as any ComputerPlayer<BuracoRules>)
+                })
+            }))
+    }
+
+    var body: some View {
+        GameScaffold(
+            BuracoModule.info, session: session, backdrop: Theme.felt,
+            caption: caption,
+            result: result,
+            board: { state in
+                BuracoTableView(state: state, canAct: session.acceptsInput) { session.play($0) }
+                    // Outra partida recomeça a seleção e devolve o foco ao teclado.
+                    .id(session.match?.seed)
+            },
+            optionsForm: { options in
+                BuracoOptionsForm(options: options, showsHouseRules: $showsHouseRules)
+            })
+    }
+
+    private func caption(_ state: BuracoRules.State) -> String {
+        let names = BuracoNames(state.options)
+        let score = "\(names.team(0)) \(state.scores[0]) × \(state.scores[1]) \(names.team(1))"
+        let turn = if state.phase == .over {
+            state.isMatchOver ? "Fim da partida" : "Fim da rodada"
+        } else {
+            names.turn(of: state.turn)
+        }
+        return "Rodada \(state.handNumber) · \(score) · \(turn)"
+    }
+
+    private func result(_ state: BuracoRules.State, _: GameOutcome) -> GameResult {
+        let score = "Placar final: \(state.scores[0]) a \(state.scores[1])."
+        let isPairs = state.options.table == .pairs
+        return switch state.winner {
+        case 0: GameResult(isPairs ? "Vocês venceram" : "Você venceu", score, symbol: "crown.fill")
+        case 1: GameResult(isPairs ? "Vocês perderam" : "Você perdeu", score, symbol: "flag.fill")
+        default: GameResult("Empate", score, symbol: "equal.circle.fill")
+        }
+    }
+}

@@ -1,0 +1,207 @@
+import BuracoRules
+import CardCore
+import CardUI
+import SuiteUI
+import SwiftUI
+
+extension View {
+    /// Põe a view em um retângulo do espaço da mesa.
+    func placed(in frame: CGRect, alignment: Alignment = .center) -> some View {
+        self.frame(width: max(0, frame.width), height: max(0, frame.height), alignment: alignment)
+            .offset(x: frame.minX, y: frame.minY)
+    }
+}
+
+/// Os painéis atrás dos jogos de cada lado, com o placar no título.
+struct BuracoAreas: View {
+    let state: BuracoRules.State
+    let layout: BuracoLayout
+
+    var body: some View {
+        let names = BuracoNames(state.options)
+        ZStack(alignment: .topLeading) {
+            ForEach(0..<2, id: \.self) { team in
+                let area = layout.areas[team]
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(.primary.opacity(team == 0 ? 0.07 : 0.035))
+                    .placed(in: area)
+                Text(title(team, names))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 6)
+                    .placed(in: CGRect(x: area.minX, y: area.minY, width: area.width,
+                                       height: BuracoLayout.headerHeight), alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func title(_ team: Int, _ names: BuracoNames) -> String {
+        var parts = [names.melds(of: team), "\(state.scores[team]) pontos"]
+        if state.tookMorto[team] { parts.append("pegou o morto") }
+        if state.needsOpening(team: team) { parts.append("primeira baixada: 75") }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Uma etiqueta opaca sobre as cartas.
+private struct Pill: View {
+    let text: String
+    var symbol: String?
+    var size: CGFloat = 10
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if let symbol { Image(systemName: symbol).font(.system(size: size * 0.8, weight: .bold)) }
+            Text(text)
+        }
+        .font(.system(size: size, weight: .bold, design: .rounded))
+        .foregroundStyle(Theme.onBlock)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 1.5)
+        .background(Theme.block, in: .capsule)
+    }
+}
+
+/// Etiquetas, contagens, nomes e o cursor. Nada aqui recebe cliques: a mesa é quem os trata.
+struct BuracoOverlays: View {
+    let state: BuracoRules.State
+    let layout: BuracoLayout
+    let showsNumbers: Bool
+    let cursor: BuracoCursor
+    let addToMeld: (Int) -> Void
+    let draw: () -> Void
+    let tapPile: () -> Void
+
+    /// Visível no papel claro das cartas e no pano dos dois modos.
+    private static let cursorColor = Color(light: 0xC2620A, dark: 0xF08C1E)
+
+    private var names: BuracoNames { BuracoNames(state.options) }
+    private var pill: CGFloat { max(9, min(13, layout.metrics.width * 0.2)) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(layout.melds) { meld($0) }
+            ForEach(layout.badges) { badge($0) }
+            center
+            cursorMark
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    private func meld(_ box: BuracoLayout.MeldBox) -> some View {
+        let badge = box.meld.badge(state.options)
+        let number = box.team == 0 && showsNumbers && box.index < 9
+        let label = "\(box.team == 0 ? "Jogo \(box.index + 1)" : "Jogo adversário"): "
+            + box.meld.spokenDescription(state.options)
+        return Color.clear
+            .overlay(alignment: .bottomLeading) {
+                if let badge {
+                    Pill(text: "\(badge.text) · \(box.meld.cards.count)", symbol: badge.symbol, size: pill)
+                        .padding(2)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if number {
+                    Text("\(box.index + 1)")
+                        .font(.system(size: pill, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(width: pill * 1.5, height: pill * 1.5)
+                        .background(Theme.selection, in: .circle)
+                        .offset(x: 3, y: -3)
+                }
+            }
+            .placed(in: box.frame)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(box.team == 0 ? .isButton : [])
+            .accessibilityAction { if box.team == 0 { addToMeld(box.index) } }
+    }
+
+    private func badge(_ badge: BuracoLayout.Badge) -> some View {
+        let seat = badge.seat
+        let count = state.hands[seat].count
+        let isTurn = state.phase != .over && state.turn == seat
+        let summary = state.turnSummary(of: seat)
+        return ZStack(alignment: .topLeading) {
+            Pill(text: "\(count)", size: pill + 1)
+                .placed(in: badge.stack, alignment: .bottom)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 3) {
+                    if isTurn { Image(systemName: "play.fill").font(.system(size: 8)) }
+                    Text(names.seat(seat)).font(.system(size: 11.5, weight: .semibold))
+                }
+                .lineLimit(1)
+                Text(summary ?? (isTurn ? "Jogando" : BuracoNames.cards(count)))
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+            .background {
+                if isTurn {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                        .fill(Theme.cell)
+                        .strokeBorder(Theme.selection, lineWidth: 2)
+                }
+            }
+            .placed(in: badge.text, alignment: .leading)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            "\(names.seat(seat)), \(BuracoNames.cards(count)). \(summary ?? "")\(isTurn ? ". É a vez dele" : "")")
+    }
+
+    private var center: some View {
+        ZStack(alignment: .topLeading) {
+            Pill(text: "Monte \(state.stock.count)", size: pill)
+                .placed(in: layout.stockFrame, alignment: .bottom)
+                .accessibilityLabel("Monte, \(BuracoNames.cards(state.stock.count)). Comprar")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { draw() }
+            if !state.mortos.isEmpty {
+                Pill(text: state.mortos.count == 1 ? "1 morto" : "\(state.mortos.count) mortos", size: pill)
+                    .placed(in: layout.mortoFrame, alignment: .bottom)
+                    .accessibilityLabel("Mortos restantes: \(state.mortos.count)")
+            }
+            Pill(text: "Lixo \(state.pile.count)", size: pill)
+                .placed(in: layout.pileFrame, alignment: .bottomLeading)
+                .accessibilityLabel(pileLabel)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { tapPile() }
+        }
+    }
+
+    private var pileLabel: String {
+        guard let top = state.pile.last else { return "Lixo vazio" }
+        return "Lixo, \(BuracoNames.cards(state.pile.count)), em cima \(top.name)"
+    }
+
+    /// Contorno tracejado e seta, para não se confundir com a seleção.
+    @ViewBuilder private var cursorMark: some View {
+        if cursor.isVisible, let item = layout.handFrames.first(where: { $0.card == cursor.card }) {
+            let lift = cursor.isSelected ? layout.metrics.height * 0.08 : 0
+            RoundedRectangle(cornerRadius: layout.metrics.cornerRadius, style: .continuous)
+                .strokeBorder(Self.cursorColor, style: StrokeStyle(lineWidth: 2.5, dash: [4, 3]))
+                .placed(in: item.frame.offsetBy(dx: 0, dy: -lift))
+            Image(systemName: "arrowtriangle.up.fill")
+                .font(.system(size: 9))
+                .foregroundStyle(Self.cursorColor)
+                .placed(in: CGRect(x: item.frame.minX, y: item.frame.maxY - lift, width: item.frame.width, height: 8))
+        }
+    }
+}
+
+struct BuracoCursor {
+    var card: Card?
+    var isVisible = false
+    var isSelected = false
+}

@@ -1,0 +1,259 @@
+import BuracoRules
+import CardCore
+import SuiteCore
+import SuiteTestSupport
+import Testing
+
+@Suite struct ContractTests {
+    /// Partidas ao acaso em todas as variantes: contrato, conservação das cartas e nenhum beco sem saída.
+    @Test(arguments: everyVariant) func randomGames(options: Options) throws {
+        let deck = Set([Card].decks(2, jokersPerDeck: options.jokers == .none ? 0 : 2))
+        var finishedHands = 0
+        for seed in 0..<25 as Range<UInt64> {
+            let match = try checkRules(
+                BuracoRules.self, options: options, seed: seed, maxMoves: 700,
+                choose: { state, random in
+                    let moves = BuracoRules.candidateMoves(in: state)
+                    let lays = moves.filter { if case .lay = $0 { true } else { false } }
+                    // Baixar quase sempre faz a rodada chegar ao morto e à batida.
+                    return random.element(of: !lays.isEmpty && random.chance(4, in: 5) ? lays : moves)
+                },
+                invariant: { state in
+                    let all = state.allCards
+                    #expect(all.count == deck.count && Set(all) == deck)
+                    #expect(state.phase == .over || state.hands.allSatisfy { !$0.isEmpty })
+                    #expect(state.isMatchOver || !BuracoRules.candidateMoves(in: state).isEmpty)
+                    for (hand, known) in zip(state.hands, state.known) { #expect(Set(known).isSubset(of: hand)) }
+                    for team in state.melds {
+                        for meld in team {
+                            #expect(Meld.arrange(meld.cards, options: options, keeping: meld.wild) == meld)
+                        }
+                    }
+                    #expect(state.scores == state.results.reduce([0, 0]) { sum, hand in
+                        [sum[0] + hand.teams[0].total, sum[1] + hand.teams[1].total]
+                    })
+                })
+            finishedHands += match.state.results.count
+        }
+        #expect(finishedHands > 5)
+    }
+
+    /// Esta distribuição não pode mudar nunca: partidas salvas dependem dela.
+    @Test func seedIsStableForever() throws {
+        let state = try BuracoRules.newGame(options: .closed, seed: 2026)
+        #expect(state.turn == 0 || state.turn == 1)
+        #expect(state.hands.map(\.count) == [11, 11] && state.stock.count == 64)
+        #expect(state.hands[0].map(\.id) == stableHand)
+        let pairs = try BuracoRules.newGame(options: Options(table: .pairs), seed: 2026)
+        #expect(pairs.stock.count == 42 && pairs.mortos.map(\.count) == [11, 11])
+    }
+}
+
+private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
+
+@Suite struct TurnTests {
+    let long = "4c 7d 9s Jc Qd"
+
+    @Test func drawThenDiscardPassesTheTurn() throws {
+        let state = try #require(State(options: .closed, hands: [cards(long), cards("3d 5s 8c")], phase: .draw))
+        #expect(state.after(.discard(card("4c"))) == nil)
+        #expect(state.after(lay("4c 7d 9s")) == nil)
+        let drawn = try #require(state.after(.draw))
+        #expect(drawn.hands[0].count == 6 && drawn.after(.draw) == nil)
+        let next = try #require(drawn.after(.discard(card("4c"))))
+        #expect(next.turn == 1 && next.phase == .draw && next.pile == cards("4c"))
+        #expect(drawn.after(.discard(card("3d"))) == nil)
+    }
+
+    @Test func closedPileNeedsTheTopCardAtOnce() throws {
+        let state = try #require(State(
+            options: .closed, hands: [cards("5h 6h 9s Jc Qd"), cards("3d 5s 8c")], pile: cards("Kd 3s 7h"), phase: .draw))
+        #expect(state.after(.takePile([])) == nil)
+        #expect(state.after(.takePile([Play(cards("5h 6h 9s"))])) == nil)
+        // Só a de cima pode ser usada: o resto do lixo ainda não está na mão.
+        #expect(state.after(.takePile([Play(cards("5h 6h 7h Kd"))])) == nil)
+        let taken = try #require(state.after(.takePile([Play(cards("5h 6h 7h"))])))
+        #expect(taken.phase == .play && taken.pile.isEmpty && taken.melds[0].count == 1)
+        #expect(Set(taken.hands[0]) == Set(cards("9s Jc Qd Kd 3s")))
+        #expect(taken.known[0] == cards("Kd 3s"))
+        #expect(BuracoRules.pileMove(with: cards("5h 6h"), in: state) == .takePile([Play(cards("5h 6h 7h"))]))
+        #expect(BuracoRules.pileMove(with: cards("5h"), in: state) == nil)
+    }
+
+    @Test func pileMayExtendAMeldOnlyWhenTheRuleIsOn() throws {
+        for isOn in [true, false] {
+            let state = try #require(State(
+                options: Options(pileFitsMelds: isOn), hands: [cards("9s Jc Qd"), cards("3d 5s 8c")],
+                melds: [[cards("4h 5h 6h")], []], pile: cards("Kd 7h"), phase: .draw))
+            #expect((state.after(.takePile([Play(cards("7h"), onto: 0)])) != nil) == isOn)
+            #expect(BuracoRules.pileMoves(in: state).isEmpty == !isOn)
+        }
+    }
+
+    @Test func openPileIsFreeButASingleCardCannotGoStraightBack() throws {
+        let state = try #require(State(
+            options: .open, hands: [cards(long), cards("3d 5s 8c")], pile: cards("7h"), phase: .draw))
+        let taken = try #require(state.after(.takePile([])))
+        #expect(taken.after(.discard(card("7h"))) == nil)
+        #expect(taken.after(.discard(card("4c"))) != nil)
+        let two = try #require(State(
+            options: .open, hands: [cards(long), cards("3d 5s 8c")], pile: cards("Kh 7h"), phase: .draw))
+        #expect(two.after(.takePile([]), .discard(card("7h"))) != nil)
+    }
+
+    @Test func onlyTheOwnSideMeldsGrow() throws {
+        let state = try #require(State(
+            options: .closed, hands: [cards("7h 9s Jc Qd"), cards("3d 5s 8c")], melds: [[], [cards("4h 5h 6h")]]))
+        #expect(state.after(lay("7h", onto: 0)) == nil)
+    }
+}
+
+@Suite struct GoingOutTests {
+    let clean = "3h 4h 5h 6h 7h 8h 9h", dirty = "3h 4h 5h 6h 7h 8h 2c"
+
+    @Test func directMortoKeepsTheTurnAndIndirectPassesIt() throws {
+        let state = try #require(State(options: .closed, hands: [cards("4c 5c 6c 9d"), cards("3d 5s 8c")]))
+        let indirect = try #require(state.after(lay("4c 5c 6c"), .discard(card("9d"))))
+        #expect(indirect.tookMorto == [true, false] && indirect.hands[0].count == 11 && indirect.turn == 1)
+        let direct = try #require(State(options: .closed, hands: [cards("4c 5c 6c"), cards("3d 5s 8c")])?
+            .after(lay("4c 5c 6c")))
+        #expect(direct.turn == 0 && direct.phase == .play && direct.hands[0].count == 11 && direct.mortos.count == 1)
+    }
+
+    @Test func eachSideTakesOnlyOneMorto() throws {
+        let state = try #require(State(
+            options: .closed, hands: [cards("4c 5c 6c 9d"), cards("3d 5s 8c")], tookMorto: [true, false]))
+        // Sem canastra não pode bater: precisa guardar pelo menos duas cartas.
+        #expect(state.after(lay("4c 5c 6c")) == nil)
+    }
+
+    @Test func theCanastraRuleDecidesWhoGoesOut() throws {
+        for (meld, rule, allowed) in [(clean, Options.GoingOut.clean, true), (clean, .any, true),
+                                      (dirty, .clean, false), (dirty, .any, true)] {
+            let state = try #require(State(
+                options: Options(goingOut: rule), hands: [cards("4c 5c 6c 9d"), cards("3d 5s Kc")],
+                melds: [[cards(meld)], []], tookMorto: [true, true]))
+            let end = state.after(lay("4c 5c 6c"), .discard(card("9d")))
+            #expect((end != nil) == allowed)
+            if let end { #expect(end.phase == .over && end.results.last?.wentOut == 0) }
+        }
+    }
+
+    @Test func meldingEverythingGoesOutUnlessADiscardIsRequired() throws {
+        for required in [false, true] {
+            let state = try #require(State(
+                options: Options(mustDiscardToGoOut: required), hands: [cards("4c 5c 6c"), cards("3d 5s Kc")],
+                melds: [[cards(clean)], []], tookMorto: [true, true]))
+            #expect((state.after(lay("4c 5c 6c")) == nil) == required)
+        }
+        // A exigência não atrapalha o morto direto.
+        let morto = State(options: Options(mustDiscardToGoOut: true), hands: [cards("4c 5c 6c"), cards("3d 5s Kc")])
+        #expect(morto?.after(lay("4c 5c 6c")) != nil)
+    }
+
+    @Test func theLayThatCompletesTheCanastraCanAlsoGoOut() throws {
+        let state = try #require(State(
+            options: .stbl, hands: [cards("9h"), cards("3d 5s Kc")],
+            melds: [[cards("3h 4h 5h 6h 7h 8h")], []], tookMorto: [true, true]))
+        #expect(state.after(lay("9h", onto: 0))?.phase == .over)
+    }
+
+    @Test func anEmptyStockUsesTheMortoAndThenEndsTheHand() throws {
+        let hands = [cards("4c 7d 9s Jc"), cards("3d 5s 8c")]
+        let withMorto = try #require(State(options: .closed, hands: hands, stockCount: 0))
+        let next = try #require(withMorto.after(.discard(card("4c"))))
+        #expect(next.stock.count == 11 && next.mortos.count == 1 && next.phase == .draw)
+        let without = try #require(State(options: .closed, hands: hands, tookMorto: [true, true], stockCount: 0))
+        let end = try #require(without.after(.discard(card("4c"))))
+        #expect(end.phase == .over && end.results.last?.wentOut == nil)
+        // Se o morto virou monte, quem não o pegou ainda pode bater com a canastra.
+        let orphan = try #require(State(
+            options: .stbl, hands: [cards("4c 5c 6c"), cards("3d 5s Kc")], melds: [[cards(clean)], []],
+            mortos: [], tookMorto: [false, true]))
+        #expect(orphan.after(lay("4c 5c 6c"))?.phase == .over)
+    }
+}
+
+@Suite struct ScoreTests {
+    private func final(_ options: Options, tookMorto: [Bool] = [true, false], mortos: [[Card]]? = nil) throws -> State {
+        // Lado 0: canastra limpa de 3 a 9 (45 + 200) e sequência 4-5-6 (15). Lado 1: ás, 2 e coringa na mão.
+        let state = try #require(State(
+            options: options, hands: [cards("4c 5c 6c"), cards("As 2d *")],
+            melds: [[cards("3h 4h 5h 6h 7h 8h 9h")], [cards("10s Js Qs")]], mortos: mortos, tookMorto: tookMorto))
+        return try #require(state.after(lay("4c 5c 6c")))
+    }
+
+    private func parts(_ state: State, _ team: Int) -> [Int]? {
+        (state.results.last?.teams[team]).map { [$0.cards, $0.canastras, $0.goingOut, $0.morto, $0.inHand] }
+    }
+
+    @Test func addsEverythingUp() throws {
+        let end = try final(.closed)
+        #expect(parts(end, 0) == [60, 200, 100, 0, 0])
+        #expect(parts(end, 1) == [30, 0, 0, -100, -45])
+        #expect(end.scores == [360, -115])
+    }
+
+    @Test func houseRulesChangeTheValues() throws {
+        let end = try final(Options(jokers: .fifty, twoPoints: 20, goingOutPoints: 50, mortoPenalty: false))
+        #expect(end.scores == [310, 30 - 85])
+    }
+
+    @Test func noMortoPenaltyWhenNobodyTookOne() throws {
+        #expect(try final(.closed, tookMorto: [false, false], mortos: []).results.last?.teams.map(\.morto) == [0, 0])
+    }
+
+    @Test func theMatchGoesOnUntilTheTargetWithoutATie() throws {
+        func finish(_ target: Options.Target, _ scores: [Int]) throws -> State {
+            let state = try #require(State(
+                options: Options(target: target), hands: [cards("4c 5c 6c"), cards("As 2d *")],
+                melds: [[cards("3h 4h 5h 6h 7h 8h 9h")], [cards("10s Js Qs")]], tookMorto: [true, false], scores: scores))
+            return try #require(state.after(lay("4c 5c 6c")))
+        }
+        let going = try finish(.short, [0, 0])
+        #expect(BuracoRules.status(of: going) == .playing && BuracoRules.seatToMove(in: going) == Seat(0))
+        let next = try #require(going.after(.nextHand))
+        #expect(next.handNumber == 2 && next.starter == 1 && next.scores == going.scores && next.phase == .draw)
+        #expect(try BuracoRules.status(of: finish(.short, [1140, 0])) == .finished(.won(by: [Seat(0)])))
+        #expect(try BuracoRules.status(of: finish(.short, [1140, 1615])) == .playing)
+        #expect(try BuracoRules.status(of: finish(.singleHand, [0, 0])) == .finished(.won(by: [Seat(0)])))
+        #expect(try BuracoRules.status(of: finish(.singleHand, [0, 475])) == .finished(.draw))
+        #expect(going.after(.draw) == nil)
+    }
+
+    @Test func aVulnerableSideOpensWithSeventyFive() throws {
+        func state(_ score: Int, _ isOn: Bool = true) throws -> State {
+            try #require(State(
+                options: Options(vulnerable: isOn), hands: [cards("9h 10h Jh Qh Kd Ks Kc As Ad Ac 3c 6s"), cards("3d 5s")],
+                scores: [score, 0]))
+        }
+        #expect(try state(700).after(lay("9h 10h Jh")) != nil)
+        #expect(try state(750, false).after(lay("9h 10h Jh")) != nil)
+        #expect(try state(750).after(lay("9h 10h Jh")) == nil)
+        // Dois jogos de uma vez somam: 40 dos quatro de copas e 45 dos ases.
+        let selected = cards("9h 10h Jh Qh As Ad Ac")
+        let plays = try #require(BuracoRules.plays(for: selected, in: state(750)))
+        #expect(plays.count == 2)
+        let opened = try #require(try state(750).after(.lay(plays)))
+        #expect(opened.after(lay("Kd Ks Kc")) != nil)
+    }
+}
+
+@Suite struct ObservationTests {
+    /// Sortear de novo tudo o que está escondido não muda o que o lugar vê.
+    @Test(arguments: everyVariant) func hidesWhatTheSeatCannotSee(options: Options) throws {
+        var random = SeededGenerator(seed: 5)
+        var state = try BuracoRules.newGame(options: options, seed: 9)
+        for _ in 0..<150 {
+            guard let move = random.element(of: BuracoRules.candidateMoves(in: state)) else { break }
+            state = try #require(BuracoRules.applying(move, to: state))
+            guard state.phase != .over else { break }
+            for seat in 0..<options.seatCount {
+                let seen = BuracoRules.observation(of: state, for: Seat(seat))
+                let other = State(imagining: seen, random: &random)
+                #expect(BuracoRules.observation(of: other, for: Seat(seat)) == seen)
+                #expect(Set(other.allCards) == Set(state.allCards) && other.allCards.count == state.allCards.count)
+            }
+        }
+    }
+}
