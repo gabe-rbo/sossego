@@ -5,6 +5,15 @@ import SwiftUI
 
 typealias Move = ConchavoRules.Move
 
+/// Quanto espaço a mesa tem. A janela menor com a barra lateral aberta é estreita.
+enum TableFit {
+    case roomy, compact, narrow
+
+    init(_ size: CGSize) {
+        self = size.width < 715 ? .narrow : size.width > 900 && size.height > 560 ? .roomy : .compact
+    }
+}
+
 struct ConchavoTableView: View {
     let state: ConchavoRules.State
     /// É a vez da pessoa responder ou agir.
@@ -18,6 +27,7 @@ struct ConchavoTableView: View {
     /// O que a pessoa já decidiu fazer se a ação chegar a ela sem novidades.
     @State private var plan: Plan?
     @State private var isFinishing = false
+    @State private var showsLog = false
     @FocusState private var isFocused: Bool
 
     private struct Plan {
@@ -27,7 +37,7 @@ struct ConchavoTableView: View {
     }
 
     var body: some View {
-        GeometryReader { space in table(isRoomy: space.size.height > 560 && space.size.width > 900) }
+        GeometryReader { space in table(TableFit(space.size)) }
             .animation(Theme.motion, value: state.coins)
             .focusable()
             .focused($isFocused)
@@ -50,21 +60,21 @@ struct ConchavoTableView: View {
             }
     }
 
-    private func table(isRoomy: Bool) -> some View {
+    private func table(_ fit: TableFit) -> some View {
         HStack(spacing: 14) {
-            VStack(spacing: 12) {
-                HStack(alignment: .top, spacing: 8) {
+            VStack(spacing: fit == .narrow ? 8 : 12) {
+                HStack(alignment: .top, spacing: fit == .narrow ? 5 : 8) {
                     ForEach(1..<state.options.players, id: \.self) { seat in
-                        ConchavoSeatView(state: state, seat: seat, choose: target(seat), cardWidth: isRoomy ? 50 : 32)
+                        ConchavoSeatView(state: state, seat: seat, choose: target(seat), cardWidth: fit == .roomy ? 50 : 32)
                     }
                 }
                 Spacer(minLength: 0)
-                stage
+                stage(fit)
                 Spacer(minLength: 0)
-                mine(cardWidth: isRoomy ? 128 : 88)
+                mine(fit)
             }
             .frame(maxWidth: .infinity)
-            ConchavoLogView(events: state.log).frame(width: isRoomy ? 240 : 204)
+            if fit != .narrow { ConchavoLogView(events: state.log).frame(width: fit == .roomy ? 240 : 204) }
         }
     }
 
@@ -72,17 +82,17 @@ struct ConchavoTableView: View {
 
     private var isOut: Bool { !state.isAlive(0) && state.phase != .over }
 
-    private var stage: some View {
-        VStack(spacing: 12) {
+    private func stage(_ fit: TableFit) -> some View {
+        VStack(spacing: fit == .narrow ? 8 : 12) {
             Text(sentence)
-                .font(.title3.weight(.medium))
+                .font((fit == .narrow ? Font.headline : .title3).weight(.medium))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if state.phase == .act, aiming == nil, !isOut, let last = state.log.last?.text {
                 Text(last).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
-            HStack(spacing: 10) { choices }
-                .controlSize(.large)
+            HStack(spacing: fit == .narrow ? 6 : 10) { choices(fit) }
+                .controlSize(fit == .narrow ? .regular : .large)
                 .frame(minHeight: 34)
         }
         .padding(.horizontal, 8)
@@ -107,40 +117,42 @@ struct ConchavoTableView: View {
         }
     }
 
-    @ViewBuilder private var choices: some View {
+    @ViewBuilder private func choices(_ fit: TableFit) -> some View {
+        // Sem espaço, as teclas ficam só na ajuda.
+        let showsKeys = fit != .narrow
         if isOut, !isFinishing {
             Button("Ver o resto") { end(slowly: true) }.buttonStyle(.glass)
             Button("Pular para o fim") { end(slowly: false) }.buttonStyle(.glassProminent)
         } else if canPlay {
             switch state.phase {
             case .act:
-                if aiming != nil { Button { aiming = nil } label: { choice("Voltar", "esc") }.buttonStyle(.glass) }
+                if aiming != nil { Button { aiming = nil } label: { choice("Voltar", showsKeys ? "esc" : nil) }.buttonStyle(.glass) }
             case .challengeAction, .block, .challengeBlock:
-                Button { answer(.pass) } label: { choice(acceptTitle, "espaço") }.buttonStyle(.glass)
+                Button { answer(.pass) } label: { choice(acceptTitle, showsKeys ? "espaço" : nil) }.buttonStyle(.glass)
                 if let role = state.doubted?.role {
-                    Button { answer(.challenge) } label: { choice("Duvidar", "D") }
+                    Button { answer(.challenge) } label: { choice("Duvidar", showsKeys ? "D" : nil) }
                         .buttonStyle(.glassProminent)
                         .tint(Theme.error)
                         .help("Dizer que não é verdade que tem \(role.withArticle)")
                 }
                 if let blocker = blockerToOffer {
                     Button { answer(.block) } label: {
-                        choice("Barrar com \(blocker.withArticle)" + (holds(blocker) ? "" : " (blefe)"), "B")
+                        choice("Barrar com \(blocker.withArticle)" + (holds(blocker) ? "" : " (blefe)"), showsKeys ? "B" : nil)
                     }
                     .buttonStyle(.glassProminent)
                 }
             case .fortune:
                 if let drawn = state.drawnRole { AllyCard(role: drawn, width: 46) }
-                Button { play(.keep(nil)) } label: { choice("Ficar com os meus", "espaço") }.buttonStyle(.glassProminent)
+                Button { play(.keep(nil)) } label: { choice("Ficar com os meus", showsKeys ? "espaço" : nil) }.buttonStyle(.glassProminent)
             case .lose, .over: EmptyView()
             }
         }
     }
 
-    private func choice(_ title: String, _ key: String) -> some View {
+    private func choice(_ title: String, _ key: String?) -> some View {
         HStack(spacing: 7) {
-            Text(title)
-            Text(key).font(.caption).opacity(0.65).accessibilityHidden(true)
+            Text(title).lineLimit(1)
+            if let key { Text(key).font(.caption).opacity(0.65).accessibilityHidden(true) }
         }
     }
 
@@ -159,10 +171,11 @@ struct ConchavoTableView: View {
 
     // MARK: Minha parte
 
-    private func mine(cardWidth: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: 14) {
+    private func mine(_ fit: TableFit) -> some View {
+        let cardWidth: CGFloat = fit == .roomy ? 128 : fit == .compact ? 88 : 74, showsPower = fit != .narrow
+        return HStack(alignment: .bottom, spacing: fit == .narrow ? 10 : 14) {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
+                HStack(spacing: fit == .narrow ? 5 : 8) {
                     Text("Você").font(.headline)
                     CoinCount(count: state.coins[0], size: 18)
                     if state.isAlive(0) {
@@ -177,14 +190,14 @@ struct ConchavoTableView: View {
                     ForEach(Array(state.hands[0].roles.enumerated()), id: \.offset) { index, role in
                         if let move = pick(index) {
                             Button { play(move) } label: {
-                                AllyCard(role: role, width: cardWidth, showsPower: true)
+                                AllyCard(role: role, width: cardWidth, showsPower: showsPower)
                                     .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.error, lineWidth: 3) }
                                     .overlay(alignment: .topLeading) { KeyMark("\(index + 1)").padding(6) }
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(state.phase == .fortune ? "Trocar \(role?.name ?? "")" : "Perder \(role?.name ?? "")")
                         } else {
-                            AllyCard(role: role, width: cardWidth, showsPower: true)
+                            AllyCard(role: role, width: cardWidth, showsPower: showsPower)
                         }
                     }
                     ForEach(Array(state.fallenRoles(of: 0).enumerated()), id: \.offset) { _, role in
@@ -197,9 +210,23 @@ struct ConchavoTableView: View {
                     ActionButton(number: index + 1, action: action, hasRole: action.claim.map(holds),
                                  isOn: aiming == action, isEnabled: canStart(action)) { start(action) }
                 }
+                if fit == .narrow { logButton }
             }
             .frame(maxWidth: 470)
         }
+    }
+
+    /// A história da partida, quando não cabe ao lado.
+    private var logButton: some View {
+        Button { showsLog = true } label: {
+            Label("História", systemImage: "list.bullet")
+                .font(.callout)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .popover(isPresented: $showsLog) { ConchavoLogView(events: state.log).frame(width: 260, height: 360) }
     }
 
     /// Escolher uma carta da mão, quando é isso que se pede.

@@ -149,3 +149,41 @@ struct GuestList: View {
         .background(CorreioStyle.panel, in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
+
+/// A mesma lista em uma linha, para quando não cabe ao lado. Um clique abre a lista inteira.
+struct GuestStrip: View {
+    let state: CorreioRules.State
+    @State private var showsList = false
+
+    var body: some View {
+        Button { showsList = true } label: {
+            HStack(spacing: 0) {
+                ForEach(Guest.allCases, id: \.self) { guest in
+                    let seen = state.seenCount(of: guest)
+                    VStack(spacing: 2) {
+                        HStack(spacing: 3) {
+                            Text("\(guest.rawValue)").font(.system(size: 13, weight: .heavy, design: .rounded))
+                            Image(systemName: guest.symbol).font(.system(size: 10))
+                        }
+                        .frame(height: 15)
+                        HStack(spacing: 2) {
+                            ForEach(0..<guest.copies, id: \.self) { index in
+                                Image(systemName: index < seen ? "circle" : "circle.fill").font(.system(size: 5))
+                            }
+                        }
+                    }
+                    .foregroundStyle(CorreioStyle.color(guest))
+                    .opacity(seen == guest.copies ? 0.4 : 1)
+                    .frame(maxWidth: .infinity)
+                    .help("\(guest.name): \(guest.power)")
+                }
+            }
+            .padding(.vertical, 4)
+            .background(CorreioStyle.panel, in: .rect(cornerRadius: 9, style: .continuous))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Quem está na festa")
+        .popover(isPresented: $showsList, arrowEdge: .bottom) { GuestList(state: state).frame(width: 236, height: 400) }
+    }
+}

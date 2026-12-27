@@ -5,6 +5,15 @@ import SwiftUI
 
 typealias Move = CorreioRules.Move
 
+/// Quanto espaço a mesa tem. A janela menor com a barra lateral aberta é estreita.
+enum TableFit {
+    case roomy, compact, narrow
+
+    init(_ size: CGSize) {
+        self = size.width < 715 ? .narrow : size.width > 900 && size.height > 560 ? .roomy : .compact
+    }
+}
+
 struct CorreioTableView: View {
     let state: CorreioRules.State
     let canPlay: Bool
@@ -16,7 +25,7 @@ struct CorreioTableView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        GeometryReader { space in table(isRoomy: space.size.height > 560 && space.size.width > 900) }
+        GeometryReader { space in table(TableFit(space.size)) }
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
@@ -30,37 +39,39 @@ struct CorreioTableView: View {
             }
     }
 
-    private func table(isRoomy: Bool) -> some View {
+    private func table(_ fit: TableFit) -> some View {
         HStack(spacing: 14) {
-            VStack(spacing: 10) {
-                HStack(alignment: .top, spacing: 10) {
+            VStack(spacing: fit == .narrow ? 7 : 10) {
+                HStack(alignment: .top, spacing: fit == .narrow ? 6 : 10) {
                     ForEach(1..<state.players, id: \.self) { seat in
-                        CorreioSeatView(state: state, seat: seat, choose: chooser(seat), cardWidth: isRoomy ? 62 : 44)
+                        CorreioSeatView(state: state, seat: seat, choose: chooser(seat),
+                                        cardWidth: fit == .roomy ? 62 : fit == .compact ? 44 : 36)
                     }
                 }
+                if fit == .narrow { GuestStrip(state: state) }
                 Spacer(minLength: 0)
-                stage(newsLimit: isRoomy ? 5 : 3)
+                stage(fit)
                 Spacer(minLength: 0)
-                mine(width: isRoomy ? 150 : 104)
+                mine(fit)
             }
             .frame(maxWidth: .infinity)
-            GuestList(state: state).frame(width: isRoomy ? 236 : 200)
+            if fit != .narrow { GuestList(state: state).frame(width: fit == .roomy ? 236 : 200) }
         }
         .animation(Theme.motion, value: state.log.count)
     }
 
     // MARK: Meio da mesa
 
-    private func stage(newsLimit: Int) -> some View {
-        VStack(spacing: 8) {
+    private func stage(_ fit: TableFit) -> some View {
+        VStack(spacing: fit == .narrow ? 5 : 8) {
             Text(sentence)
-                .font(.title3.weight(.medium))
+                .font((fit == .narrow ? Font.headline : .title3).weight(.medium))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if card == nil {
                 // O que aconteceu nas últimas jogadas.
                 VStack(spacing: 2) {
-                    ForEach(Array(news.suffix(newsLimit).enumerated()), id: \.offset) { _, event in
+                    ForEach(Array(news.suffix(fit == .roomy ? 5 : 3).enumerated()), id: \.offset) { _, event in
                         Text(event.text)
                             .font(.callout)
                             .fontWeight(event.isImportant ? .semibold : .regular)
@@ -69,7 +80,7 @@ struct CorreioTableView: View {
                 }
                 .multilineTextAlignment(.center)
             }
-            choices.controlSize(.large)
+            choices(fit).controlSize(fit == .narrow ? .regular : .large)
         }
         .frame(maxWidth: .infinity)
     }
@@ -97,9 +108,11 @@ struct CorreioTableView: View {
         seats.map(name).formatted(.list(type: .and).locale(.init(identifier: "pt_BR")))
     }
 
-    @ViewBuilder private var choices: some View {
+    @ViewBuilder private func choices(_ fit: TableFit) -> some View {
+        // Sem espaço, as teclas ficam só na ajuda.
+        let showsKeys = fit != .narrow
         if canPlay, state.phase == .roundOver {
-            Button { play(.nextRound) } label: { choice("Próxima rodada", "espaço") }.buttonStyle(.glassProminent)
+            Button { play(.nextRound) } label: { choice("Próxima rodada", showsKeys ? "espaço" : nil) }.buttonStyle(.glassProminent)
         } else if canPlay, let card {
             HStack(spacing: 8) {
                 if let target {
@@ -111,19 +124,19 @@ struct CorreioTableView: View {
                             .help(guest.name)
                     }
                 } else if state.targets(of: card).contains(0) {
-                    Button { choose(0) } label: { choice("Eu", "0") }.buttonStyle(.glass)
+                    Button { choose(0) } label: { choice("Eu", showsKeys ? "0" : nil) }.buttonStyle(.glass)
                 } else if card == .crush {
-                    Button { finish(.play(.crush)) } label: { choice("Largar", "return") }.buttonStyle(.glass)
+                    Button { finish(.play(.crush)) } label: { choice("Largar", showsKeys ? "return" : nil) }.buttonStyle(.glass)
                 }
-                Button { cancel() } label: { choice("Voltar", "esc") }.buttonStyle(.glass)
+                Button { cancel() } label: { choice("Voltar", showsKeys ? "esc" : nil) }.buttonStyle(.glass)
             }
         }
     }
 
-    private func choice(_ title: String, _ key: String) -> some View {
+    private func choice(_ title: String, _ key: String?) -> some View {
         HStack(spacing: 7) {
-            Text(title)
-            Text(key).font(.caption).opacity(0.65).accessibilityHidden(true)
+            Text(title).lineLimit(1)
+            if let key { Text(key).font(.caption).opacity(0.65).accessibilityHidden(true) }
         }
     }
 
@@ -134,8 +147,9 @@ struct CorreioTableView: View {
         [state.guest(of: 0), state.phase == .play && state.turn == 0 ? state.drawnGuest : nil].compactMap { $0 }
     }
 
-    private func mine(width: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: 16) {
+    private func mine(_ fit: TableFit) -> some View {
+        let width: CGFloat = fit == .roomy ? 150 : 104
+        return HStack(alignment: .bottom, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text("Você").font(.headline)
@@ -174,7 +188,7 @@ struct CorreioTableView: View {
             }
             .frame(minWidth: width * 2 + 10, minHeight: width * 1.4)
             // Do mesmo tamanho do outro lado, para as cartas ficarem no meio.
-            Color.clear.frame(width: 60, height: 1)
+            if fit != .narrow { Color.clear.frame(width: 60, height: 1) }
         }
     }
 
