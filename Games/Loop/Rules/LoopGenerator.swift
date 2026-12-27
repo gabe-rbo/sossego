@@ -34,10 +34,15 @@ enum LoopGenerator {
         }
 
         let board = LoopBoard(size: size, clues: clues)!
-        // Tudo deduzido já prova que a solução é única. A busca completa confirma por outro caminho.
+        // Tudo deduzido já prova que a solução é única. A busca completa precisa concordar e achar o contorno sorteado.
+        let contour = Set((0..<board.edgeCount).filter { edge in
+            let (corner, _) = board.ends(of: edge)
+            let other = corner.moved(board.isHorizontal(edge) ? .up : .left)
+            return isInside(corner) != isInside(other)
+        })
         guard isDemanding(board, options.difficulty),
               LoopSolver.difficulty(of: board) == options.difficulty,
-              case .unique = LoopSolver.solutions(of: board)
+              LoopSolver.solutions(of: board) == .unique(contour)
         else { return nil }
         return board
     }

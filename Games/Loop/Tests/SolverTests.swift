@@ -26,6 +26,17 @@ import Testing
         #expect(classes.allSatisfy { $0 >= 500 })
     }
 
+    /// O contador por varredura também precisa concordar com a força bruta antes de servir de juiz.
+    @Test func sweepMatchesBruteForce() {
+        var boards = RandomBoards(seed: 2)
+        for _ in 0..<1500 {
+            let (board, expected) = boards.next()
+            #expect(SweepCounter.count(board, limit: .max) == expected.count, "\(board.rows)")
+        }
+        let blank = LoopBoard(rows: Array(repeating: ".....", count: 5))!
+        #expect(SweepCounter.count(blank, limit: .max) == 1_222_363, "sequência A140517 da OEIS")
+    }
+
     @Test func handlesDegenerateBoards() {
         func solutions(_ rows: String...) -> LoopSolver.Solutions { LoopSolver.solutions(of: LoopBoard(rows: rows)!) }
         #expect(solutions(".") == .unique([0, 1, 2, 3]))

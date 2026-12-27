@@ -19,6 +19,8 @@ private let allOptions = LoopSize.allCases.flatMap { size in
 
             let lines = try #require(uniqueSolution(of: board))
             #expect(LoopRules.status(of: solvedState(board, lines)) == .finished(.solved))
+            // Outro algoritmo, que não divide código com o solucionador, também conta uma solução só.
+            if options.size == .small || options.size == .medium && seed < 2 { #expect(SweepCounter.count(board) == 1, "\(board.rows)") }
             // A definição da dificuldade: este nível resolve e o anterior não.
             for difficulty in LoopDifficulty.allCases {
                 let outcome = LoopSolver.deduce(from: state, upTo: difficulty).outcome
