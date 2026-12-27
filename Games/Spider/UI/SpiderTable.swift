@@ -47,7 +47,7 @@ struct SpiderTable: View {
             Text(isDealBlocked ? "Preencha as colunas vazias antes de distribuir." : " ")
                 .font(.callout)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.85)
         }
         .focusable()
         .focused($isFocused)
