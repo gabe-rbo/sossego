@@ -4,11 +4,11 @@ import SuiteCore
 @_spi(Tuning) extension BuracoSkill {
     public static func of(_ level: ComputerLevel) -> BuracoSkill {
         switch level {
-        case .iniciante: BuracoSkill(remembers: false, caution: 0, foresight: 0.25, noise: 80, beam: 1, draws: 1)
-        case .casual: BuracoSkill(remembers: false, caution: 0, foresight: 0.6, noise: 50, beam: 1, draws: 2)
-        case .intermediario: BuracoSkill(remembers: false, caution: 0.3, foresight: 0.85, noise: 30, beam: 1, draws: 3)
-        case .forte: BuracoSkill(remembers: false, caution: 0.6, foresight: 1, noise: 14, beam: 2, draws: 4)
-        case .mestre: BuracoSkill(remembers: true, caution: 1, foresight: 1, noise: 0, beam: 4, draws: 8)
+        case .iniciante: BuracoSkill(remembers: false, caution: 0, foresight: 0.15, noise: 150, beam: 1, draws: 1)
+        case .casual: BuracoSkill(remembers: false, caution: 0, foresight: 0.4, noise: 100, beam: 1, draws: 2)
+        case .intermediario: BuracoSkill(remembers: false, caution: 0, foresight: 0.6, noise: 62, beam: 1, draws: 3)
+        case .forte: BuracoSkill(remembers: false, caution: 0.3, foresight: 0.75, noise: 46, beam: 2, draws: 4)
+        case .mestre: BuracoSkill(remembers: true, caution: 0.5, foresight: 1, noise: 0, beam: 4, draws: 8)
         }
     }
 }

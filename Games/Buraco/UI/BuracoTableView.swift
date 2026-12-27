@@ -283,10 +283,13 @@ struct BuracoTableView: View {
         if state.phase == .over { return state.isMatchOver ? "Partida encerrada." : "Rodada encerrada." }
         guard state.turn == 0 else { return "\(BuracoNames(state.options).turn(of: state.turn))." }
         if state.phase == .play { return "Baixe o que quiser e termine com um descarte." }
+        if state.pile.isEmpty { return "Sua vez: compre do monte." }
         // Só conta o lixo quando é a vez do jogador: a conta olha a mão de quem joga.
-        return canAct && !state.pile.isEmpty && !BuracoRules.pileMoves(in: state).isEmpty
+        return canAct && !BuracoRules.pileMoves(in: state).isEmpty
             ? "Sua vez: compre do monte. Você também pode levar o lixo."
-            : "Sua vez: compre do monte ou leve o lixo."
+            : state.options.pile == .open
+                ? "Sua vez: compre do monte ou leve o lixo."
+                : "Sua vez: compre do monte, ou use a carta de cima para levar o lixo."
     }
 
     // MARK: Placar

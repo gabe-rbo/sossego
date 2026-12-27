@@ -39,7 +39,12 @@ struct BuracoAreas: View {
     }
 
     private func title(_ team: Int, _ names: BuracoNames) -> String {
-        var parts = [names.melds(of: team), "\(state.scores[team]) pontos"]
+        // O placar da partida já está no título; aqui vale o que está na mesa agora.
+        let points = state.melds[team].reduce(0) {
+            $0 + state.options.points($1.cards) + $1.bonus(state.options)
+        }
+        var parts = [names.melds(of: team)]
+        if points > 0 { parts.append("\(points) na mesa") }
         if state.tookMorto[team] { parts.append("pegou o morto") }
         if state.needsOpening(team: team) { parts.append("primeira baixada: 75") }
         return parts.joined(separator: " · ")

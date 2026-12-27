@@ -4,7 +4,7 @@ import Foundation
 import SuiteCore
 import Testing
 
-struct Arena {
+enum Arena {
     /// Diferença de pontos por rodada a favor de `strong`, jogando cada distribuição duas vezes com os
     /// lugares trocados.
     static func duel(
@@ -53,35 +53,63 @@ struct Arena {
     }
 }
 
-@Suite struct Report {
-    @Test(arguments: 0..<3) func levels(variant: Int) async throws {
-        let (name, base) = [("fechado", Options.closed), ("aberto", .open), ("duplas", Options(table: .pairs))][variant]
-        do {
-            var options = base
-            options.target = .singleHand
-            for (weak, strong) in zip(ComputerLevel.allCases, ComputerLevel.allCases.dropFirst()) {
-                let clock = ContinuousClock.now
-                let result = try await Arena.duel(BuracoComputer(level: strong), BuracoComputer(level: weak), options: options, deals: 0..<80)
-                print("REPORT", name, strong.name, "x", weak.name, Int(result.mean), "±", Int(result.error), ContinuousClock.now - clock)
-            }
+/// Em série: cada duelo já usa quatro núcleos.
+@Suite(.serialized) struct ComputerTests {
+    /// Mesmas distribuições e lugares trocados: a diferença vem do nível, não das cartas.
+    @Test(arguments: zip(ComputerLevel.allCases, ComputerLevel.allCases.dropFirst()))
+    func eachLevelBeatsThePrevious(weak: ComputerLevel, strong: ComputerLevel) async throws {
+        let result = try await Arena.duel(
+            BuracoComputer(level: strong), BuracoComputer(level: weak),
+            options: Options(target: .singleHand), deals: 0..<140)
+        #expect(result.mean > result.error, "\(strong) x \(weak): \(result.mean) ± \(result.error)")
+    }
+
+    @Test(arguments: [Options.open, .stbl, Options(table: .pairs)])
+    func theMasterBeatsTheBeginnerInTheOtherVariants(base: Options) async throws {
+        var options = base
+        options.target = .singleHand
+        let result = try await Arena.duel(
+            BuracoComputer(level: .mestre), BuracoComputer(level: .iniciante), options: options, deals: 0..<24)
+        #expect(result.mean > 2 * result.error, "\(result.mean) ± \(result.error)")
+    }
+
+    /// Em todas as regras, joga rodadas inteiras só com jogadas aceitas e sem dar voltas para sempre.
+    @Test(arguments: everyVariant) func finishesEveryVariant(options: Options) throws {
+        for (index, level) in ComputerLevel.allCases.enumerated() {
+            let end = try Arena.playHand(options: options, seed: UInt64(index)) { _ in BuracoComputer(level: level) }
+            #expect(end.phase == .over)
         }
     }
 
-    @Test func style() throws {
-        for level in ComputerLevel.allCases {
-            var turns = 0, outs = 0, scores = 0, clean = 0, dirty = 0
-            var slowest = Duration.zero
-            for seed in 100..<130 as Range<UInt64> {
-                var last = ContinuousClock.now
-                let end = try Arena.playHand(options: Options(target: .singleHand), seed: seed, player: { _ in BuracoComputer(level: level) }) { _, move in
-                    slowest = max(slowest, ContinuousClock.now - last); last = .now
-                    if case .discard = move { turns += 1 }
-                }
-                if end.results[0].wentOut != nil { outs += 1 }
-                scores += end.scores[0] + end.scores[1]
-                for meld in end.melds.flatMap({ $0 }) where meld.isCanastra { if meld.isClean { clean += 1 } else { dirty += 1 } }
-            }
-            print("REPORT", level.name, "vezes", turns / 30, "batidas", outs, "de 30, média", scores / 60, "limpas", clean, "sujas", dirty, "pior jogada", slowest)
+    /// Trocar tudo o que o lugar não vê (monte, mortos, mãos dos adversários e do parceiro) não muda a jogada.
+    @Test(arguments: [Options.closed, .open, Options(table: .pairs)])
+    func doesNotPeek(options: Options) throws {
+        var random = SeededGenerator(seed: 99)
+        var compared = 0
+        _ = try Arena.playHand(options: options, seed: 5, player: { _ in BuracoComputer(level: .casual) }) { state, _ in
+            let seat = BuracoRules.seatToMove(in: state)!
+            let seen = BuracoRules.observation(of: state, for: seat)
+            let other = State(imagining: seen, random: &random)
+            guard other.hands != state.hands || other.stock != state.stock else { return }
+            var first = SeededGenerator(seed: 3), second = first
+            let computer = BuracoComputer(level: .mestre)
+            let real = try computer.chooseMove(from: seen, seat: seat, random: &first)
+            let swapped = try computer.chooseMove(
+                from: BuracoRules.observation(of: other, for: seat), seat: seat, random: &second)
+            #expect(real == swapped)
+            compared += 1
         }
+        #expect(compared > 20)
+    }
+
+    @Test func stopsWhenCancelled() async throws {
+        let state = try BuracoRules.newGame(options: .closed, seed: 1)
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            var random = SeededGenerator(seed: 1)
+            return try BuracoComputer(level: .mestre).chooseMove(
+                from: BuracoRules.observation(of: state, for: Seat(state.turn)), seat: Seat(state.turn), random: &random)
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
     }
 }
