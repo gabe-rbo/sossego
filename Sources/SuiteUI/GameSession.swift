@@ -238,9 +238,11 @@ public final class GameSession<R: GameRules> {
         set { store.saveOptions(newValue, for: game, rulesVersion: R.rulesVersion) }
     }
 
+    /// Grava meio segundo depois da primeira mudança. As seguintes não adiam a gravação: numa sequência rápida de
+    /// jogadas do computador, ela nunca chegaria.
     private func scheduleSave() {
         needsSave = true
-        saving?.cancel()
+        guard saving == nil else { return }
         saving = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
             if !Task.isCancelled { self?.flush() }
@@ -250,6 +252,7 @@ public final class GameSession<R: GameRules> {
     /// Grava já. Uma partida terminada não fica salva.
     public func flush() {
         saving?.cancel()
+        saving = nil
         guard needsSave, let match else { return }
         needsSave = false
         if match.status.isFinished {

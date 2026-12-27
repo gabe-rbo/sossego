@@ -121,6 +121,23 @@ private struct SlowPlayer: ComputerPlayer {
         #expect(third.state == 0 && third.options == 7)
     }
 
+    /// Uma sequência de jogadas do computador, sem meio segundo de sossego, também é gravada.
+    @Test func fastMovesDoNotPostponeSaving() async throws {
+        let first = session()
+        first.newGame(options: 7)
+        await wait { first.acceptsInput }
+        // São 18 jogadas em quase dois segundos; a partida só acaba em 21.
+        for _ in 0..<18 {
+            first.play(1)
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        // Sem `close()`: é o que sobraria se o app caísse agora.
+        let second = session()
+        second.open()
+        await wait { second.acceptsInput }
+        #expect(try #require(second.state) > 5 && second.options == 7)
+    }
+
     @Test func onlyMovesByThePlayerMakeAMatchWorthAsking() async {
         let session = session()
         #expect(session.stake == .none)
