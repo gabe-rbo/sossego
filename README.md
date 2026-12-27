@@ -1,6 +1,6 @@
 # Sossego
 
-**83 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
+**85 jogos leves para Mac, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
 sem conta, sem anúncio e de graça.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
@@ -44,12 +44,14 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Ímãs](Games/Magnets/README.md) | Ímãs e peças neutras, sem polos iguais encostados. |
 | [Laço](Games/Loop/README.md) | Trace um único laço em volta dos números. |
 | [Mapa](Games/Map/README.md) | Pinte o mapa com quatro cores, sem repetir entre vizinhas. |
+| [Maré de cores](Games/Flood/README.md) | Espalhe uma cor só pela grade toda, em poucas jogadas. |
 | [Monstros e espelhos](Games/Undead/README.md) | Descubra quem mora em cada casa pelo que se vê da borda. |
 | [Pérolas](Games/Pearl/README.md) | Passe um único fio por todas as pérolas. |
 | [Pontes](Games/Bridges/README.md) | Ligue todas as ilhas em um só arquipélago. |
 | [Rede](Games/Net/README.md) | Gire as peças até ligar a rede inteira. |
 | [Regiões numeradas](Games/Filling/README.md) | Cada número diz o tamanho da sua região. |
 | [Repetidos](Games/Singles/README.md) | Risque números até nenhum se repetir na fileira. |
+| [Resta um](Games/Pegs/README.md) | Salte sobre os pinos até sobrar um só. |
 | [Retângulos](Games/Rectangles/README.md) | Corte o papel em retângulos do tamanho certo. |
 | [Setas em Sequência](Games/Signpost/README.md) | Siga as setas e numere todas as casas. |
 | [Sudoku](Games/Sudoku/README.md) | Cada número uma vez em cada linha, coluna e bloco. |

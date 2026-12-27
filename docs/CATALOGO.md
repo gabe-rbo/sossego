@@ -46,6 +46,8 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Desigualdades (Unequal) | Lógica |
 | Monstros e espelhos (Undead) | Lógica |
 | Desembaraçar (Untangle) | Lógica |
+| Resta um (Pegs) | Lógica |
+| Maré de cores (Flood) | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |
@@ -152,9 +154,9 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 | Rede (Net) ✓ | D | Rede deslizante (Netslide) | M |
 | Quinze (Fifteen) | F | Dezesseis (Sixteen) | F |
 | Giros (Twiddle) | F | Cubo rolante (Cube) | M |
-| Inverter (Flip) | F | Inundação (Flood) | M |
+| Inverter (Flip) | F | Maré de cores (Flood) ✓ | M |
 | Mesma cor (Same Game) | M | Senha (Guess) | F |
-| Resta um (Pegs) | M | Inércia (Inertia) | D |
+| Resta um (Pegs) ✓ | M | Inércia (Inertia) | D |
 | Desembaraçar (Untangle) ✓ | M | | |
 
 ## Paciências
