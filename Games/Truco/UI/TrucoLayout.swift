@@ -43,10 +43,11 @@ struct TrucoLayout {
         // Quatro alturas de carta e o que há entre elas; nas duplas, a largura também aperta.
         let fixed = Self.controlsHeight + Self.statusHeight + Self.badgeHeight + 5 * Self.gap + 8
         let byHeight = (size.height - fixed) / 4 / 1.4
-        let byWidth = isDuel ? size.width / 6 : (size.width - 190) / 7.2
+        let byWidth = isDuel ? size.width / 6 : (size.width - 190) / 8
         metrics = CardMetrics(width: max(34, min(110, byHeight, byWidth)))
         let (width, height) = (metrics.width, metrics.height)
-        let step = metrics.width * 0.36
+        // O bastante para ver o número e o naipe de cada carta coberta em parte.
+        let step = metrics.width * 0.5
         let handWidth = width + 2 * step
 
         // Em cima, quem está na frente: a mão e, ao lado, o que jogou.

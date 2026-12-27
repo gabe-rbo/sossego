@@ -42,7 +42,7 @@ struct TrucoOverlays: View {
         .allowsHitTesting(false)
     }
 
-    private var tagSize: CGFloat { max(9, min(13, layout.metrics.width * 0.17)) }
+    private var tagSize: CGFloat { max(10, min(13, layout.metrics.width * 0.17)) }
 
     @ViewBuilder private func nickname(_ card: Card, in frame: CGRect) -> some View {
         if let name = state.options.nickname(card, vira: state.vira) {
@@ -54,7 +54,7 @@ struct TrucoOverlays: View {
         ZStack {
             // As vazas passadas recuam; a carta que manda na atual ganha um contorno e uma coroa.
             if !item.isCurrent {
-                shape.fill(.black.opacity(0.28))
+                shape.fill(.black.opacity(0.2))
                     .mask(alignment: .leading) { Rectangle().frame(width: item.visibleWidth) }
             }
             if item.isCurrent, item.isWinning, !item.isCovered {
@@ -155,7 +155,6 @@ private struct Tag: View {
             .font(.system(size: size, weight: .bold, design: .rounded))
             .foregroundStyle(Theme.onBlock)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
             .padding(.horizontal, 5)
             .padding(.vertical, 1.5)
             .background(Theme.block, in: .capsule)
