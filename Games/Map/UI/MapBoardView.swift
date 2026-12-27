@@ -148,27 +148,30 @@ struct MapBoardView: View {
 
     private func controls(isWide: Bool) -> some View {
         let columns = Array(repeating: GridItem(.fixed(48), spacing: 10), count: isWide ? 2 : 4)
-        let actions = isWide ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        let actions = isWide ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
         return VStack(spacing: isWide ? 16 : 10) {
             LazyVGrid(columns: columns, spacing: 8) { ForEach(MapColor.allCases, id: \.self, content: swatch) }
                 .fixedSize()
             actions {
-                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil") }
+                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil").frame(maxWidth: isWide ? .infinity : nil) }
                     .toggleStyle(.button)
                     .help("Anotar (N)")
-                Button("Anotar tudo", systemImage: "square.grid.2x2") {
+                Button {
                     session.play(.fillNotes)
                     isFocused = true
+                } label: {
+                    Label("Anotar tudo", systemImage: "square.grid.2x2").frame(maxWidth: isWide ? .infinity : nil)
                 }
                 .help("Anota em cada região sem cor as que nenhuma vizinha tem")
                 Toggle(isOn: Binding(get: { hasShapes }, set: { showsShapes = $0 })) {
-                    Label("Formas", systemImage: "triangle")
+                    Label("Formas", systemImage: "triangle").frame(maxWidth: isWide ? .infinity : nil)
                 }
                 .toggleStyle(.button)
                 .disabled(needsShapes)
                 .help("Mostra uma forma para cada cor")
             }
             .buttonStyle(.glass)
+            .frame(width: isWide ? 120 : nil)
         }
         .fixedSize()
         .disabled(!session.acceptsInput)
