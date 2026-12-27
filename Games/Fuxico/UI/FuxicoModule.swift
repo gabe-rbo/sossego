@@ -8,7 +8,7 @@ public enum FuxicoModule: GameModule {
     public static let info = GameInfo(
         id: "fuxico",
         title: "Fuxico",
-        tagline: "Junte retalhos franzidos dos cestos e costure a colcha mais caprichada.",
+        tagline: "Junte retalhos dos cestos e costure a colcha mais bonita.",
         family: .board,
         rules: [
             "Na sua vez, pegue **todos os fuxicos de uma cor** de um cesto. O resto do cesto vai para o centro.",

@@ -12,7 +12,7 @@ struct FuxicoLayout: Equatable {
     init(size: CGSize, players: Int) {
         self.players = players
         func fit(_ design: CGSize) -> CGFloat { min(2, max(0.3, min(size.width / design.width, size.height / design.height))) }
-        let tall = CGSize(width: 500, height: 464), broad = CGSize(width: 800, height: 430)
+        let tall = CGSize(width: 500, height: 464), broad = CGSize(width: 812, height: 430)
         let a = fit(tall), b = fit(broad)
         wide = b * b * broad.width * broad.height > a * a * tall.width * tall.height
         scale = wide ? b : a
@@ -20,7 +20,7 @@ struct FuxicoLayout: Equatable {
         offset = CGPoint(x: (size.width - design.width * scale) / 2, y: (size.height - design.height * scale) / 2)
     }
 
-    var design: CGSize { wide ? CGSize(width: 800, height: 430) : CGSize(width: 500, height: 464) }
+    var design: CGSize { wide ? CGSize(width: 812, height: 430) : CGSize(width: 500, height: 464) }
     var basketCount: Int { 2 * players + 1 }
 
     /// Do desenho para a tela.
