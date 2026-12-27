@@ -46,7 +46,8 @@ extension TracksRules {
         position.apply(state.marks.indices.filter { state.marks[$0] != .empty }.map { .init(place: $0, mark: state.marks[$0]) })
         while let step = position.nextStep(upTo: .hard) {
             position.apply(step.changes)
-            // Só o que muda para o jogador: um trilho já diz que a casa tem trilho, e uma casa sem trilho não precisa de mais nada.
+            // Só o que muda para o jogador: um trilho já diz que a casa tem trilho, e em volta de uma casa vazia ou
+            // completa não há mais o que fechar.
             let changes = step.changes.filter { isNews($0, to: state) }
             if changes.isEmpty { continue }
             var line = step.line, evidence = step.evidence
@@ -72,7 +73,8 @@ extension TracksRules {
             return change.mark == .blocked || state.directions(at: board.size.point(change.place - board.edgeCount)).isEmpty
         }
         let (a, b) = board.ends(of: change.place)
-        return change.mark == .track || [a, b].allSatisfy { state.marks[state.place(ofCell: $0)] != .blocked }
+        return change.mark == .track
+            || [a, b].allSatisfy { state.marks[state.place(ofCell: $0)] != .blocked && state.directions(at: $0).count < 2 }
     }
 
     private static func explanation(
@@ -84,8 +86,8 @@ extension TracksRules {
         let cells = number == 1 ? "1 casa com trilho" : "\(number) casas com trilho"
         switch step.technique {
         case .cellComplete:
-            return "O trilho da casa destacada já entra e sai. "
-                + (isSingle ? "O outro lado fica fechado." : "Os outros lados ficam fechados.")
+            // Só prepara as outras conclusões: `isNews` não deixa virar dica.
+            return "O trilho da casa destacada já entra e sai. Os outros lados ficam fechados."
         case .cellNeedsBoth:
             return "O trilho da casa destacada precisa entrar e sair, e só pode ser por aqui."
         case .deadEnd:

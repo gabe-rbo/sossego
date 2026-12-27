@@ -55,8 +55,14 @@ struct TracksBoardView: View {
         let wanted: TracksMark = isBlock ? .blocked : .track
         if state.marks[edge] == wanted {
             play([.init(place: edge, mark: .empty)])
+        } else if !isBlock {
+            play(lay([edge]))
         } else {
-            play(isBlock ? [.init(place: edge, mark: .blocked)] : lay([edge]))
+            // Em volta de uma casa vazia ou completa, a anotação não diria nada, e o desenho não a mostra.
+            let (a, b) = state.board.ends(of: edge)
+            if [a, b].allSatisfy({ state.marks[state.place(ofCell: $0)] != .blocked && state.directions(at: $0).count < 2 }) {
+                play([.init(place: edge, mark: .blocked)])
+            }
         }
     }
 

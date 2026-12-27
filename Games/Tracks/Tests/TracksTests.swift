@@ -275,6 +275,13 @@ private func solved(_ board: TracksBoard, _ tracks: Set<Int>) -> TracksState {
         var count = 0
         while let hint = TracksRules.hint(for: state) {
             if case .deduction(let technique) = hint.reason { #expect(technique.difficulty <= options.difficulty) } else { Issue.record("\(hint.reason)") }
+            // Uma passagem fechada só aparece no desenho entre casas que ainda podem receber trilho.
+            for change in hint.move.changes where change.place < state.board.edgeCount && change.mark == .blocked {
+                let (a, b) = state.board.ends(of: change.place)
+                for cell in [a, b] {
+                    #expect(state.directions(at: cell).count < 2 && state.marks[state.place(ofCell: cell)] != .blocked, "\(hint)")
+                }
+            }
             state = try #require(TracksRules.applying(hint.move, to: state), "\(hint)")
             count += 1
             try #require(count < 400)
