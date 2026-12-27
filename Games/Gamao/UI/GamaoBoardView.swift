@@ -81,7 +81,7 @@ struct GamaoBoardView: View {
                                   cornerRadius: unit * 0.2), with: .color(GamaoStyle.marker))
             }
             context.draw(
-                Text("\(point)").font(.system(size: max(9, unit * 0.34), weight: .semibold, design: .rounded))
+                Text("\(point)").font(.system(size: max(10, unit * 0.34), weight: .semibold, design: .rounded))
                     .foregroundStyle(marks.last.contains(.point(point)) ? Color.black : GamaoStyle.label),
                 at: CGPoint(x: frame.midX, y: y))
         }

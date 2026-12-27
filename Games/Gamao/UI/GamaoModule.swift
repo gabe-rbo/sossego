@@ -138,7 +138,7 @@ struct GamaoRulesForm: View {
             .fixedSize()
             if scoring.target == 1 {
                 Text("O dado de dobrar precisa de partidas com mais de 1 ponto.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         }
         .padding(16)
