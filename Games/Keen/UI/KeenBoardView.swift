@@ -1,0 +1,188 @@
+import KeenRules
+import LatinKit
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+/// O tabuleiro e a fileira de números. A casa escolhida vive aqui: o teclado e os botões agem nela.
+struct KeenBoardView: View {
+    let state: KeenState
+    let hint: LatinHint?
+    let session: GameSession<KeenRules>
+    let requestHint: () -> Void
+
+    @State private var selected: Int?
+    @State private var isNoting = false
+    @FocusState private var isFocused: Bool
+
+    private var side: Int { state.board.side }
+
+    var body: some View {
+        GeometryReader { proxy in
+            // Os botões ficam onde o tabuleiro perde menos: ao lado em janelas largas, embaixo nas altas.
+            let isWide = proxy.size.width - 150 > proxy.size.height - 104
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 14))
+            layout {
+                board
+                if !state.isSolved { controls(isWide: isWide) }
+            }
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: [.down, .repeat], action: handle)
+        .onAppear { isFocused = true }
+        .onChange(of: state.board) {
+            selected = nil
+            isFocused = true
+        }
+        // A dica leva o olhar para a casa de que ela fala.
+        .onChange(of: hint) { _, hint in
+            if let target = hint?.targets.first { selected = target }
+        }
+    }
+
+    // MARK: Tabuleiro
+
+    private var board: some View {
+        GeometryReader { proxy in
+            let layout = KeenLayout(side: side, fitting: proxy.size)
+            let painter = KeenPainter(state: state, layout: layout, selected: selected, hint: hint)
+
+            Canvas { context, _ in painter.draw(&context) }
+                .frame(width: layout.length, height: layout.length)
+                .contentShape(.rect)
+                .gesture(SpatialTapGesture().onEnded { tap in
+                    isFocused = true
+                    if let cell = layout.cell(at: tap.location) { selected = cell }
+                })
+                .accessibilityLabel("Tabuleiro de Contas cercadas")
+                .accessibilityChildren { accessibleCells(layout) }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    private func accessibleCells(_ layout: KeenLayout) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(state.entries.values.indices, id: \.self) { cell in
+                let frame = layout.rect(cell)
+                Rectangle()
+                    .frame(width: frame.width, height: frame.height)
+                    .offset(x: frame.minX, y: frame.minY)
+                    .accessibilityLabel(label(cell))
+                    .accessibilityAddTraits(selected == cell ? .isSelected : [])
+                    .accessibilityAction { selected = cell }
+            }
+        }
+    }
+
+    private func label(_ cell: Int) -> String {
+        var parts = ["Linha \(cell / side + 1), coluna \(cell % side + 1)"]
+        let entries = state.entries
+        if entries.values[cell] != 0 {
+            parts.append("\(entries.values[cell])")
+            if entries.conflicts.contains(cell) { parts.append("repetido") }
+        } else if !entries.notes[cell].isEmpty {
+            parts.append("vazia, anotações \(entries.notes[cell].digits.map(String.init).joined(separator: ", "))")
+        } else {
+            parts.append("vazia")
+        }
+        let index = state.board.cageIndex[cell]
+        let cage = state.board.cages[index]
+        parts.append(cage.operation == nil ? "sozinha, conta \(cage.result)" : "cercado \(cage.label) de \(cage.cells.count) casas")
+        switch state.status(ofCage: index) {
+        case .open: break
+        case .satisfied: parts.append("conta certa")
+        case .wrong: parts.append("conta errada")
+        }
+        if hint?.targets.contains(cell) == true { parts.append("indicada pela dica") }
+        return parts.joined(separator: ", ")
+    }
+
+    // MARK: Botões
+
+    private func controls(isWide: Bool) -> some View {
+        let numbers = Array(repeating: GridItem(.fixed(48), spacing: 6), count: isWide ? 2 : side)
+        let actions = isWide ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(spacing: isWide ? 16 : 10) {
+            LazyVGrid(columns: numbers, spacing: 6) {
+                ForEach(1...side, id: \.self) { digit in
+                    let left = state.entries.remaining[digit - 1]
+                    Button {
+                        enter(digit)
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded)
+                            Text("\(left)").font(.caption2).foregroundStyle(.secondary)
+                        }
+                        .frame(width: 26, height: 38)
+                    }
+                    .buttonStyle(.glass)
+                    .opacity(left == 0 ? 0.45 : 1)
+                    .accessibilityLabel("Número \(digit), faltam \(left)")
+                }
+            }
+            .fixedSize()
+            actions {
+                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil") }
+                    .toggleStyle(.button)
+                    .help("Anotar (N)")
+                Button("Apagar", systemImage: "eraser", action: erase)
+                    .help("Apagar (Delete)")
+                Button("Anotar tudo", systemImage: "square.grid.3x3") {
+                    session.play(.fillNotes)
+                    isFocused = true
+                }
+                .help("Escreve em cada casa vazia os números que ainda não estão na linha nem na coluna")
+            }
+            .buttonStyle(.glass)
+        }
+        .fixedSize()
+        .disabled(!session.acceptsInput)
+    }
+
+    // MARK: Ações
+
+    private func enter(_ digit: Int) {
+        isFocused = true
+        guard let selected else { return }
+        session.play(isNoting ? .toggleNote(cell: selected, digit: digit) : .place(cell: selected, digit: digit))
+    }
+
+    private func erase() {
+        isFocused = true
+        if let selected { session.play(.erase(cell: selected)) }
+    }
+
+    private func move(_ rows: Int, _ columns: Int) {
+        guard let current = selected else {
+            selected = 0
+            return
+        }
+        let row = min(side - 1, max(0, current / side + rows)), column = min(side - 1, max(0, current % side + columns))
+        selected = row * side + column
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        switch press.key {
+        case .upArrow: move(-1, 0)
+        case .downArrow: move(1, 0)
+        case .leftArrow: move(0, -1)
+        case .rightArrow: move(0, 1)
+        case .delete, .deleteForward: erase()
+        default:
+            if let digit = Int(press.characters), (1...side).contains(digit) {
+                if press.phase == .down { enter(digit) }
+                return .handled
+            }
+            switch press.characters.lowercased() {
+            case "n": if press.phase == .down { isNoting.toggle() }
+            case "h": if press.phase == .down { requestHint() }
+            case "0", " ", "\u{7F}", "\u{8}": erase()
+            default: return .ignored
+            }
+        }
+        return .handled
+    }
+}

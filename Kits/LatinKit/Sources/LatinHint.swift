@@ -18,7 +18,7 @@ public struct LatinHint: PuzzleHint, Equatable {
     public var evidence: [Int] = []
     /// As pistas que justificam.
     public var clues: [Int] = []
-    public let explanation: String
+    public var explanation: String
 
     /// O próximo passo a partir do que o jogador escreveu, com `solution` já provada como única.
     ///
