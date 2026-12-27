@@ -9,7 +9,7 @@ public enum TowersModule: GameModule {
     public static let info = GameInfo(
         id: "towers",
         title: "Torres",
-        tagline: "Levante uma cidade que mostre o número certo de torres de cada lado.",
+        tagline: "Mostre o número certo de torres de cada lado da cidade.",
         family: .logic,
         rules: [
             "Cada casa tem uma torre, e o número é a **altura** dela.",
