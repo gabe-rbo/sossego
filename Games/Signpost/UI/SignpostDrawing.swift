@@ -48,6 +48,10 @@ struct SignpostPainter {
             context.fill(tile(cell), with: .color(color))
             if analysis.conflicts.contains(cell) { context.fill(tile(cell), with: .color(Theme.error.opacity(0.16))) }
             if targets.contains(cell) { context.fill(tile(cell), with: .color(Theme.selection.opacity(0.16))) }
+            // O fundo cheio separa a casa escolhida, e as da dica, do cursor do teclado, que é só um contorno.
+            if cell == source || (preview == nil && (cell == hint?.from || cell == hint?.to)) {
+                context.fill(tile(cell), with: .color((hint?.reason == .mistake && cell != source ? Theme.error : Theme.selection).opacity(0.36)))
+            }
             context.stroke(tile(cell), with: .color(Theme.line), lineWidth: 1)
         }
 

@@ -58,9 +58,11 @@ extension SignpostRules {
         case .onlyPrevious where (0..<board.count).count(where: { board.targets(of: $0).contains(step.to) }) == 1:
             "Nenhuma outra seta aponta para a casa marcada."
         case .onlyNext:
-            "Esta seta só pode levar à casa marcada. As outras no caminho já têm quem venha antes ou não combinam com os números."
+            "Esta seta só pode levar à casa marcada. As outras no caminho já têm quem venha antes, "
+                + "fechariam um círculo ou não combinam com os números."
         case .onlyPrevious:
-            "Só esta seta pode trazer até a casa marcada. As outras que apontam para ela já têm destino ou não combinam com os números."
+            "Só esta seta pode trazer até a casa marcada. As outras que apontam para ela já têm destino, "
+                + "fechariam um círculo ou não combinam com os números."
         case .counting:
             step.isBackward
                 ? "Conte as casas que faltam entre os números conhecidos: só esta seta chega à casa marcada na hora certa."
