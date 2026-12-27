@@ -93,9 +93,16 @@ jobs:
           cd $pasta
           swift build --build-system native --build-tests 2>&1 | Tee-Object compilar.txt | Select-Object -Last 5
           if ($LASTEXITCODE) { (Select-String -Path compilar.txt -Pattern 'error:').Line | Select-Object -Unique -First 60; exit 1 }
-          swift test --build-system native --skip-build 2>&1 | Tee-Object testar.txt | Select-Object -Last 80
+          # Fora do Windows, a conexão dele não sabe procurar na rede; esses testes só valem lá.
+          $sem = if ($IsWindows) { @() } else { '--skip', 'NetworkTests' }
+          swift test --build-system native --skip-build @sem 2>&1 | Tee-Object testar.txt | Select-String -Pattern '✘|↳|Test run|Fatal|fatal|unexpected|chave:|anúncio:' | ForEach-Object Line
           if ($LASTEXITCODE) { exit 1 }
           if (-not (Select-String -Path testar.txt -Pattern 'Test run with [1-9]\d* test')) { "Nenhum teste rodou."; exit 1 }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: salas-${{ matrix.maquina }}
+          path: ${{ runner.temp }}/s/*.txt
 
   janela:
     if: inputs.parte == 'janela' || inputs.parte == 'instalador'

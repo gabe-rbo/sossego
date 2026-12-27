@@ -121,7 +121,7 @@ static void WINAPI browsed(DWORD status, PVOID context, PDNS_RECORD records) {
             if (record->wType != DNS_TYPE_PTR || record->dwTtl == 0) continue;
             DNS_SERVICE_RESOLVE_REQUEST request = {};
             request.Version = DNS_QUERY_REQUEST_VERSION1;
-            request.QueryName = record->Data.PTR.pNameHost;
+            request.QueryName = reinterpret_cast<PWSTR>(record->Data.PTR.pNameHost);
             request.pResolveCompletionCallback = resolved;
             auto *own = new std::shared_ptr<BrowseState>(*state);
             request.pQueryContext = own;
