@@ -162,7 +162,7 @@ struct ShopBar: View, Equatable {
                 Text("\(kind.price)").font(.caption.weight(.semibold).monospacedDigit())
             }
             .frame(width: 44, height: 56)
-            .opacity(isAffordable ? 1 : 0.4)
+            .available(isAffordable)
             .foregroundStyle(Theme.ink)
             .background(Theme.cell, in: .rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(isChosen ? Theme.selection : Theme.line, lineWidth: isChosen ? 3 : 1) }
@@ -180,13 +180,13 @@ struct ShopBar: View, Equatable {
         if let kind {
             VStack(alignment: .leading, spacing: 1) {
                 Text(kind.name).font(.headline)
-                Text(kind.note).lineLimit(2).minimumScaleFactor(0.85)
-                Text(summary(kind.stats(level: 1))).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                Text(kind.note).lineLimit(2)
+                Text(summary(kind.stats(level: 1))).foregroundStyle(.secondary).lineLimit(1)
             }
             .font(.caption)
         } else {
             Text("Escolha uma torre e clique no quintal. Arraste para erguer uma parede inteira.")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(3).minimumScaleFactor(0.8)
+                .font(.callout).foregroundStyle(.secondary).lineLimit(3).minimumScaleFactor(0.85)
         }
     }
 
@@ -199,7 +199,6 @@ struct ShopBar: View, Equatable {
             }
             .font(.caption)
             .lineLimit(2)
-            .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
             Group {
                 if let price = tower.upgradePrice {

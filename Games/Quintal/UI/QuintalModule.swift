@@ -87,11 +87,11 @@ private struct QuintalScreen: View {
         Picker("Dificuldade", selection: options.difficulty) {
             ForEach(Difficulty.allCases, id: \.self) { Text($0.name).tag($0) }
         }
-        Text(options.wrappedValue.difficulty.note).font(.caption).foregroundStyle(.secondary)
+        Text(options.wrappedValue.difficulty.note).font(.subheadline).foregroundStyle(.secondary)
         Picker("Modo", selection: options.mode) {
             ForEach(Mode.allCases, id: \.self) { Text($0.name).tag($0) }
         }
-        Text(options.wrappedValue.mode.note).font(.caption).foregroundStyle(.secondary)
+        Text(options.wrappedValue.mode.note).font(.subheadline).foregroundStyle(.secondary)
         Picker("Quintal", selection: options.yard) {
             ForEach(Yard.allCases, id: \.self) { Text($0.name).tag($0) }
         }
