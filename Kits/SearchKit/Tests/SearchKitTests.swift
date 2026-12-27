@@ -87,4 +87,13 @@ private struct Sticks: SearchPosition {
             #expect(result.pick(margin: 500, random: &random) == Sticks.Move(fromA: true, count: 3))
         }
     }
+
+    /// A vez muda um bit só, então trocar a vez e uma peça ao mesmo tempo não pode dar a mesma chave.
+    @Test func keysTellTurnAndPiecesApart() {
+        var keys: Set<UInt64> = []
+        for turn in 0..<4 as Range<UInt64> {
+            for pieces in 0..<4096 as Range<UInt64> { keys.insert(mixKey(mixKey(turn, pieces), 0)) }
+        }
+        #expect(keys.count == 4 * 4096)
+    }
 }

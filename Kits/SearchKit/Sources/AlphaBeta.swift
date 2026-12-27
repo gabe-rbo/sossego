@@ -305,9 +305,10 @@ extension AlphaBeta.Result {
     }
 }
 
-/// Acrescenta `value` a uma chave, com a mistura final do SplitMix64 (domínio público).
+/// Acrescenta `value` a uma chave, com a mistura final do SplitMix64 (domínio público). A multiplicação separa os dois
+/// lados: sem ela, `mixKey(0, 1)` e `mixKey(1, 0)` seriam iguais.
 @inlinable public func mixKey(_ seed: UInt64, _ value: UInt64) -> UInt64 {
-    var z = (seed ^ value) &+ 0x9E37_79B9_7F4A_7C15
+    var z = ((seed &* 0xD6E8_FEB8_6659_FD93) ^ value) &+ 0x9E37_79B9_7F4A_7C15
     z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
     z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
     return z ^ (z >> 31)
