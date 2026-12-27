@@ -130,6 +130,16 @@ Para o jogo ficar leve:
   ```
 
   No Arraial isso baixou o uso de CPU de 48% para cerca de 30% de um núcleo na mesma onda.
+- Uma cor de `Theme` ou `Color(light:dark:)` procura a aparência do sistema a cada preenchimento. Se o `Canvas`
+  é refeito a cada quadro e pinta muitas formas, resolva cada cor uma vez no começo do quadro e use o resultado:
+
+  ```swift
+  let paper = context.resolve(.color(Theme.cell))
+  for piece in pieces { context.fill(piece.path, with: paper) }
+  ```
+
+- Botões de vidro custam caro para refazer. Deixe-os fora do `Live` que mostra os pontos. No Bondes, isso e as
+  cores resolvidas baixaram o uso de 32% para 15% de um núcleo.
 - Meça jogando e compare com o Quebra-muro na mesma hora e no mesmo Mac. A porcentagem sozinha engana: o Mac
   muda a velocidade do processador conforme a carga, e o mesmo jogo já deu 11% e 31%.
 
@@ -187,6 +197,10 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 - O app pode vir a ser distribuído. De um jogo comercial, aproveite só a mecânica: nome, desenho, textos,
   personagens, fases e mapas são nossos. Não cite o nome original no app.
 - Desenhe tudo em código. Não use `Bundle.module` nem imagens de terceiros.
+- Som: use `ChimeKit` (escreva o nome em `Kits.txt`), que calcula sons curtos na hora, sem arquivo de áudio.
+  Guarde um `Chimes()` em `@State` na tela do jogo e chame `play(.pluck, note: pentatonic(3))`. As vozes são
+  `.pluck`, `.bell`, `.wood` e `.low`. O som nasce desligado: ponha um botão que mude `isEnabled` e chame `rest()` em
+  `onDisappear`, como no Bondes.
 - Textos em português do Brasil. Sem anúncios, contas, compras ou som que comece sozinho.
 
 ## 4. Testar
