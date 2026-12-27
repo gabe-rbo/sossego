@@ -106,7 +106,7 @@ public struct LabeledContent<Content: View>: View {
     public init(_ title: String, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(spacing: 12) {
             Text(title)
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 6) { content }

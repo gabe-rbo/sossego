@@ -225,8 +225,12 @@ jobs:
           using System; using System.Runtime.InteropServices;
           public static class Rato {
             public struct Canto { public int Esquerda, Alto, Direita, Baixo; }
-            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern int GetSystemMetrics(int qual);
             [DllImport("user32.dll")] public static extern void mouse_event(uint acao, uint x, uint y, uint dado, UIntPtr nada);
+            // SetCursorPos só muda o ponteiro de lugar, sem avisar o programa que o mouse andou.
+            public static void Mover(double x, double y) {
+              mouse_event(0x8001, (uint)Math.Ceiling(x * 65536 / GetSystemMetrics(0)), (uint)Math.Ceiling(y * 65536 / GetSystemMetrics(1)), 0, UIntPtr.Zero);
+            }
             [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr janela);
             [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr janela, int qual, out Canto canto, int tamanho);
           }
@@ -239,15 +243,16 @@ jobs:
             $borda = if ($x -lt 0) { $c.Direita } else { $c.Esquerda }
             return [int]($borda + $x * $escala), [int]($c.Alto + $y * $escala)
           }
-          function Apertar($app, $x, $y, $ateX = $null, $ateY = $null) {
+          function Apertar($app, $x, $y, $ateX = $null, $ateY = $null, $foto = '') {
             $de = Lugar $app $x $y
-            [Rato]::SetCursorPos($de[0], $de[1]) | Out-Null; Start-Sleep -Milliseconds 200
+            [Rato]::Mover($de[0], $de[1]); Start-Sleep -Milliseconds 200
             [Rato]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80
             if ($null -ne $ateX) {
               $ate = Lugar $app $ateX $ateY
               foreach ($k in 1..20) {
-                [Rato]::SetCursorPos([int]($de[0] + ($ate[0] - $de[0]) * $k / 20), [int]($de[1] + ($ate[1] - $de[1]) * $k / 20)) | Out-Null
+                [Rato]::Mover($de[0] + ($ate[0] - $de[0]) * $k / 20, $de[1] + ($ate[1] - $de[1]) * $k / 20)
                 Start-Sleep -Milliseconds 30
+                if ($foto -and $k -eq 10) { Fotografar "$foto-no-meio" }
               }
             }
             [Rato]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 1200
@@ -275,9 +280,10 @@ jobs:
             if ($app.HasExited) { $script:falhas++ } else { Stop-Process $app }
           }
           Experimentar ''
-          # No tabuleiro: funda um rancho, abre um menu e traça uma rua. Só na escala de 100%, em que os lugares são conhecidos.
+          # No tabuleiro: funda um rancho, abre um menu, traça uma rua e uma linha de bonde e leva uma carta a outra coluna. Só na escala de 100%, em que os lugares são conhecidos.
           $noTabuleiro = @{ rincao = { Apertar $app 364 487; Apertar $app 498 567 }; xepa = { Apertar $app 126 506 }
-            alvara = { [System.Windows.Forms.SendKeys]::SendWait('1'); Start-Sleep 1; Apertar $app 260 330 480 330 } }
+            alvara = { [System.Windows.Forms.SendKeys]::SendWait('1'); Start-Sleep 1; Apertar $app 260 330 480 330 'tabuleiro-alvara' }
+            bondes = { Apertar $app 710 234 787 460 'tabuleiro-bondes' }; klondike = { Apertar $app 815 450 678 450 'tabuleiro-klondike' } }
           foreach ($jogo in $noTabuleiro.Keys) {
             if ($jogos -notcontains $jogo) { continue }
             $env:SOSSEGO_JOGO = $jogo
