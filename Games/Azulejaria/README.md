@@ -19,11 +19,11 @@ Monte uma fábrica de azulejos que trabalha sozinha, da jazida ao depósito. Nã
 | --- | --- |
 | 1. Piso da padaria | Serra e Entulho |
 | 2. Rodapé da escola | Repartidor |
-| 3. Beiral do coreto | túnel |
-| 4. Balcão do armazém | torno |
-| 5. Degraus da ladeira | prensa |
-| 6. Banco da praça | esmalte |
-| 9. Fonte do largo | misturador |
+| 3. Beiral do coreto | Túnel |
+| 4. Balcão do armazém | Torno |
+| 5. Degraus da ladeira | Prensa |
+| 6. Banco da praça | Esmalte |
+| 9. Fonte do largo | Misturador |
 
 ## Controles
 
