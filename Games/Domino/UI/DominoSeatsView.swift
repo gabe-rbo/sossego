@@ -39,7 +39,7 @@ struct DominoSeatsView: View {
         }
         .monospacedDigit()
         .lineLimit(1)
-        .minimumScaleFactor(0.7)
+        .minimumScaleFactor(0.92)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Placar: \(names.team(0)) \(state.scores[0]), \(names.team(1)) \(state.scores[1]). "
             + "Partida até \(state.options.target). Rodada \(state.roundNumber).")
@@ -55,7 +55,7 @@ struct DominoSeatsView: View {
         return Text(names.seat(seat))
             .font(.system(size: 11, weight: .semibold))
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.92)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .background(isTurn ? Theme.cell : .clear, in: .capsule)

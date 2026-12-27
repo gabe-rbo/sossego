@@ -154,7 +154,7 @@ struct DominoTableView: View {
                                       style: StrokeStyle(lineWidth: isMarked ? 4 : 2.5, dash: isMarked ? [] : [5, 3]))
                         .overlay {
                             Image(systemName: side == .left ? "arrowtriangle.left.fill" : "arrowtriangle.right.fill")
-                                .font(.system(size: max(9, fit.scale * 0.4)))
+                                .font(.system(size: max(10, fit.scale * 0.4)))
                                 .foregroundStyle(.primary)
                         }
                         .frame(width: slot.width, height: slot.height)
@@ -204,7 +204,7 @@ struct DominoTableView: View {
                                width: short, height: 2 * short)
             DominoTileView(first: tile.low, second: tile.high, isVertical: true, short: short)
                 .overlay {
-                    if isMyTurn, !fits { DominoStyle.shape(short).fill(.black.opacity(0.45)) }
+                    if isMyTurn, !fits { DominoStyle.shape(short).fill(.black.opacity(0.25)) }
                     if isSelected { DominoStyle.shape(short).strokeBorder(Theme.selection, lineWidth: 3) }
                     if isCursorVisible, isFocused, isMyTurn, index == cursor {
                         DominoStyle.shape(short).inset(by: -3)
