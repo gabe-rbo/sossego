@@ -74,7 +74,7 @@ struct ReversiBoard: View {
 
     /// Letras e números discretos nas bordas, para ler a lista de jogadas.
     private func drawCoordinates(_ context: inout GraphicsContext, _ metrics: GridMetrics) {
-        let font = Font.system(size: max(8, metrics.cell * 0.14), weight: .semibold, design: .rounded)
+        let font = Font.system(size: max(10, metrics.cell * 0.14), weight: .semibold, design: .rounded)
         let margin = metrics.cell * 0.05
         for index in 0..<position.side {
             let name = GridPoint(index, index).reversiName
