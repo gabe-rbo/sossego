@@ -2,7 +2,7 @@
 
 ## No Mac
 
-Precisa de um Mac com **Apple Silicon** (M1 ou mais novo) e **macOS 26** ou mais novo. São cerca de 45 MB.
+Precisa de um Mac com **Apple Silicon** (M1 ou mais novo) e **macOS 26** ou mais novo. O download tem cerca de 13 MB, e o app ocupa 45 MB.
 
 O app não tem a verificação da Apple, chamada notarização, porque ela exige uma conta paga de desenvolvedor. Por isso o
 macOS avisa na primeira vez que você abre. Escolha um dos dois jeitos.
