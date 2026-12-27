@@ -1,0 +1,296 @@
+import CardCore
+import CardUI
+import FairRules
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+/// A mesa: o placar à esquerda, as prendas em cima e, embaixo, a rodada ou a barraca.
+struct FairBoard: View {
+    let state: FairState
+    let session: GameSession<FairRules>
+
+    enum Order: String { case rank, suit }
+
+    @State private var selected: Set<Card> = []
+    @AppStorage("fair-ordem") private var order = Order.rank
+    /// Quantas parcelas da conta já apareceram; `nil` quando não está contando.
+    @State private var counting: Int?
+    /// A prenda cujo quadro está aberto.
+    @State private var openTrinket: Int?
+    @State private var isShowingHands = false
+    @State private var isShowingDeck = false
+    @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var hand: [FairCard] {
+        let suitFirst = order == .suit
+        return state.hand.compactMap(state.card).sorted { a, b in
+            func key(_ card: FairCard) -> (Int, Int, Int) {
+                let rank = card.card.rank!, height = rank == .ace ? 14 : rank.rawValue
+                let suit = card.card.suit!.rawValue
+                return suitFirst ? (suit, height, card.card.deck) : (height, suit, card.card.deck)
+            }
+            return key(a) > key(b)
+        }
+    }
+
+    /// As escolhidas, na ordem em que aparecem na mão: é a ordem em que contam.
+    private var chosen: [Card] { hand.map(\.card).filter(selected.contains) }
+
+    private var isRoundShown: Bool { !state.isShopping || counting != nil }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            scorePanel
+            VStack(spacing: 12) {
+                trinketRow
+                if state.pending != nil {
+                    FairPicker(state: state, session: session)
+                } else if isRoundShown {
+                    round
+                } else {
+                    FairShop(state: state, session: session)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .focusable()
+        .focused($isFocused)
+        .focusEffectDisabled()
+        .onKeyPress(action: handle)
+        .onAppear { isFocused = true }
+        .onChange(of: state.hand) { selected.formIntersection(state.hand) }
+        .onChange(of: state.handsPlayed) { old, new in
+            // Desfazer não reconta; só uma mão nova.
+            if new == old + 1 { count() } else { counting = nil }
+        }
+    }
+
+    // MARK: Placar
+
+    private var scorePanel: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Noite \(state.night) de \(FairState.nights)").font(.headline)
+            Text("\(state.stage.name) · meta \(state.target.formatted())").font(.subheadline)
+            Text(shownScore.formatted())
+                .font(.system(size: 34, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .accessibilityLabel("Pontos da rodada: \(shownScore)")
+            ProgressView(value: Double(min(shownScore, state.target)), total: Double(max(1, state.target)))
+            if !isRoundShown {
+                Text("A seguir: \(nextRound.stage.name) · meta \(nextRound.target.formatted())")
+                    .font(.subheadline.weight(.semibold))
+            }
+            LabeledContent("Mãos", value: "\(state.handsLeft)")
+            LabeledContent("Descartes", value: "\(state.discardsLeft)")
+            LabeledContent("Dinheiro", value: "R$ \(state.money)")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(state.stage == .auction ? "Leilão: \(state.auctioneer.name)"
+                     : "No leilão desta noite: \(state.auctioneer.name)")
+                    .font(.caption.weight(.semibold))
+                Text(state.auctioneer.text).font(.caption)
+            }
+            .foregroundStyle(state.rule == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.error))
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("Tipos de mão", systemImage: "list.number") { isShowingHands = true }
+                .popover(isPresented: $isShowingHands) { FairHandList(state: state) }
+            Button("Baralho (\(state.deck.count))", systemImage: "rectangle.stack") { isShowingDeck = true }
+                .popover(isPresented: $isShowingDeck) { FairDeckList(state: state) }
+        }
+        .buttonStyle(.glass)
+        .frame(width: 180)
+    }
+
+    private var shownScore: Int {
+        guard counting != nil, let tally = state.lastTally else { return state.score }
+        return state.score - tally.total
+    }
+
+    private var nextRound: (stage: Stage, target: Int) {
+        let next = Stage(rawValue: state.stage.rawValue + 1)
+        let stage = next ?? .popcorn
+        let night = min(FairState.nights, next == nil ? state.night + 1 : state.night)
+        let rule = stage == .auction ? state.auctioneer : nil
+        return (stage, FairRules.target(night: night, stage: stage, difficulty: state.difficulty, rule: rule))
+    }
+
+    // MARK: Prendas
+
+    private var trinketRow: some View {
+        let lit: Int? =
+            if let counting, counting > 0, let tally = state.lastTally, counting <= tally.steps.count,
+               case .trinket(let slot) = tally.steps[counting - 1].source { slot } else { nil }
+        return HStack(spacing: 8) {
+            ForEach(0..<FairState.trinketSlots, id: \.self) { slot in
+                if state.trinkets.indices.contains(slot) {
+                    let owned = state.trinkets[slot]
+                    Button { openTrinket = slot } label: {
+                        TrinketTile(kind: owned.kind, counter: owned.counter, isActive: lit == slot)
+                    }
+                    .buttonStyle(.plain)
+                    .help("\(owned.kind.name): \(owned.kind.text)")
+                    .popover(isPresented: Binding(get: { openTrinket == slot }, set: { if !$0 { openTrinket = nil } })) {
+                        details(slot, owned)
+                    }
+                } else {
+                    Text("Vaga")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: 112)
+                        .frame(height: 92)
+                        .background {
+                            RoundedRectangle(cornerRadius: 12)
+                                .strokeBorder(Theme.faintInk, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        }
+                        .accessibilityLabel("Vaga de prenda livre")
+                }
+            }
+        }
+    }
+
+    private func details(_ slot: Int, _ owned: OwnedTrinket) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(owned.kind.name).font(.headline)
+            Text(owned.kind.rarity.name).font(.caption).foregroundStyle(owned.kind.tint)
+            Text(owned.kind.text).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Mover para a esquerda", systemImage: "arrow.left") {
+                    if session.play(.shift(slot, by: -1)) { openTrinket = slot - 1 }
+                }
+                .disabled(slot == 0)
+                Button("Mover para a direita", systemImage: "arrow.right") {
+                    if session.play(.shift(slot, by: 1)) { openTrinket = slot + 1 }
+                }
+                .disabled(slot >= state.trinkets.count - 1)
+                Spacer()
+                Button("Vender por R$ \(owned.kind.sellPrice)") {
+                    openTrinket = nil
+                    session.play(.sell(slot))
+                }
+            }
+            .labelStyle(.iconOnly)
+        }
+        .padding(14)
+        .frame(width: 280)
+    }
+
+    // MARK: Rodada
+
+    private var round: some View {
+        GeometryReader { proxy in
+            let cards = hand
+            let width = max(38, min(96, (proxy.size.width - 40) / CGFloat(max(8, cards.count)) - 6))
+            VStack(spacing: 10) {
+                FairCounter(state: state, selection: chosen, counting: counting, width: width * 0.78)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(cards, id: \.card) { card in
+                        Button { toggle(card.card) } label: {
+                            FairCardView(card: card, width: width, isDimmed: isSilenced(card))
+                        }
+                        .buttonStyle(.plain)
+                        .offset(y: selected.contains(card.card) ? -16 : 0)
+                        .accessibilityAddTraits(selected.contains(card.card) ? .isSelected : [])
+                    }
+                }
+                .padding(.top, 16)
+                .animation(reduceMotion ? nil : Theme.motion, value: selected)
+                .animation(reduceMotion ? nil : Theme.motion, value: state.hand)
+                actions
+            }
+        }
+    }
+
+    private func isSilenced(_ card: FairCard) -> Bool { FairScoring.isDebuffed(card, in: state) }
+
+    private var actions: some View {
+        GlassEffectContainer {
+            HStack(spacing: 12) {
+                Button("Jogar mão", systemImage: "play.fill") { play() }
+                    .buttonStyle(.glassProminent)
+                    .disabled(counting != nil || !FairRules.canPlay(chosen, in: state))
+                Button("Descartar", systemImage: "trash") { discard() }
+                    .buttonStyle(.glass)
+                    .disabled(counting != nil || selected.isEmpty || state.discardsLeft == 0 || state.isShopping)
+                Picker("Ordem", selection: $order) {
+                    Text("Valor").tag(Order.rank)
+                    Text("Naipe").tag(Order.suit)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+            }
+            .controlSize(.large)
+        }
+    }
+
+    // MARK: Ações
+
+    private func toggle(_ card: Card) {
+        isFocused = true
+        if selected.remove(card) == nil, selected.count < FairState.cardsPerHand { selected.insert(card) }
+    }
+
+    private func play() {
+        guard session.acceptsInput, counting == nil else { return }
+        let cards = chosen
+        if session.play(.play(cards)) { selected = [] }
+    }
+
+    private func discard() {
+        guard session.acceptsInput, counting == nil, !selected.isEmpty else { return }
+        if session.play(.discard(chosen)) { selected = [] }
+    }
+
+    /// Mostra a conta parcela a parcela.
+    private func count() {
+        guard let tally = state.lastTally, !reduceMotion else { return counting = nil }
+        counting = 0
+        let played = state.handsPlayed
+        // Contas longas andam mais depressa, para não passar de uns três segundos.
+        let pause = min(0.3, 3 / Double(tally.steps.count + 1))
+        Task {
+            for step in 1...(tally.steps.count + 2) {
+                try? await Task.sleep(for: .seconds(pause))
+                guard counting != nil, state.handsPlayed == played else { return }
+                withAnimation(.snappy(duration: 0.15)) { counting = min(step, tally.steps.count) }
+            }
+            counting = nil
+        }
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isDisjoint(with: [.command, .control, .option]), !session.status.isFinished,
+              state.pending == nil
+        else { return .ignored }
+        // Qualquer tecla apressa a conta.
+        if counting != nil {
+            counting = nil
+            return .handled
+        }
+        if state.isShopping {
+            switch press.characters.lowercased() {
+            case "r": session.play(.reroll)
+            default:
+                guard press.key == .return else { return .ignored }
+                session.play(.leaveShop)
+            }
+            return .handled
+        }
+        if press.key == .return {
+            play()
+        } else if let number = Int(press.characters), hand.indices.contains(number == 0 ? 9 : number - 1) {
+            toggle(hand[number == 0 ? 9 : number - 1].card)
+        } else {
+            switch press.characters.lowercased() {
+            case "d": discard()
+            case "s": order = order == .rank ? .suit : .rank
+            default: return .ignored
+            }
+        }
+        return .handled
+    }
+}

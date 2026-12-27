@@ -1,0 +1,296 @@
+import CardCore
+import CardUI
+import FairRules
+import SuiteCore
+import SuiteUI
+import SwiftUI
+
+/// O meio da mesa: o que a escolha forma e, depois de jogar, a conta parcela a parcela.
+struct FairCounter: View {
+    let state: FairState
+    let selection: [Card]
+    /// Quantas parcelas já apareceram; `nil` mostra a escolha ou a conta pronta.
+    let counting: Int?
+    let width: CGFloat
+
+    private var tally: Tally? { counting != nil || selection.isEmpty ? state.lastTally : nil }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            if let tally {
+                let steps = Array(tally.steps.prefix(counting ?? tally.steps.count))
+                title(tally.kind, level: tally.level)
+                HStack(spacing: 6) {
+                    ForEach(tally.played, id: \.self) { card in
+                        if let owned = state.card(card) ?? Optional(FairCard(card)) {
+                            FairCardView(card: owned, width: width, isDimmed: !tally.scoring.contains(card))
+                                .offset(y: steps.last?.source == .card(card) && counting != nil ? -10 : 0)
+                        }
+                    }
+                }
+                sum(points: steps.last?.points ?? tally.basePoints, mult: steps.last?.mult ?? Double(tally.baseMult))
+                if counting == nil {
+                    Text("\(tally.total.formatted()) pontos" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
+                        .font(.title3.weight(.semibold))
+                } else {
+                    Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(.secondary)
+                }
+            } else if !selection.isEmpty {
+                let kind = FairScoring.classify(selection, in: state).kind
+                let level = state.levels[kind.rawValue]
+                title(kind, level: level)
+                sum(points: kind.base(level: level).points, mult: Double(kind.base(level: level).mult))
+                if state.rule == .noRepeat, state.kindsThisRound.contains(kind) {
+                    Text("Este tipo já foi jogado nesta rodada.").foregroundStyle(Theme.error)
+                } else if state.rule == .fiveOnly, selection.count < min(5, state.hand.count) {
+                    Text("O leilão pede cinco cartas.").foregroundStyle(Theme.error)
+                } else {
+                    Text("\(selection.count) de 5 cartas").font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text("Escolha até cinco cartas.").font(.title3).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func title(_ kind: HandKind, level: Int) -> some View {
+        Text("\(kind.name) · nível \(level)").font(.headline)
+    }
+
+    private func sum(points: Int, mult: Double) -> some View {
+        HStack(spacing: 10) {
+            number(points.formatted(), Theme.selection)
+                .accessibilityLabel("\(points) pontos")
+            Text("×").font(.title)
+            number(mult.formatted(.number.precision(.fractionLength(0...2))), Theme.error)
+                .accessibilityLabel("multiplicador \(mult.formatted())")
+        }
+    }
+
+    private func number(_ text: String, _ tint: Color) -> some View {
+        Text(text)
+            .font(.system(size: 30, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .contentTransition(.numericText())
+            .foregroundStyle(.white)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .frame(minWidth: 90)
+            .background(tint, in: .rect(cornerRadius: 12))
+    }
+
+    private func describe(_ step: ScoreStep) -> String {
+        let name: String =
+            switch step.source {
+            case .card(let card): card.name
+            case .trinket(let slot): state.trinkets.indices.contains(slot) ? state.trinkets[slot].kind.name : "prenda"
+            }
+        let effect =
+            switch step.effect {
+            case .points(let value): "+\(value) pontos"
+            case .mult(let value): "+\(value.formatted()) de mult"
+            case .times(let value): "×\(value.formatted())"
+            case .money(let value): "+R$ \(value)"
+            }
+        return "\(name): \(effect)"
+    }
+}
+
+/// A barraca entre as rodadas.
+struct FairShop: View {
+    let state: FairState
+    let session: GameSession<FairRules>
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                if let reward = state.lastReward {
+                    Text("Rodada vencida: +R$ \(reward.total)").font(.title3.weight(.semibold))
+                    Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · juros \(reward.interest)"
+                        + (reward.extra > 0 ? " · extras \(reward.extra)" : ""))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text("Barraca").font(.headline)
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(state.offers.indices, id: \.self) { offer(state.offers[$0], at: $0) }
+                }
+                GlassEffectContainer {
+                    HStack(spacing: 12) {
+                        Button("Renovar por R$ \(state.rerollPrice)", systemImage: "arrow.clockwise") {
+                            session.play(.reroll)
+                        }
+                        .buttonStyle(.glass)
+                        .disabled(state.money < state.rerollPrice)
+                        Button("Próxima rodada", systemImage: "arrow.right") { session.play(.leaveShop) }
+                            .buttonStyle(.glassProminent)
+                    }
+                    .controlSize(.large)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+        }
+    }
+
+    private func offer(_ offer: Offer, at number: Int) -> some View {
+        let isFull = if case .trinket = offer.item { state.trinkets.count >= FairState.trinketSlots } else { false }
+        return VStack(spacing: 8) {
+            face(offer.item)
+            Spacer(minLength: 0)
+            Button(offer.isSold ? "Vendido" : "R$ \(offer.price)") { session.play(.buy(number)) }
+                .buttonStyle(.glass)
+                .disabled(offer.isSold || state.money < offer.price || isFull)
+                .help(isFull ? "Venda uma prenda para abrir vaga" : "Comprar")
+        }
+        .padding(10)
+        .frame(maxWidth: 160, minHeight: 190)
+        .background(Theme.cell, in: .rect(cornerRadius: 14))
+        .opacity(offer.isSold ? 0.5 : 1)
+    }
+
+    @ViewBuilder private func face(_ item: Offer.Item) -> some View {
+        switch item {
+        case .trinket(let kind):
+            sheet(kind.symbol, kind.tint, kind.name, "Prenda \(kind.rarity.name)", kind.text)
+        case .recipe(let kind):
+            let level = state.levels[kind.rawValue]
+            let next = kind.base(level: level + 1)
+            sheet("scroll.fill", Theme.done, "Receita: \(kind.name)", "Sobe para o nível \(level + 1)",
+                  "Passa a valer \(next.points) × \(next.mult).")
+        case .pack:
+            sheet("shippingbox.fill", Theme.selection, "Pacote de cartas", "Baralho",
+                  "Três cartas enfeitadas; leve uma.")
+        case .removal:
+            sheet("minus.circle.fill", Theme.error, "Faxina", "Baralho", "Tire uma carta do baralho.")
+        case .enhance(let enhancement):
+            sheet(enhancement.symbol, Theme.selection, enhancement.name, "Enfeite para uma carta", enhancement.text)
+        }
+    }
+
+    private func sheet(_ symbol: String, _ tint: Color, _ name: String, _ kind: String, _ text: String)
+        -> some View
+    {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.title).foregroundStyle(tint).frame(height: 34)
+            Text(name).font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+            Text(kind).font(.caption2).foregroundStyle(.secondary)
+            Text(text).font(.caption).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A escolha de carta que uma compra ainda espera.
+struct FairPicker: View {
+    let state: FairState
+    let session: GameSession<FairRules>
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Text(title).font(.headline)
+            switch state.pending {
+            case .pack(let cards):
+                HStack(spacing: 14) {
+                    ForEach(cards, id: \.card) { card in
+                        Button { session.play(.pick(card.card)) } label: {
+                            VStack(spacing: 6) {
+                                FairCardView(card: card, width: 90)
+                                Text(card.enhancement?.name ?? "").font(.caption)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                Spacer()
+            default:
+                ScrollView {
+                    FairCardGrid(cards: state.deck) { session.play(.pick($0)) }
+                }
+            }
+            Button("Deixar para lá") { session.play(.skip) }
+                .buttonStyle(.glass)
+        }
+    }
+
+    private var title: String {
+        switch state.pending {
+        case .pack: "Leve uma carta para o baralho"
+        case .removal: "Qual carta sai do baralho?"
+        case .enhance(let enhancement): "\(enhancement.name): \(enhancement.text) Em qual carta?"
+        case nil: ""
+        }
+    }
+}
+
+/// As cartas do baralho, um naipe por linha.
+struct FairCardGrid: View {
+    let cards: [FairCard]
+    var action: ((Card) -> Void)?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(Suit.allCases, id: \.self) { suit in
+                let row = cards.filter { $0.card.suit == suit }.sorted {
+                    ($0.card.rank == .ace ? 14 : $0.card.rank!.rawValue, $0.card.deck)
+                        > ($1.card.rank == .ace ? 14 : $1.card.rank!.rawValue, $1.card.deck)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 40, maximum: 40), spacing: 4)], alignment: .leading,
+                          spacing: 4) {
+                    ForEach(row, id: \.card) { card in
+                        if let action {
+                            Button { action(card.card) } label: { FairCardView(card: card, width: 40) }
+                                .buttonStyle(.plain)
+                        } else {
+                            FairCardView(card: card, width: 40)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct FairDeckList: View {
+    let state: FairState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(state.deck.count) cartas, \(state.pile.count) no monte").font(.headline)
+            ScrollView { FairCardGrid(cards: state.deck) }
+        }
+        .padding(12)
+        .frame(width: 600, height: 340)
+    }
+}
+
+/// Os tipos de mão, com o nível e o que valem.
+struct FairHandList: View {
+    let state: FairState
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
+            GridRow {
+                Text("Mão")
+                Text("Nível")
+                Text("Pontos × mult")
+                Text("Jogadas")
+            }
+            .font(.caption.weight(.semibold))
+            ForEach(HandKind.allCases.reversed(), id: \.self) { kind in
+                // Os tipos que dependem de cartas repetidas só aparecem depois de jogados.
+                if kind <= .straightFlush || state.plays[kind.rawValue] > 0 {
+                    let level = state.levels[kind.rawValue]
+                    GridRow {
+                        Text(kind.name)
+                        Text("\(level)")
+                        Text("\(kind.base(level: level).points) × \(kind.base(level: level).mult)")
+                        Text("\(state.plays[kind.rawValue])")
+                    }
+                    .monospacedDigit()
+                }
+            }
+        }
+        .padding(14)
+    }
+}
