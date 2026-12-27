@@ -106,7 +106,7 @@ struct DamasBoard: View {
             }
             if square == choice?.current { context.fill(Path(rect), with: .color(Theme.selection.opacity(0.65))) }
             context.draw(
-                Text("\(square + 1)").font(.system(size: max(8, metrics.cell * 0.14), weight: .semibold, design: .rounded))
+                Text("\(square + 1)").font(.system(size: max(10, metrics.cell * 0.14), weight: .semibold, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.6)),
                 at: CGPoint(x: rect.minX + metrics.cell * 0.06, y: rect.minY + metrics.cell * 0.04), anchor: .topLeading)
         }

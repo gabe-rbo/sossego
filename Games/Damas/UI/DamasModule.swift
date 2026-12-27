@@ -8,7 +8,7 @@ public enum DamasModule: GameModule {
     public static let info = GameInfo(
         id: "damas",
         title: "Damas",
-        tagline: "Capture tudo. Brasileira, internacional, russa ou do seu jeito.",
+        tagline: "Capture tudo, na regra brasileira, na russa ou na sua.",
         family: .board,
         rules: [
             "Vence quem capturar todas as peças do adversário ou deixá-lo sem lances.",
