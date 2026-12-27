@@ -76,6 +76,7 @@ private struct FreeCellScreen: View {
                         .disabled(!session.acceptsInput || collectable.isEmpty)
                 }
             }
+            .hintButton(assistant)
             .sounds(chimes, music: music, in: session) { old, new in
                 // Cada carta guardada sobe um pouco a nota, do ás ao rei.
                 if let suit = new.foundations.indices.first(where: { new.foundations[$0].count > old.foundations[$0].count }) {
@@ -83,7 +84,6 @@ private struct FreeCellScreen: View {
                 }
                 return .card
             }
-            .hintButton(assistant)
     }
 
     /// Cartas que podem ir para as fundações sem prejudicar o jogo, em ordem. Com as colunas em ordem, todas.
