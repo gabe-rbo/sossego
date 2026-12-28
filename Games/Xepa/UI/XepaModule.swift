@@ -186,8 +186,8 @@ private struct XepaScreen: View {
     }
 
     private func result(_ state: XepaState, _ outcome: GameOutcome) -> GameResult {
-        let points = state.score > best ? "\(state.score.formatted()) pontos, seu novo recorde." : "\(state.score.formatted()) pontos. O recorde é \(best.formatted())."
-        var text = "\(TopValues(state).clock) de feira, nível \(state.level). \(points) Você ganhou \(state.payout) trocados."
+        let points = state.score > best ? "\(state.score.formatted(.number.locale(.init(identifier: "pt_BR")))) pontos, seu novo recorde." : "\(state.score.formatted(.number.locale(.init(identifier: "pt_BR")))) pontos. O recorde é \(best.formatted(.number.locale(.init(identifier: "pt_BR"))))."
+        var text = "\(TopValues(state).clock) de feira, nível \(state.level). \(points) Você ganhou \(tally(state.payout)) trocados."
         if let opened { text += " Lugar novo: \(opened.name)." }
         guard outcome == .solved else { return GameResult("A xepa venceu", text, symbol: "carrot.fill") }
         return GameResult(state.options.mode == .endless ? "Que feira!" : "A Jacona caiu!", text, symbol: "trophy.fill")

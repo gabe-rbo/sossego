@@ -173,4 +173,4 @@ public enum Item: String, Codable, CaseIterable, Sendable {
 }
 
 /// Um número com a palavra no singular ou no plural.
-public func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count.formatted()) \(count == 1 ? one : many)" }
+public func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count.formatted(.number.locale(.init(identifier: "pt_BR")))) \(count == 1 ? one : many)" }

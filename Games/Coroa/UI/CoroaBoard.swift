@@ -103,7 +103,7 @@ struct CoroaBoard: View {
     private var placard: some View {
         HStack(spacing: 8) {
             Text(state.spot.place.name + (state.spot.place.floor.map { " · \($0)º andar" } ?? "")).fontWeight(.medium)
-            Label("\(state.gold.formatted())", systemImage: "dollarsign.circle").monospacedDigit().foregroundStyle(Theme.quietInk)
+            Label("\(state.gold.formatted(.number.locale(.init(identifier: "pt_BR"))))", systemImage: "dollarsign.circle").monospacedDigit().foregroundStyle(Theme.quietInk)
         }
         .font(.callout)
         .lineLimit(1)

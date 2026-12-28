@@ -83,6 +83,11 @@ private func walkthrough(_ options: CoroaOptions = CoroaOptions(), _ style: Bot.
 }
 
 @Suite struct AdventureTests {
+    /// Vale também num sistema em inglês, que escreveria "1,000".
+    @Test func amountsAreWrittenInPortuguese() {
+        #expect(counted(1000, "moeda", "moedas") == "1.000 moedas" && counted(1, "moeda", "moedas") == "1 moeda")
+    }
+
     /// De cada trecho da aventura, um passeio ao acaso, com salvar, abrir, desfazer e refazer.
     @Test func randomPlayKeepsTheRules() throws {
         var starts: [CoroaState] = [], count = 0

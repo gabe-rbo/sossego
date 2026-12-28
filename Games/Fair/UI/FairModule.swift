@@ -53,8 +53,8 @@ private struct FairScreen: View {
             FairModule.info, session: session, backdrop: Theme.felt,
             caption: { state in "\(state.difficulty.name) · baralho \(state.deckStyle.name.lowercased())" },
             result: { state, outcome in
-                let hand = "Maior mão: \(state.bestHand.formatted()) pontos"
-                    + (state.bestHand > best ? ", um recorde." : ". O recorde é \(best.formatted()).")
+                let hand = "Maior mão: \(state.bestHand.formatted(.number.locale(.init(identifier: "pt_BR")))) pontos"
+                    + (state.bestHand > best ? ", um recorde." : ". O recorde é \(best.formatted(.number.locale(.init(identifier: "pt_BR")))).")
                 return outcome == .solved
                     ? GameResult("A quermesse é sua!", "Sete noites vencidas. \(hand)", symbol: "trophy.fill")
                     : GameResult("A festa acabou", "Você chegou à noite \(state.night). \(hand)",

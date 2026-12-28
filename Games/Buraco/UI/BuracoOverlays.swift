@@ -44,7 +44,7 @@ struct BuracoAreas: View {
             $0 + state.options.points($1.cards) + $1.bonus(state.options)
         }
         var parts = [names.melds(of: team)]
-        if points > 0 { parts.append("\(points) na mesa") }
+        if points > 0 { parts.append("\(tally(points)) na mesa") }
         if state.tookMorto[team] { parts.append("pegou o morto") }
         if state.needsOpening(team: team) { parts.append("primeira baixada: 75") }
         return parts.joined(separator: " · ")

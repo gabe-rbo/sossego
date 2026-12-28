@@ -50,7 +50,7 @@ extension BuracoRules.State {
             // Um registro vazio é igual ao de quem ainda não jogou.
             parts.append("Comprou")
         }
-        if record.laid > 0 { parts.append("Baixou \(record.laid)") }
+        if record.laid > 0 { parts.append("Baixou \(tally(record.laid))") }
         if record.tookMorto { parts.append("Pegou o morto") }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

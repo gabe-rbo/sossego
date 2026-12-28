@@ -83,12 +83,12 @@ struct TopBar: View, Equatable {
 
     var body: some View {
         HStack(spacing: 16) {
-            Label("\(values.delivered)", systemImage: "figure.walk")
+            Label("\(tally(values.delivered))", systemImage: "figure.walk")
                 .help("Passageiros que chegaram")
                 .accessibilityLabel(quantity(values.delivered, "passageiro entregue", "passageiros entregues"))
-            Label("\(values.coins)", systemImage: "ticket.fill")
+            Label("\(tally(values.coins))", systemImage: "ticket.fill")
                 .help("Passagens: cada passageiro que chega paga uma")
-                .accessibilityLabel("\(values.coins) passagens")
+                .accessibilityLabel("\(tally(values.coins)) passagens")
             Label(String(format: "%d:%02d", values.seconds / 60, values.seconds % 60), systemImage: "clock")
                 .accessibilityLabel(quantity(values.seconds / 60, "minuto", "minutos") + " e " + quantity(values.seconds % 60, "segundo", "segundos"))
             Spacer(minLength: 4)
@@ -104,7 +104,7 @@ struct TopBar: View, Equatable {
         HStack(spacing: 8) {
             if values.medals < 3 {
                 let from = values.medals == 0 ? 0 : values.goals[values.medals - 1], to = values.goals[values.medals]
-                Text("\(Self.medalNames[values.medals]) em \(to)").font(.callout).foregroundStyle(Theme.quietInk)
+                Text("\(Self.medalNames[values.medals]) em \(tally(to))").font(.callout).foregroundStyle(Theme.quietInk)
                 Capsule().fill(.quaternary).frame(width: 80, height: 6).overlay(alignment: .leading) {
                     Capsule().fill(Theme.done).frame(width: 80 * CGFloat(values.delivered - from) / CGFloat(to - from))
                 }
@@ -141,7 +141,7 @@ struct TopBar: View, Equatable {
             .accessibilityLabel(name)
     }
 
-    private func count(_ number: Int, _ one: String, _ many: String) -> String { "\(number) \(number == 1 ? one : many)" }
+    private func count(_ number: Int, _ one: String, _ many: String) -> String { "\(tally(number)) \(number == 1 ? one : many)" }
 }
 
 /// Linhas e compras.
@@ -205,7 +205,7 @@ struct ShopBar: View, Equatable {
         Button(action: buyLine) {
             VStack(spacing: 0) {
                 Image(systemName: "plus").font(.body.weight(.semibold))
-                Text("\(values.price(.line))").font(.caption2.monospacedDigit())
+                Text("\(tally(values.price(.line)))").font(.caption2.monospacedDigit())
             }
             .foregroundStyle(Theme.ink)
             .frame(width: 33, height: 36)
@@ -214,8 +214,8 @@ struct ShopBar: View, Equatable {
         .buttonStyle(.drawn)
         .glassEffect(.regular.interactive(), in: .circle)
         .disabled(!values.canPay(.line))
-        .help("Nova linha (L), por \(values.price(.line)) passagens")
-        .accessibilityLabel("Nova linha, \(values.price(.line)) passagens")
+        .help("Nova linha (L), por \(tally(values.price(.line))) passagens")
+        .accessibilityLabel("Nova linha, \(tally(values.price(.line))) passagens")
     }
 
     private func item(_ item: Purchase, _ name: String, _ key: String, _ symbol: String, stock: Int, isActive: Bool,
@@ -225,7 +225,7 @@ struct ShopBar: View, Equatable {
             VStack(spacing: 1) {
                 Image(systemName: symbol).font(.body).frame(height: 18)
                 Text(name).font(.caption2.weight(.medium))
-                Text(stock > 0 ? "\(stock) grátis" : "\(values.price(item))").font(.caption2.monospacedDigit())
+                Text(stock > 0 ? "\(stock) grátis" : "\(tally(values.price(item)))").font(.caption2.monospacedDigit())
             }
             .foregroundStyle(Theme.ink)
             .lineLimit(1)
@@ -242,7 +242,7 @@ struct ShopBar: View, Equatable {
         .overlay { if isActive { RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.selection, lineWidth: 2.5) } }
         .disabled(!isReady)
         .help("\(name) (\(key)): \(note)")
-        .accessibilityLabel(stock > 0 ? "\(name), \(stock) na garagem" : "\(name), \(values.price(item)) passagens")
+        .accessibilityLabel(stock > 0 ? "\(name), \(stock) na garagem" : "\(name), \(tally(values.price(item))) passagens")
         .accessibilityHint(note)
     }
 }

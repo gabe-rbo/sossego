@@ -76,21 +76,21 @@ struct FairBoard: View {
     private var scorePanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Noite \(state.night) de \(FairState.nights)").font(.headline)
-            Text("\(state.stage.name) · meta \(state.target.formatted())").font(.subheadline)
-            Text(shownScore.formatted())
+            Text("\(state.stage.name) · meta \(state.target.formatted(.number.locale(.init(identifier: "pt_BR"))))").font(.subheadline)
+            Text(shownScore.formatted(.number.locale(.init(identifier: "pt_BR"))))
                 .font(.system(size: isNarrow ? 26 : 34, weight: .bold, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .accessibilityLabel("Pontos da rodada: \(shownScore)")
+                .accessibilityLabel("Pontos da rodada: \(tally(shownScore))")
             ProgressView(value: Double(min(shownScore, state.target)), total: Double(max(1, state.target)))
             if !isRoundShown {
                 let next = FairRules.nextRound(after: state)
-                Text("A seguir: \(next.stage.name) · meta \(next.target.formatted())")
+                Text("A seguir: \(next.stage.name) · meta \(next.target.formatted(.number.locale(.init(identifier: "pt_BR"))))")
                     .font(.subheadline.weight(.semibold))
             }
             LabeledContent("Mãos", value: "\(state.handsLeft)")
             LabeledContent("Descartes", value: "\(state.discardsLeft)")
-            LabeledContent("Dinheiro", value: "R$ \(state.money)")
+            LabeledContent("Dinheiro", value: "R$ \(tally(state.money))")
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.stage == .auction ? "Leilão: \(state.auctioneer.name)"
                      : "No leilão desta noite: \(state.auctioneer.name)")

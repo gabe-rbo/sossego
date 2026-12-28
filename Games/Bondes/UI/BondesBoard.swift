@@ -430,7 +430,7 @@ struct BondesBoard: View {
         }
         let values = ShopValues(state)
         func shop(_ item: Purchase, stock: Int = 0) {
-            stock > 0 || values.canPay(item) ? buy(item) : say("Faltam \(values.price(item) - state.coins) passagens")
+            stock > 0 || values.canPay(item) ? buy(item) : say("Faltam \(tally(values.price(item) - state.coins)) passagens")
         }
         switch press.characters.lowercased() {
         case "b": shop(.tram, stock: values.spareTrams)

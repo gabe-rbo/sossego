@@ -249,7 +249,7 @@ struct SheetBuilder {
     // MARK: Vila
 
     private func inn(_ inn: Inn) -> Sheet {
-        Sheet(title: inn.keeper, note: "\(inn.greeting) Vocês têm \(state.gold.formatted()).", choices: [
+        Sheet(title: inn.keeper, note: "\(inn.greeting) Vocês têm \(state.gold.formatted(.number.locale(.init(identifier: "pt_BR")))).", choices: [
             Choice(id: "rest", title: "Passar a noite", symbol: "bed.double", trailing: "\(inn.price) moedas",
                    help: state.gold < inn.price ? "Faltam moedas." : "Recupera todos. Quem cair volta para cá.",
                    isEnabled: state.gold >= inn.price) { play(.rest) },
@@ -376,7 +376,7 @@ struct SheetBuilder {
 
     private func status(_ hero: Hero) -> String {
         let stats = hero.stats
-        let next = hero.level == Hero.topLevel ? "Nível máximo." : "Para o próximo nível: \((Hero.needed(at: hero.level) - hero.experience).formatted()) de experiência."
+        let next = hero.level == Hero.topLevel ? "Nível máximo." : "Para o próximo nível: \((Hero.needed(at: hero.level) - hero.experience).formatted(.number.locale(.init(identifier: "pt_BR")))) de experiência."
         return "Vida \(hero.life)/\(stats.life) · Energia \(hero.energy)/\(stats.energy)\n\(summary(hero))\n\(next)"
     }
 

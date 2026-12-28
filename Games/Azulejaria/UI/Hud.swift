@@ -81,7 +81,7 @@ private struct OrderView: View, Equatable {
             .lineLimit(1)
             .minimumScaleFactor(0.85)
             Spacer(minLength: 0)
-            Label("\(values.coins)", systemImage: "centsign.circle.fill")
+            Label("\(tally(values.coins))", systemImage: "centsign.circle.fill")
                 .font(.headline.monospacedDigit())
                 .fixedSize()
                 .help("Moedas: o depósito paga por qualquer peça, e em dobro pelas da encomenda")
@@ -89,8 +89,8 @@ private struct OrderView: View, Equatable {
         .help("Encomenda \(values.completed + 1): \(Words.tile(values.tile))" + (reward.map { ". \($0)" } ?? ""))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            "Encomenda \(values.completed + 1), \(values.title): \(Words.tile(values.tile)). \(values.progress) de \(values.amount) entregues, "
-                + "\(values.perMinute) por minuto. \(reward.map { "\($0). " } ?? "")\(quantity(values.coins, "moeda", "moedas"))")
+            "Encomenda \(values.completed + 1), \(values.title): \(Words.tile(values.tile)). \(tally(values.progress)) de \(tally(values.amount)) entregues, "
+                + "\(tally(values.perMinute)) por minuto. \(reward.map { "\($0). " } ?? "")\(quantity(values.coins, "moeda", "moedas"))")
     }
 
     private func progress(bar: CGFloat, showsRate: Bool) -> some View {
@@ -98,8 +98,8 @@ private struct OrderView: View, Equatable {
             Capsule().fill(.quaternary).frame(width: bar, height: 6).overlay(alignment: .leading) {
                 Capsule().fill(Theme.done).frame(width: bar * CGFloat(values.progress) / CGFloat(values.amount))
             }
-            Text("\(values.progress) de \(values.amount)").font(.callout.monospacedDigit().weight(.medium))
-            if showsRate { Text("\(values.perMinute) por minuto").font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk) }
+            Text("\(tally(values.progress)) de \(tally(values.amount))").font(.callout.monospacedDigit().weight(.medium))
+            if showsRate { Text("\(tally(values.perMinute)) por minuto").font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk) }
         }
         .fixedSize()
     }
@@ -140,7 +140,7 @@ private struct UpgradeBar: View, Equatable {
                 Text(Self.names[index]).font(.caption2.weight(.medium))
                 HStack(spacing: 2) {
                     if price != nil { Image(systemName: "centsign.circle.fill") }
-                    Text(price.map { "\($0)" } ?? "completo")
+                    Text(price.map { "\(tally($0))" } ?? "completo")
                 }
                 .font(.caption2.monospacedDigit())
             }
@@ -153,7 +153,7 @@ private struct UpgradeBar: View, Equatable {
         .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 12))
         .disabled(!isReady)
         .help("\(Self.names[index]), nível \(levels[index] + 1): \(Self.notes[index])")
-        .accessibilityLabel("Melhorar \(Self.names[index].lowercased()), nível \(levels[index] + 1), " + (price.map { "\($0) moedas" } ?? "completo"))
+        .accessibilityLabel("Melhorar \(Self.names[index].lowercased()), nível \(levels[index] + 1), " + (price.map { "\(tally($0)) moedas" } ?? "completo"))
         .accessibilityHint(Self.notes[index])
     }
 }

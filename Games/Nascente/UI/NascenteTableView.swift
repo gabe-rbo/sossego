@@ -201,7 +201,7 @@ struct NascenteTableView: View {
     private var purse: some View {
         HStack(spacing: 5) {
             Image(systemName: "basket.fill").foregroundStyle(NascenteStyle.earth)
-            Text("\(state.food[0])").font(.title3.weight(.bold).monospacedDigit())
+            Text("\(tally(state.food[0]))").font(.title3.weight(.bold).monospacedDigit())
             Text("+\(state.income(0))").font(.callout.monospacedDigit()).foregroundStyle(Theme.quietInk)
         }
         .fixedSize()
@@ -496,7 +496,7 @@ private struct PeopleStrip: View {
                 if isAlive {
                     HStack(spacing: 3) {
                         Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.quietInk)
-                        Text("\(state.prestige[seat])").font(.caption.monospacedDigit())
+                        Text("\(tally(state.prestige[seat]))").font(.caption.monospacedDigit())
                     }
                     .fixedSize()
                 } else {
@@ -519,7 +519,7 @@ private struct PeopleStrip: View {
         guard state.isAlive[seat] else { return "\(people): fora da partida" }
         let count = state.villageCount(seat), isKnown = seat == 0 || state.isOver
         let villages = count == 0 && !isKnown ? "" : ", \(quantity(count, "vila", "vilas"))\(isKnown ? "" : " que você conhece")"
-        return "\(people): \(state.prestige[seat]) de prestígio\(villages)"
+        return "\(people): \(tally(state.prestige[seat])) de prestígio\(villages)"
     }
 }
 

@@ -72,8 +72,8 @@ private struct QuintalScreen: View {
     }
 
     private func result(_ state: QuintalState, _ outcome: GameOutcome) -> GameResult {
-        let score = state.score.formatted()
-        let points = state.score > best ? "\(score) pontos, seu novo recorde." : "\(score) pontos. O recorde é \(best.formatted())."
+        let score = state.score.formatted(.number.locale(.init(identifier: "pt_BR")))
+        let points = state.score > best ? "\(score) pontos, seu novo recorde." : "\(score) pontos. O recorde é \(best.formatted(.number.locale(.init(identifier: "pt_BR"))))."
         if outcome == .solved {
             return GameResult("Quintal a salvo!", "\(state.lives) \(state.lives == 1 ? "vida restante" : "vidas restantes"). \(points)",
                               symbol: "trophy.fill")

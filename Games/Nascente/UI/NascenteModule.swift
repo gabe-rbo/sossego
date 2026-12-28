@@ -153,8 +153,8 @@ private struct NascenteScreen: View {
         let mine = state.prestige[0], best = state.seats.dropFirst().filter { state.isAlive[$0] }.map { state.prestige[$0] }.max() ?? 0
         let why = if state.seats.count(where: { state.isAlive[$0] }) == 1 { "Todos os outros povos caíram." }
             else if !state.isAlive[0] { "Sua capital foi tomada." }
-            else if state.options.aim == .conquest { "Você terminou com \(quantity(state.villageCount(0), "vila", "vilas")) e \(mine) de prestígio." }
-            else { "Você fez \(mine) de prestígio, e o melhor dos outros, \(best)." }
+            else if state.options.aim == .conquest { "Você terminou com \(quantity(state.villageCount(0), "vila", "vilas")) e \(tally(mine)) de prestígio." }
+            else { "Você fez \(tally(mine)) de prestígio, e o melhor dos outros, \(tally(best))." }
         if winners.contains(0) { return GameResult(winners.count > 1 ? "Empate" : "Você venceu", why, symbol: "flag.checkered") }
         return GameResult(state.isAlive[0] ? "Os \(NascenteText.name(winner, state)) venceram" : "Seu povo caiu", why, symbol: "flag.fill")
     }

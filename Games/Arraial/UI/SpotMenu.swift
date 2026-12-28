@@ -66,7 +66,7 @@ struct SpotMenu: View, Equatable {
             let paths: [TowerPath?] = tower.needsPath ? tower.kind.paths : [tower.path]
             for (index, path) in paths.enumerated() {
                 result.append(Choice(
-                    id: index, face: .sprite(.tower(tower.kind, level: tower.level + 1, path: path)), label: "\(price)",
+                    id: index, face: .sprite(.tower(tower.kind, level: tower.level + 1, path: path)), label: "\(tally(price))",
                     title: path?.name ?? "\(tower.kind.name) \(tower.level + 1)",
                     note: path?.note ?? tower.kind.note,
                     stats: tower.kind.stats(level: tower.level + 1, path: path, talent: 0), price: price,
@@ -84,7 +84,7 @@ struct SpotMenu: View, Equatable {
                                  note: "Clique para mudar para \(next.name.lowercased()).",
                                  angle: 45) { send(.setTargeting(spot: spot, next)) })
         }
-        result.append(Choice(id: 12, face: .symbol("trash.fill"), label: "+\(values.refund)", title: "Vender",
+        result.append(Choice(id: 12, face: .symbol("trash.fill"), label: "+\(tally(values.refund))", title: "Vender",
                              note: "Devolve \(quantity(values.refund, "moeda", "moedas")).", angle: 135) { send(.sell(spot: spot)) })
         return result
     }
@@ -188,8 +188,8 @@ private struct StatsLine: View {
             if stats.guardHealth > 0 {
                 Label("\(Int(stats.guardHealth)) de vida, \(Int(stats.damage)) por golpe", systemImage: "shield.fill")
             } else {
-                Label("\(stats.damagePerSecond.formatted(.number.precision(.fractionLength(0)))) por segundo, \(kind)", systemImage: "burst.fill")
-                Label("Alcance \(stats.range.formatted(.number.precision(.fractionLength(1)))) · \(stats.hitsAir ? "acerta o ar" : "só no chão")",
+                Label("\(stats.damagePerSecond.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(0)))) por segundo, \(kind)", systemImage: "burst.fill")
+                Label("Alcance \(stats.range.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(1)))) · \(stats.hitsAir ? "acerta o ar" : "só no chão")",
                       systemImage: "circle.dashed")
             }
         }

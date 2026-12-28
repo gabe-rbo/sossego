@@ -54,7 +54,7 @@ struct TopBar: View, Equatable {
             Label("\(values.lives)", systemImage: "heart.fill")
                 .foregroundStyle(values.lives > 5 ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.error))
                 .accessibilityLabel(quantity(values.lives, "vida", "vidas"))
-            Label("\(values.gold)", systemImage: "circle.circle.fill")
+            Label("\(tally(values.gold))", systemImage: "circle.circle.fill")
                 .accessibilityLabel(quantity(values.gold, "moeda", "moedas"))
             Label("\(values.wave)/\(values.totalWaves)", systemImage: "flag.fill")
                 .accessibilityLabel("Onda \(values.wave) de \(values.totalWaves)")

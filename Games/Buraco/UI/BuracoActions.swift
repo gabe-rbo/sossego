@@ -1,5 +1,6 @@
 import BuracoRules
 import CardCore
+import SuiteUI
 
 /// Uma jogada pronta para ser feita, ou o motivo para mostrar ao jogador.
 enum BuracoAttempt {
@@ -130,7 +131,7 @@ struct BuracoActions {
         if state.needsOpening(team: 0) {
             let points = state.options.points(used)
             if points < BuracoOptions.openingMinimum {
-                return "A primeira baixada precisa somar \(BuracoOptions.openingMinimum) pontos; essa soma \(points)."
+                return "A primeira baixada precisa somar \(tally(BuracoOptions.openingMinimum)) pontos; essa soma \(tally(points))."
             }
         }
         let remaining = available - used.count + gaining

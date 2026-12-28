@@ -61,12 +61,12 @@ struct TopBar: View, Equatable {
             Label("\(values.lives)", systemImage: "heart.fill")
                 .foregroundStyle(values.lives > 5 ? AnyShapeStyle(.primary) : AnyShapeStyle(Theme.error))
                 .accessibilityLabel(quantity(values.lives, "vida", "vidas"))
-            Label("\(values.gold)", systemImage: "circle.circle.fill")
+            Label("\(tally(values.gold))", systemImage: "circle.circle.fill")
                 .accessibilityLabel(quantity(values.gold, "moeda", "moedas"))
             Label(values.totalWaves.map { "\(values.wave)/\($0)" } ?? "\(values.wave)", systemImage: "flag.fill")
                 .accessibilityLabel(values.totalWaves.map { "Onda \(values.wave) de \($0)" } ?? "Onda \(values.wave)")
             if showsScore {
-                Label("\(values.score)", systemImage: "star.fill")
+                Label("\(tally(values.score))", systemImage: "star.fill")
                     .foregroundStyle(Theme.quietInk)
                     .accessibilityLabel(quantity(values.score, "ponto", "pontos"))
             }
@@ -89,7 +89,7 @@ struct TopBar: View, Equatable {
                     HStack(spacing: 5) {
                         Image(systemName: "forward.fill")
                         if let countdown = values.countdown {
-                            Text(isWordy && values.bonus > 0 ? "\(countdown) s · +\(values.bonus)" : "\(countdown) s")
+                            Text(isWordy && values.bonus > 0 ? "\(countdown) s · +\(tally(values.bonus))" : "\(countdown) s")
                         } else {
                             Text(values.wave == 0 ? "Começar" : "Onda")
                         }
@@ -159,7 +159,7 @@ struct ShopBar: View, Equatable {
         return Button { choose(kind) } label: {
             VStack(spacing: 0) {
                 SpriteIcon(subject: .tower(kind, level: 1)).equatable().frame(width: 34, height: 34)
-                Text("\(kind.price)").font(.caption.weight(.semibold).monospacedDigit())
+                Text("\(tally(kind.price))").font(.caption.weight(.semibold).monospacedDigit())
             }
             .frame(width: 44, height: 56)
             .available(isAffordable)
@@ -171,7 +171,7 @@ struct ShopBar: View, Equatable {
         .buttonStyle(.plain)
         .onHover { if $0 { hovered = kind } else if hovered == kind { hovered = nil } }
         .help("\(kind.name) (\(key)): \(kind.note)")
-        .accessibilityLabel("\(kind.name), \(kind.price) moedas")
+        .accessibilityLabel("\(kind.name), \(tally(kind.price)) moedas")
         .accessibilityHint(kind.note)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
@@ -202,13 +202,13 @@ struct ShopBar: View, Equatable {
             Spacer(minLength: 0)
             Group {
                 if let price = tower.upgradePrice {
-                    action("arrow.up", "\(price)", "Melhorar (U): \(summary(tower.kind.stats(level: tower.level + 1)))", action: upgrade)
+                    action("arrow.up", "\(tally(price))", "Melhorar (U): \(summary(tower.kind.stats(level: tower.level + 1)))", action: upgrade)
                         .disabled(values.gold < price)
                 }
                 if tower.kind != .herb && tower.kind != .slipper {
                     action("scope", tower.targeting.name, "Mudar o alvo (T)", action: retarget)
                 }
-                action("trash", "+\(values.refund)", "Vender (X)", action: sell)
+                action("trash", "+\(tally(values.refund))", "Vender (X)", action: sell)
             }
             .fixedSize()
         }
@@ -230,8 +230,8 @@ struct ShopBar: View, Equatable {
 
     private func summary(_ stats: TowerStats) -> String {
         if stats.boost > 0 { return "+\(Int((stats.boost * 100).rounded()))% de força para as vizinhas" }
-        let power = stats.damagePerSecond.formatted(.number.precision(.fractionLength(0)))
-        let reach = stats.range.formatted(.number.precision(.fractionLength(1)))
+        let power = stats.damagePerSecond.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(0)))
+        let reach = stats.range.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(1)))
         let field = !stats.hitsGround ? "só no ar" : !stats.hitsAir ? "só no chão" : "chão e ar"
         return "\(power) por segundo · alcance \(reach) · \(field)"
     }

@@ -129,7 +129,7 @@ struct StallView: View {
             .labelsHidden()
             note(options.mode.note)
             let rate = options.difficulty.pay * options.venue.pay
-            note("Trocados: \(rate.formatted(.number.precision(.fractionLength(0...2))))×. Recorde: \(best(options).formatted()) pontos.")
+            note("Trocados: \(rate.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(0...2))))×. Recorde: \(best(options).formatted(.number.locale(.init(identifier: "pt_BR")))) pontos.")
         }
         .modifier(Panel())
     }
@@ -176,7 +176,7 @@ struct StallView: View {
                 Button { progress.buy(talent) } label: { Coins(amount: price).frame(minWidth: 50) }
                     .buttonStyle(.action)
                     .disabled(progress.coins < price)
-                    .accessibilityLabel("Comprar \(talent.name) por \(price) trocados")
+                    .accessibilityLabel("Comprar \(talent.name) por \(tally(price)) trocados")
             } else {
                 Text("Completa").font(.caption).foregroundStyle(Theme.quietInk)
             }
@@ -190,7 +190,7 @@ private struct Coins: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "circle.circle.fill")
-            Text(amount.formatted()).monospacedDigit()
+            Text(amount.formatted(.number.locale(.init(identifier: "pt_BR")))).monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(amount) trocados")

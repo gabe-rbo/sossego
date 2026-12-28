@@ -24,7 +24,7 @@ struct FairCounter: View {
                      lit: counting == nil ? nil : steps.last?.source)
                 sum(points: steps.last?.points ?? tally.basePoints, mult: steps.last?.mult ?? Double(tally.baseMult))
                 if counting == nil {
-                    Text("\(tally.total.formatted()) \(tally.total == 1 ? "ponto" : "pontos")" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
+                    Text("\(tally.total.formatted(.number.locale(.init(identifier: "pt_BR")))) \(tally.total == 1 ? "ponto" : "pontos")" + (tally.money > 0 ? " e R$ \(tally.money)" : ""))
                         .font(.title3.weight(.semibold))
                 } else {
                     Text(steps.last.map(describe) ?? " ").font(.title3).foregroundStyle(Theme.quietInk)
@@ -64,11 +64,11 @@ struct FairCounter: View {
 
     private func sum(points: Int, mult: Double) -> some View {
         HStack(spacing: 10) {
-            number(points.formatted(), Theme.selection)
+            number(points.formatted(.number.locale(.init(identifier: "pt_BR"))), Theme.selection)
                 .accessibilityLabel("\(quantity(points, "ponto", "pontos"))")
             Text("×").font(.title)
-            number(mult.formatted(.number.precision(.fractionLength(0...2))), Theme.error)
-                .accessibilityLabel("multiplicador \(mult.formatted())")
+            number(mult.formatted(.number.locale(.init(identifier: "pt_BR")).precision(.fractionLength(0...2))), Theme.error)
+                .accessibilityLabel("multiplicador \(mult.formatted(.number.locale(.init(identifier: "pt_BR"))))")
         }
     }
 
@@ -95,8 +95,8 @@ struct FairCounter: View {
         let effect =
             switch step.effect {
             case .points(let value): "+\(quantity(value, "ponto", "pontos"))"
-            case .mult(let value): "+\(value.formatted()) de mult"
-            case .times(let value): "×\(value.formatted())"
+            case .mult(let value): "+\(value.formatted(.number.locale(.init(identifier: "pt_BR")))) de mult"
+            case .times(let value): "×\(value.formatted(.number.locale(.init(identifier: "pt_BR"))))"
             case .money(let value): "+R$ \(value)"
             }
         return "\(name): \(effect)"
@@ -120,7 +120,7 @@ struct FairShop: View {
         ScrollView {
             VStack(spacing: isNarrow ? 6 : 14) {
                 if let reward = state.lastReward {
-                    Text("Rodada vencida: +R$ \(reward.total)")
+                    Text("Rodada vencida: +R$ \(tally(reward.total))")
                         .font((isNarrow ? Font.headline : .title3).weight(.semibold))
                     Text("Prêmio \(reward.stage) · mãos que sobraram \(reward.hands) · sobra de pontos \(reward.surplus)"
                         + (reward.extra != 0 ? " · extras \(reward.extra)" : ""))
@@ -178,7 +178,7 @@ struct FairShop: View {
             let level = state.levels[kind.rawValue]
             let next = kind.base(level: level + 1)
             sheet("scroll.fill", Theme.done, "Receita: \(kind.name)", "Sobe para o nível \(level + 1)",
-                  "Passa a valer \(next.points) × \(next.mult).")
+                  "Passa a valer \(tally(next.points)) × \(next.mult).")
         case .pack:
             sheet("shippingbox.fill", Theme.selection, "Pacote de cartas", "Baralho",
                   "Três cartas enfeitadas; leve uma.")

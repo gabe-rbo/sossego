@@ -188,6 +188,11 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
 }
 
 @Suite struct ScoreTests {
+    /// Vale também num sistema em inglês, que escreveria "1,500".
+    @Test func matchLengthsAreWrittenInPortuguese() {
+        #expect(BuracoOptions.Target.allCases.map(\.name).contains("1.500 pontos"))
+    }
+
     private func final(_ options: Options, tookMorto: [Bool] = [true, false], mortos: [[Card]]? = nil) throws -> State {
         // Lado 0: canastra limpa de 3 a 9 (45 + 200) e sequência 4-5-6 (15). Lado 1: ás, 2 e coringa na mão.
         let state = try #require(State(

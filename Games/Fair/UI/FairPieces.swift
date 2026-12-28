@@ -89,7 +89,7 @@ extension Trinket {
         case .embers: "+\(2 * counter) de mult"
         case .bingoCard: "+\(5 * counter.nonzeroBitCount) pontos"
         case .houseRecord: "+\(3 * counter) de mult"
-        case .maypole: "×\((1 + 0.3 * Double(counter)).formatted())"
+        case .maypole: "×\((1 + 0.3 * Double(counter)).formatted(.number.locale(.init(identifier: "pt_BR"))))"
         case .vow: "+\(6 * counter) de mult"
         default: nil
         }

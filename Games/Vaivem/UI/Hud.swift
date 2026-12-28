@@ -54,13 +54,13 @@ struct TopBar: View, Equatable {
 
     var body: some View {
         HStack(spacing: 16) {
-            Label("\(values.delivered)", systemImage: "shippingbox.fill")
+            Label("\(tally(values.delivered))", systemImage: "shippingbox.fill")
                 .help("Entregas feitas")
                 .accessibilityLabel(quantity(values.delivered, "entrega", "entregas"))
-            Label("\(values.coins)", systemImage: "centsign.circle.fill")
+            Label("\(tally(values.coins))", systemImage: "centsign.circle.fill")
                 .help("Moedas: cada entrega paga uma")
                 .accessibilityLabel(quantity(values.coins, "moeda", "moedas"))
-            Label("\(values.tiles)", systemImage: "hexagon.fill")
+            Label("\(tally(values.tiles))", systemImage: "hexagon.fill")
                 .foregroundStyle(values.tiles < 4 ? AnyShapeStyle(Theme.error) : AnyShapeStyle(.primary))
                 .help("Ladrilhos: cada casa de rua usa um, e cada casa sobre a água usa três")
                 .accessibilityLabel(quantity(values.tiles, "ladrilho", "ladrilhos"))
@@ -79,7 +79,7 @@ struct TopBar: View, Equatable {
         HStack(spacing: 8) {
             if values.medals < 3 {
                 let from = values.medals == 0 ? 0 : values.goals[values.medals - 1], to = values.goals[values.medals]
-                Text("\(Self.medalNames[values.medals]) em \(to)").font(.callout).foregroundStyle(Theme.quietInk)
+                Text("\(Self.medalNames[values.medals]) em \(tally(to))").font(.callout).foregroundStyle(Theme.quietInk)
                 Capsule().fill(.quaternary).frame(width: 70, height: 6).overlay(alignment: .leading) {
                     Capsule().fill(Theme.done).frame(width: 70 * CGFloat(values.delivered - from) / CGFloat(to - from))
                 }
@@ -107,7 +107,7 @@ struct ShopBar: View, Equatable {
             button("Borracha", "B", "eraser.fill", detail: nil, isReady: true, isActive: tool == .eraser,
                    note: "Apaga ruas e devolve os ladrilhos.") { choose(.eraser) }
             Spacer(minLength: 2)
-            button("\(VaivemState.pack) ladrilhos", "L", "hexagon.fill", detail: "\(values.price(.tiles))",
+            button("\(VaivemState.pack) ladrilhos", "L", "hexagon.fill", detail: "\(tally(values.price(.tiles)))",
                    isReady: values.canPay(.tiles), isActive: false, note: "Para mais ruas.", action: buyTiles)
             button("Rotatória", "R", "arrow.triangle.2.circlepath", detail: detail(.roundabout, values.spareRoundabouts),
                    isReady: values.spareRoundabouts > 0 || values.canPay(.roundabout), isActive: tool == .roundabout,
@@ -119,7 +119,7 @@ struct ShopBar: View, Equatable {
         .frame(height: 54)
     }
 
-    private func detail(_ item: Purchase, _ stock: Int) -> String { stock > 0 ? "\(stock) grátis" : "\(values.price(item))" }
+    private func detail(_ item: Purchase, _ stock: Int) -> String { stock > 0 ? "\(stock) grátis" : "\(tally(values.price(item)))" }
 
     private func button(_ name: String, _ key: String, _ symbol: String, detail: String?, isReady: Bool, isActive: Bool,
                         note: String, action: @escaping () -> Void) -> some View {

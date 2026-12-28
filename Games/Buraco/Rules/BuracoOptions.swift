@@ -64,7 +64,7 @@ public struct BuracoOptions: Codable, Hashable, Sendable {
     public enum Target: Int, CaseIterable, Codable, Sendable {
         case singleHand = 0, short = 1500, standard = 3000, long = 5000
 
-        public var name: String { self == .singleHand ? "Uma rodada" : "\(rawValue.formatted()) pontos" }
+        public var name: String { self == .singleHand ? "Uma rodada" : "\(rawValue.formatted(.number.locale(.init(identifier: "pt_BR")))) pontos" }
     }
 
     // Não são regras: as variantes prontas preservam estes três.

@@ -394,14 +394,14 @@ private struct UpgradeRow: View {
             let unit = price == 1 ? "estrela" : "estrelas"
             Button { progress.buy(track) } label: {
                 HStack(spacing: 3) {
-                    Text("\(price)")
+                    Text("\(tally(price))")
                     Image(systemName: "star.fill")
                 }
                 .frame(minWidth: 44)
             }
             .buttonStyle(.action)
             .disabled(!progress.canAfford(track))
-            .accessibilityLabel("Melhorar \(track.name) por \(price) \(unit)")
+            .accessibilityLabel("Melhorar \(track.name) por \(tally(price)) \(unit)")
         } else {
             Button("Completa") {}
                 .buttonStyle(.action)

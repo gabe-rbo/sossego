@@ -36,8 +36,8 @@ struct TopBar: View, Equatable {
                 Spacer(minLength: 0)
                 Text(values.clock).font(.title2.weight(.semibold).monospacedDigit())
                 Spacer(minLength: 0)
-                Label("\(values.kills)", systemImage: "carrot.fill").help("Bichados derrubados")
-                Label("\(values.coins)", systemImage: "circle.circle.fill").help("Trocados")
+                Label("\(tally(values.kills))", systemImage: "carrot.fill").help("Bichados derrubados")
+                Label("\(tally(values.coins))", systemImage: "circle.circle.fill").help("Trocados")
             }
             .font(.callout.monospacedDigit())
             .lineLimit(1)
@@ -49,7 +49,7 @@ struct TopBar: View, Equatable {
         }
         .frame(height: 46)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Vida \(values.health) de \(values.maxHealth), nível \(values.level), tempo \(values.clock), \(values.kills) derrubados, \(values.coins) trocados" + (boss.map { ". \($0.name): \($0.percent)% de vida" } ?? ""))
+        .accessibilityLabel("Vida \(values.health) de \(values.maxHealth), nível \(values.level), tempo \(values.clock), \(tally(values.kills)) derrubados, \(tally(values.coins)) trocados" + (boss.map { ". \($0.name): \($0.percent)% de vida" } ?? ""))
     }
 }
 
