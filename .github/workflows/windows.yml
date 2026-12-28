@@ -358,7 +358,8 @@ jobs:
           & $iscc "/DVersao=$env:VERSAO" /DPrograma=C:\pacote /DRuntime=C:\runtime.exe /OC:\saida Windows\Instalador\Sossego.iss
           if ($LASTEXITCODE) { exit 1 }
           $soma = (Get-FileHash C:\saida\Sossego-windows-instalador.exe -Algorithm SHA256).Hash.ToLower()
-          "$soma  Sossego-windows-instalador.exe" | Set-Content C:\saida\Sossego-windows-instalador.exe.sha256
+          # Com a quebra de linha do Windows, a conferência da soma falha no Mac.
+          "$soma  Sossego-windows-instalador.exe`n" | Set-Content -NoNewline C:\saida\Sossego-windows-instalador.exe.sha256
           Get-ChildItem C:\saida
           git rev-parse HEAD
       - uses: actions/upload-artifact@v7
