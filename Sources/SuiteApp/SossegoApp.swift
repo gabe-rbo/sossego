@@ -9,6 +9,8 @@ struct SossegoApp: App {
         Window("Sossego", id: "biblioteca") {
             LibraryView(store: .standard)
                 .frame(minWidth: 760, minHeight: 560)
+                // Os textos são em português; sem isto, "1.000" viraria "1,000" num Mac em inglês.
+                .environment(\.locale, Locale(identifier: "pt_BR"))
         }
         .defaultSize(width: 1080, height: 740)
         .commands {

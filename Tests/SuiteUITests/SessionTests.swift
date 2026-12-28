@@ -387,6 +387,30 @@ private enum Bounce: RealtimeRules {
     @Test func namesAndSignsAgreeWithTheNumber() {
         #expect(quantity(0, "ponto", "pontos") == "0 pontos" && quantity(1, "ponto", "pontos") == "1 ponto")
         #expect(quantity(-1, "ponto", "pontos") == "−1 ponto" && tally(-60) == "−60" && tally(.min).hasPrefix("−9"))
+        #expect(tally(1_234_567) == "1.234.567" && quantity(-1000, "ponto", "pontos") == "−1.000 pontos")
+    }
+
+    /// Os textos são em português em qualquer sistema: um número escrito sem dizer o idioma sai "1,000" num sistema em inglês.
+    @Test func numbersAlwaysFollowPortuguese() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        var count = 0
+        for folder in ["Sources", "Games", "Kits"] {
+            for case let file as URL in FileManager.default.enumerator(at: root.appending(path: folder), includingPropertiesForKeys: nil) ?? .init()
+            where file.pathExtension == "swift" && !file.pathComponents.contains("Tests") {
+                count += 1
+                let bad = Self.unlocalized(in: try String(contentsOf: file, encoding: .utf8))
+                #expect(bad.isEmpty, "\(file.lastPathComponent)\n\(bad.joined(separator: "\n"))")
+            }
+        }
+        #expect(count > 100)
+        #expect(Self.unlocalized(in: "a.formatted()\nb.formatted(.number.precision(.fractionLength(1)))\nc.formatted(.list(type: .and))").count == 3)
+        #expect(Self.unlocalized(in: #"a.formatted(.number.locale(.init(identifier: "pt_BR")))"#).isEmpty)
+    }
+
+    private static func unlocalized(in code: String) -> [String] {
+        code.split(separator: "\n").map(String.init).filter { line in
+            line.matches(of: /\.formatted\((?:\)|\.)/).contains { !line[$0.range.upperBound...].prefix(60).contains("pt_BR") }
+        }
     }
 }
 
