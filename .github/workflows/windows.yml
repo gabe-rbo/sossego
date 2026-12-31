@@ -24,7 +24,7 @@ on:
         default: "-c release --build-system native"
       versao:
         description: Versão escrita no instalador
-        default: "0.1.0"
+        default: "0.2.0"
 
 permissions:
   contents: read
