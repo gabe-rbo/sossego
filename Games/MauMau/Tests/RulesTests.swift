@@ -60,6 +60,46 @@ import Testing
         #expect(pair.after(.play(card("Ac")), .play(card("Qc")))?.turn == 0)
     }
 
+    @Test func theAceMayPlayAgain() throws {
+        let options = Options(ace: .again)
+        let state = try State.table(["Ac 8c 3h Ad", "2c 2d", "2h 2s"], pile: "5c", next: "Kh", options: options)
+        let again = try #require(state.after(.play(card("Ac"))))
+        #expect(again.turn == 0 && !again.events.contains(.skipped(seat: 1)))
+        #expect(Set(MauMauRules.playable(in: again)) == Set(cards("8c Ad")))
+        #expect(again.after(.play(card("8c")))?.turn == 1)
+        // Sem outra que sirva, compra e, se nem essa servir, passa a vez.
+        let stuck = try State.table(["Ac 3h 4d", "2c 2d"], pile: "5c", next: "Kh", options: options)
+        #expect(stuck.after(.play(card("Ac")), .draw)?.turn == 1)
+        // Não se bate com ele.
+        let last = try State.table(["Ac", "2c 2d"], pile: "5c", options: options)
+        #expect(MauMauRules.playable(in: last).isEmpty && last.after(.draw) != nil)
+        let plain = try State.table(["Ac 3h 4d", "2c 2d", "2h"], pile: "5c", options: Options(ace: .plain))
+        #expect(plain.after(.play(card("Ac")))?.turn == 1)
+    }
+
+    @Test func eachCardMayLoseOrGainItsEffect() throws {
+        let hands = ["8c Qc 3h 3d", "2c 2d", "2h 2s"]
+        let eight = try State.table(hands, pile: "5c", options: Options(eightSkips: true, queenReverses: false))
+        #expect(eight.after(.play(card("8c")))?.turn == 2)
+        #expect(eight.after(.play(card("Qc")))?.direction == 1 && eight.after(.play(card("Qc")))?.turn == 1)
+        #expect(try State.table(hands, pile: "5c").after(.play(card("8c")))?.turn == 1)
+    }
+
+    /// Nem quando o naipe pedido é o do segundo valete.
+    @Test func aJackMayNotLandOnAJack() throws {
+        let hands = ["Jd 3h 3d", "Js 2s 4d"]
+        let strict = try State.table(hands, pile: "5c", options: Options(jackOnJack: false))
+        #expect(MauMauRules.playable(in: try #require(strict.after(.play(card("Jd"), suit: .spades)))) == cards("2s"))
+        let free = try State.table(hands, pile: "5c")
+        #expect(MauMauRules.playable(in: try #require(free.after(.play(card("Jd"), suit: .spades)))) == cards("Js 2s"))
+    }
+
+    @Test func theShortDeckStartsAtSeven() {
+        let deck = Options(jokers: true, deckKind: .short).deck
+        // Sem curingas, mesmo pedidos.
+        #expect(deck.count == 64 && deck.allSatisfy { !$0.isJoker && ($0.rank == .ace || $0.rank!.rawValue >= 7) })
+    }
+
     @Test func theTurnSkipsWhoIsOut() throws {
         let state = try State.table(["Ac Qc 3h 3d", "", "2h 2s", "4c 4d"], pile: "5c", points: [50, 0, 50, 50])
         #expect(state.after(.play(card("3c"))) == nil)

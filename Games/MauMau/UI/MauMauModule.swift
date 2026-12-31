@@ -18,7 +18,7 @@ public enum MauMauModule: GameModule {
             "O **ás** pula o próximo, a **dama** inverte o sentido da mesa e o **9** faz o jogador anterior comprar uma. Entre dois, a dama também devolve a vez a quem jogou.",
             "Antes de jogar a **penúltima carta**, avise: **mau-mau!** Quem esquece compra duas.",
             "Quem sobra com cartas perde os pontos delas: o ás vale 15, figuras valem 10, o curinga vale 20 e as outras, o próprio número. Todos começam com 100, quem zera sai, e ganha **o último que sobrar**. Se você sair, a partida termina ali.",
-            "Curingas, número de cartas, compra até poder jogar e as outras regras em que as mesas divergem estão nas opções de novo jogo.",
+            "O efeito de cada carta, valete sobre valete, curingas, baralho do 7 ao ás, número de cartas e as outras regras em que as mesas divergem estão nas opções de novo jogo.",
         ],
         controls: [
             "Clique em uma carta para jogá-la ou arraste até a mesa. As que não podem sair ficam escuras.",

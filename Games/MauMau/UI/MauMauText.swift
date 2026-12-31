@@ -38,12 +38,14 @@ extension MauMauRules.State {
         let plays = MauMauRules.playable(in: self)
         if pending > 0 {
             return plays.isEmpty ? "Você tem de comprar \(pending)."
-                : "Compre \(pending) ou responda com \(options.jokers ? "um 7 ou curinga" : "outro 7")."
+                : "Compre \(pending) ou responda com \(options.usesJokers ? "um 7 ou curinga" : "outro 7")."
         }
         if hasDrawn, options.draw == .one { return "A carta comprada serve: jogue ou fique com ela." }
         if plays.isEmpty { return drawable > 0 ? "Nada serve: compre uma carta." : "Não há o que jogar nem comprar." }
         let ranks = top.rank.flatMap { $0 == .jack ? nil : $0.symbol }.map { [$0] } ?? []
-        let choices = [suit.name] + ranks + ["valete"] + (options.jokers ? ["curinga"] : [])
+        let jacks = top.rank != .jack || options.jackOnJack ? ["valete"] : []
+        let choices = [suit.name] + ranks + jacks + (options.usesJokers ? ["curinga"] : [])
+        guard choices.count > 1 else { return "Sua vez: \(choices[0])." }
         return "Sua vez: \(choices.dropLast().joined(separator: ", ")) ou \(choices.last!)."
     }
 }

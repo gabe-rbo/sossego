@@ -66,7 +66,9 @@ public struct MauMauComputer: ComputerPlayer {
             return .play(card, suit: card.choosesSuit ? random.element(of: Suit.allCases) : nil)
         }
         if !skill.plans {
-            let card = plays.max { ($0.cost, $0.id) < ($1.cost, $1.id) }!
+            // A última precisa poder sair: com duas na mão, vai antes a que não pode.
+            let safe = plays.filter { !table.strands($0) }
+            let card = (safe.isEmpty ? plays : safe).max { ($0.cost, $0.id) < ($1.cost, $1.id) }!
             return .play(card, suit: card.choosesSuit ? table.favoriteSuit(without: card) : nil)
         }
         if skill.worlds == 0 { return table.planned() }
@@ -161,6 +163,13 @@ extension MauMauRules.State {
         return others - Double(costs[seat]) + (winner == seat ? 12 : 0)
     }
 
+    /// Se jogar esta carta deixa na mão só uma que não pode ser a última.
+    fileprivate func strands(_ card: Card) -> Bool {
+        let hand = hands[turn]
+        guard hand.count == 2 else { return false }
+        return !options.canEnd(hand[0] == card ? hand[1] : hand[0])
+    }
+
     func favoriteSuit(without card: Card) -> Suit {
         var weights = SIMD4<Int>(repeating: 0)
         for other in hands[turn] where other != card && !other.choosesSuit { weights[other.suit!.rawValue] += 20 + other.cost }
@@ -171,7 +180,7 @@ extension MauMauRules.State {
     /// repete nas simulações, então não cria vetores.
     func planned() -> MauMauRules.Move {
         let hand = hands[turn]
-        let isBlocked = hand.count == 1 && !options.endsOnSpecial && options.isSpecial(hand[0])
+        let isBlocked = hand.count == 1 && !options.canEnd(hand[0])
         let first = hasDrawn && options.draw == .one ? hand.count - 1 : 0
         var lengths = SIMD4<Int>(repeating: 0)
         for card in hand where !card.choosesSuit { lengths[card.suit!.rawValue] += 1 }
@@ -189,8 +198,11 @@ extension MauMauRules.State {
                 score += 3 * lengths[card.suit!.rawValue]
                 // Um sete também defende: melhor na mão, até ser preciso.
                 if card.rank == .seven { score += isThreatened ? 30 : -6 }
-                if card.rank == .ace, isThreatened || isPair { score += 30 }
+                if options.skips(card), isThreatened || isPair { score += 30 }
+                // Joga outra em seguida: ótimo com outra do naipe na mão, ruim sem nenhuma.
+                if card.rank == .ace, options.ace == .again { score += lengths[card.suit!.rawValue] > 1 ? 30 : -8 }
             }
+            if strands(card) { score -= 60 }
             if score > bestScore { (best, bestScore) = (card, score) }
         }
         guard let best else { return MauMauRules.canDraw(in: self) ? .draw : .pass }
@@ -225,7 +237,7 @@ struct MauMauWorld {
                 var index = pool.count - 1
                 while known > 0, index >= 0 {
                     let card = pool[index]
-                    if !card.choosesSuit, card.suit != lack.suit, card.rank != lack.rank {
+                    if !seen.options.fits(card, on: lack.rank, suit: lack.suit) {
                         state.hands[seat].append(card)
                         pool.swapAt(index, pool.count - 1)
                         pool.removeLast()

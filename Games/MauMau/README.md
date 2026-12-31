@@ -13,7 +13,7 @@ De dois a seis jogadores e dois baralhos: combine naipe ou valor, use as cartas 
 - O **ás** pula o próximo, a **dama** inverte o sentido da mesa e o **9** faz o jogador anterior comprar uma. Entre dois, a dama também devolve a vez a quem jogou.
 - Antes de jogar a **penúltima carta**, avise: **mau-mau!** Quem esquece compra duas.
 - Quem sobra com cartas perde os pontos delas: o ás vale 15, figuras valem 10, o curinga vale 20 e as outras, o próprio número. Todos começam com 100, quem zera sai, e ganha **o último que sobrar**. Se você sair, a partida termina ali.
-- Curingas, número de cartas, compra até poder jogar e as outras regras em que as mesas divergem estão nas opções de novo jogo.
+- O efeito de cada carta, valete sobre valete, curingas, baralho do 7 ao ás, número de cartas e as outras regras em que as mesas divergem estão nas opções de novo jogo.
 
 ## Controles
 
@@ -29,14 +29,22 @@ De dois a seis jogadores e dois baralhos: combine naipe ou valor, use as cartas 
 | Nível | Iniciante a Mestre | Casual |
 | Jogadores | 2 a 6 | 4 |
 | Partida | Uma rodada só, Começando com 50 pontos, Começando com 100 pontos | Começando com 100 pontos |
-| Variante | Tradicional, Com curingas, Para crianças | Tradicional |
+| Variante | Tradicional, Com curingas, Alemão, Para crianças | Tradicional |
+| Baralho | Completo, Do 7 ao ás | Completo |
 | Cartas para cada um | 5, 7, 9 | 7 |
 | Sem jogada, compra | Uma carta, Até poder jogar | Uma carta |
-| Curingas fazem comprar 5 | ligado ou desligado | desligado |
-| Responder a um 7 com outro | ligado ou desligado | ligado |
+| Ás | Pula o próximo, Joga outra vez, Sem efeito | Pula o próximo |
+| Oito pula o próximo | ligado ou desligado | desligado |
 | Nove faz o anterior comprar 1 | ligado ou desligado | ligado |
+| Dama inverte o sentido | ligado ou desligado | ligado |
+| Valete pode cair sobre valete | ligado ou desligado | ligado |
+| Curingas fazem comprar 5 | ligado ou desligado, só com o baralho completo | desligado |
+| Responder a um 7 com outro | ligado ou desligado | ligado |
 | Esquecer o aviso custa 2 cartas | ligado ou desligado | ligado |
 | Bater com carta de efeito | ligado ou desligado | ligado |
+
+- **Ás que joga outra vez:** a carta seguinte segue o naipe dele, ou é outro ás. Quem não tem nenhuma compra. Não dá para bater com ele.
+- **Alemão:** baralho do 7 ao ás, cinco cartas, o oito pula, o ás joga outra vez, a dama e o nove não fazem nada e valete não cai sobre valete.
 
 ## Computador
 

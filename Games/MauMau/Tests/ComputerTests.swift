@@ -70,6 +70,18 @@ enum Arena {
         }
     }
 
+    /// Com os efeitos trocados, jogar melhor continua valendo a pena.
+    @Test func theMasterPlaysTheHouseRules() async throws {
+        let options = Options.presets.first { $0.name == "Alemão" }!.options
+        let steps: [(ComputerLevel, ComputerLevel)] = [(.mestre, .forte), (.forte, .intermediario)]
+        for (strong, weak) in steps {
+            let deals = strong == .mestre ? 400 : 2400
+            let result = try await Arena.advantage(Self.quick(strong), Self.quick(weak), options: options, deals: deals)
+            print("ALEMÃO \(strong) x \(weak): \(result.points) ± \(result.error), vence \(result.wins)")
+            #expect(result.points > 2 * result.error, "\(strong) x \(weak): \(result.points) ± \(result.error)")
+        }
+    }
+
     static func quick(_ level: ComputerLevel, worlds: Int = 200) -> MauMauComputer {
         var skill = MauMauSkill.of(level)
         skill.worlds = min(skill.worlds, worlds)

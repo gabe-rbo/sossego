@@ -111,11 +111,11 @@ public enum MauMauRules: MultiplayerRules {
         /// Se a carta cai sobre a de cima, sem olhar de quem ela é.
         func matches(_ card: Card) -> Bool {
             if pending > 0 { return options.stacks && options.penalty(card) > 0 }
-            return card.choosesSuit || card.suit == suit || card.rank == top.rank
+            return options.fits(card, on: top.rank, suit: suit)
         }
     }
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = MauMauOptions()
 
     public static func newGame(options: Options, seed: UInt64) throws -> State {
@@ -135,7 +135,7 @@ public enum MauMauRules: MultiplayerRules {
         let hand = state.hands[state.turn]
         // Depois de comprar uma, só ela pode sair.
         let candidates = state.hasDrawn && state.options.draw == .one ? Array(hand.suffix(1)) : hand
-        if hand.count == 1, !state.options.endsOnSpecial, state.options.isSpecial(hand[0]) { return [] }
+        if hand.count == 1, !state.options.canEnd(hand[0]) { return [] }
         return candidates.filter(state.matches)
     }
 
@@ -212,11 +212,14 @@ public enum MauMauRules: MultiplayerRules {
 
 extension MauMauRules.State {
     mutating func deal() {
-        stock = random.shuffled(options.deck)
-        hands = points.map { points in points > 0 ? (0..<options.handSize).map { _ in stock.removeLast() } : [] }
-        // A primeira carta nunca tem efeito.
-        let first = stock.lastIndex { !options.isSpecial($0) }!
-        pile = [stock.remove(at: first)]
+        // A primeira carta nunca tem efeito. No baralho curto pode não sobrar nenhuma assim: dá-se de novo.
+        var first: Int?
+        while first == nil {
+            stock = random.shuffled(options.deck)
+            hands = points.map { points in points > 0 ? (0..<options.handSize).map { _ in stock.removeLast() } : [] }
+            first = stock.lastIndex { !options.isSpecial($0) }
+        }
+        pile = [stock.remove(at: first!)]
         suit = pile[0].suit!
         pending = 0
         hasDrawn = false
@@ -268,13 +271,15 @@ extension MauMauRules.State {
         }
         pending += options.penalty(card)
         var steps = 1
-        if card.rank == .queen {
+        if card.rank == .queen, options.queenReverses {
             direction = -direction
             events.append(.reversed)
             // Entre dois, inverter devolve a vez a quem jogou.
             if aliveCount == 2 { steps = 2 }
         }
-        if card.rank == .ace {
+        // Joga outra vez: serve o mesmo naipe ou outro ás, e sem nenhum compra.
+        if card.rank == .ace, options.ace == .again { steps = 0 }
+        if options.skips(card) {
             events.append(.skipped(seat: seat(after: player)))
             steps = 2
         }

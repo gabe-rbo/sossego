@@ -58,13 +58,25 @@ extension State {
     }
 }
 
+extension Options {
+    func seated(_ players: Int, _ length: Length) -> Options {
+        var result = self
+        (result.players, result.length) = (players, length)
+        return result
+    }
+}
+
 let everyVariant: [Options] = [2, 3, 4, 6].flatMap { players in
     Options.Length.allCases.flatMap { length in
-        [0, 1, 2].map { index in
+        [0, 1, 2, 3, 4].map { index in
             switch index {
             case 0: Options(players: players, length: length)
             case 1: Options(players: players, length: length, handSize: 5, draw: .untilPlayable, jokers: true,
                             stacks: false, nines: false, announces: false, endsOnSpecial: false)
+            case 2: Options.standard.with(rulesOf: Options.presets.first { $0.name == "Alemão" }!.options).seated(players, length)
+            // O caso mais apertado: poucas cartas sem efeito e quase nada no monte.
+            case 3: Options(players: players, length: length, handSize: 9, jokers: true, endsOnSpecial: false,
+                            deckKind: .short, ace: .again, eightSkips: true, jackOnJack: false)
             default: Options(players: players, length: length, handSize: 9, draw: .untilPlayable, jokers: true)
             }
         }
