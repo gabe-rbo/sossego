@@ -115,7 +115,7 @@ public enum MauMauRules: MultiplayerRules {
         }
     }
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = MauMauOptions()
 
     public static func newGame(options: Options, seed: UInt64) throws -> State {

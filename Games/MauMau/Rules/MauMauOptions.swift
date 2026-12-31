@@ -2,7 +2,7 @@ import CardCore
 import SuiteCore
 
 /// Tudo o que se escolhe antes de jogar. Cada regra em que as mesas divergem é um campo.
-public struct MauMauOptions: Codable, Hashable, Sendable {
+public struct MauMauOptions: Hashable, Sendable {
     public enum Length: String, CaseIterable, Codable, Sendable {
         case oneRound, fifty, hundred
 

@@ -17,7 +17,7 @@ public enum TrucoRules: MultiplayerRules {
         case nextHand
     }
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = TrucoOptions()
     public static let handSize = 3
 

@@ -12,7 +12,7 @@ public enum DominoRules: MultiplayerRules {
         case nextRound
     }
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = DominoOptions()
 
     public static func newGame(options: Options, seed: UInt64) throws -> DominoState {
@@ -73,7 +73,19 @@ public struct DominoEvent: Codable, Hashable, Sendable {
     /// Os números das pontas antes disto. Vazio na abertura.
     public let ends: [Int]
     /// O que a peça marcou na hora, quando as pontas valem pontos.
-    public internal(set) var points = 0
+    public internal(set) var points: Int {
+        get { marked ?? 0 }
+        set { marked = newValue == 0 ? nil : newValue }
+    }
+    /// Fica de fora quando a peça não marcou nada, como nos arquivos da versão 0.1.0.
+    private var marked: Int?
+
+    init(seat: Int, action: Action, ends: [Int], points: Int = 0) {
+        self.seat = seat
+        self.action = action
+        self.ends = ends
+        self.points = points
+    }
 }
 
 public struct DominoResult: Codable, Hashable, Sendable {

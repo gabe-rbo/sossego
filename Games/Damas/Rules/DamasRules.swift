@@ -34,7 +34,7 @@ public enum DamasRules: MultiplayerRules {
 
     public struct InvalidOptions: Error {}
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = Options()
 
     public static func newGame(options: Options, seed: UInt64) throws -> DamasState {

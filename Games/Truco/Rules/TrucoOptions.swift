@@ -2,7 +2,7 @@ import CardCore
 import SuiteCore
 
 /// Tudo o que se escolhe antes de jogar. Cada regra em que as mesas divergem é um campo.
-public struct TrucoOptions: Codable, Hashable, Sendable {
+public struct TrucoOptions: Hashable, Sendable {
     public enum Table: String, CaseIterable, Codable, Sendable {
         case pairs, duel
 

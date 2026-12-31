@@ -1,5 +1,5 @@
 /// Um campo por regra em que as damas mudam de um lugar para outro.
-public struct DamasRuleSet: Codable, Hashable, Sendable {
+public struct DamasRuleSet: Hashable, Sendable {
     /// Casas em cada lado, 8 ou 10.
     public var side: Int8
     /// Quem começa são as pretas, como nas damas americanas.

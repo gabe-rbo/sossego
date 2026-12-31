@@ -2,7 +2,7 @@ import CardCore
 import SuiteCore
 
 /// Tudo o que se escolhe antes de jogar. Cada regra em que as mesas divergem é um campo.
-public struct CachetaOptions: Codable, Hashable, Sendable {
+public struct CachetaOptions: Hashable, Sendable {
     /// Quais cartas são curingas: as do valor seguinte ao da vira, os dois em toda rodada ou nenhuma.
     public enum Wild: String, CaseIterable, Codable, Sendable {
         case sameColor, anySuit, deuces, none

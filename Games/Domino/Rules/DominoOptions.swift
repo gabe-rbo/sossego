@@ -1,7 +1,7 @@
 import SuiteCore
 
 /// Tudo o que se escolhe antes de jogar. Cada regra em que as mesas divergem é um campo.
-public struct DominoOptions: Codable, Hashable, Sendable {
+public struct DominoOptions: Hashable, Sendable {
     public enum Table: String, CaseIterable, Codable, Sendable {
         /// `solo`: quatro lugares, e cada um marca para si.
         case pairs, solo, duel

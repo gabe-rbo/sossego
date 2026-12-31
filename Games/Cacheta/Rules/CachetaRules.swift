@@ -49,9 +49,18 @@ public enum CachetaRules: MultiplayerRules {
         /// Quem ainda pode bater com a carta de cima do lixo, na ordem da mesa.
         var claimants: [Int] = []
         /// Quem ainda vai dizer se fica ou corre, na ordem da mesa.
-        var deciders: [Int] = []
+        var deciders: [Int] {
+            get { waiting ?? [] }
+            set { waiting = newValue.isEmpty ? nil : newValue }
+        }
         /// Quem correu nesta rodada.
-        public internal(set) var ran: [Bool] = []
+        public internal(set) var ran: [Bool] {
+            get { runners ?? lives.map { _ in false } }
+            set { runners = newValue.contains(true) ? newValue : nil }
+        }
+        // Ficam de fora quando ninguém pode correr, como nos arquivos da versão 0.1.0.
+        private var waiting: [Int]?
+        private var runners: [Bool]?
         public internal(set) var starter: Int
         public internal(set) var lives: [Int]
         public internal(set) var handNumber = 1
@@ -89,7 +98,7 @@ public enum CachetaRules: MultiplayerRules {
         func nextStarter() -> Int { order(after: starter).first(where: isAlive)! }
     }
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = CachetaOptions()
 
     public static func newGame(options: Options, seed: UInt64) throws -> State {

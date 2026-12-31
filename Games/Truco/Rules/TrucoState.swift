@@ -73,7 +73,12 @@ extension TrucoRules {
         public internal(set) var calls: [Call] = []
         public internal(set) var scores = [0, 0]
         /// Partidas de doze que cada lado já ganhou.
-        public internal(set) var games = [0, 0]
+        public internal(set) var games: [Int] {
+            get { wonGames ?? (options.length == .single ? scores.map { $0 >= TrucoOptions.target ? 1 : 0 } : [0, 0]) }
+            set { wonGames = options.length == .single ? nil : newValue }
+        }
+        /// Só existe na melhor de três: em uma partida só, basta o placar, como nos arquivos da versão 0.1.0.
+        private var wonGames: [Int]?
         public internal(set) var habits = [Habits(), Habits()]
         public internal(set) var handNumber = 1
         /// O "mão": quem abre a primeira vaza.
