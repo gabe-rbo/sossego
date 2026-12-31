@@ -183,16 +183,17 @@ Quase todos nascem da solução embaralhada; em alguns, basta garantir que ela e
 
 ### C1. Buraco ★
 
-O próximo da fila. Um só módulo, com um campo para cada regra e variantes prontas.
+Um só módulo, com um campo para cada regra e variantes prontas.
 
 | Jogo | |
 | --- | --- |
-| Buraco fechado, aberto, STBL e personalizado ✓ | XD |
+| Buraco fechado, aberto, STBL, só o 2 de curinga e personalizado ✓ | XD |
 | Tranca | D |
 | Canastra | D |
 
 A variante inicial é o buraco **fechado, em dupla e um contra um**. O resto se
-personaliza: valor do 2, morto, batida, trinca de reis e de ases, lixo e pontuação.
+personaliza: cartas na mão, curingas, trincas, lixo, morto, batida, primeira baixada e pontuação. Quem joga
+pode guardar a combinação como **Minhas regras**.
 
 ### C2. Vazas
 
@@ -200,7 +201,7 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Truco paulista e mineiro ★ ✓ | D | Sueca | D |
+| Truco paulista e mineiro, com melhor de três ★ ✓ | D | Sueca | D |
 | Copas ★ ✓ | D | Bisca | M |
 | Espadas | D | King | D |
 
@@ -208,9 +209,9 @@ Compartilham baralho reduzido, trunfo e a obrigação de seguir naipe.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Pife | M | Cacheta ★ ✓ | D |
+| Pife, como variante da cacheta ✓ | M | Cacheta, com direito a correr ★ ✓ | D |
 | Gin rummy | D | Escopa | M |
-| Mau-mau ✓ | F | Cribbage | D |
+| Mau-mau, tradicional e alemão ✓ | F | Cribbage | D |
 
 ## Tabuleiro
 
@@ -220,7 +221,7 @@ Compartilham um motor de busca alfa-beta genérico.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Damas brasileiras ★ ✓ | D | Reversi ★ ✓ | M |
+| Damas brasileiras, internacionais, russas, americanas e perde-ganha ★ ✓ | D | Reversi ★ ✓ | M |
 | Quatro em linha ✓ | M | Trilha ✓ | M |
 | Mancala ✓ | F | Gomoku ✓ | D |
 | Jogo da onça | M | Hasami shogi | M |
@@ -229,7 +230,7 @@ Compartilham um motor de busca alfa-beta genérico.
 
 | Jogo | | Jogo | |
 | --- | --- | --- | --- |
-| Gamão ★ ✓ | D | Dominó, de dois ou em duplas ★ ✓ | D |
+| Gamão ★ ✓ | D | Dominó, de dois, em duplas ou cada um por si ★ ✓ | D |
 | Hex ★ ✓ | D | Go ★ ✓ | XD |
 | Batalha naval ★ ✓ | M | Ludo ✓ | F |
 | Xadrez chinês (xiangqi) | XD | Shogi ✓ | XD |
@@ -240,7 +241,7 @@ Todos contra o computador, com os cinco níveis. Os que têm informação escond
 
 | Inspirado em | O que é | |
 | --- | --- | --- |
-| Carcassonne ★ ✓ | Encaixar peças de paisagem e disputar regiões | D |
+| Carcassonne ★ ✓ | Encaixar peças de paisagem e disputar regiões, com rio, jardins e beija-flor | D |
 | Azul ★ ✓ | Escolher azulejos e montar um painel | M |
 | Splendor ★ ✓ | Juntar fichas e comprar cartas que dão desconto | M |
 | Blokus ★ ✓ | Encaixar peças que só se tocam pelas pontas | D |
