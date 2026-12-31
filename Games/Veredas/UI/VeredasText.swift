@@ -33,6 +33,7 @@ extension Landmark {
         case .forest: "Mata"
         case .lookout: "Mirante"
         case .meadow: "Campo"
+        case .garden: "Jardim"
         }
     }
 
@@ -42,6 +43,7 @@ extension Landmark {
         case .forest: "tree.fill"
         case .lookout: "binoculars.fill"
         case .meadow: "leaf.fill"
+        case .garden: "camera.macro"
         }
     }
 }

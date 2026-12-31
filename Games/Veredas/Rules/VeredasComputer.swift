@@ -43,15 +43,20 @@ public struct VeredasComputer: ComputerPlayer {
         for (point, rotations) in table.land.places(for: kind) {
             try Task.checkCancellation()
             for rotation in rotations {
-                func consider(_ claim: Int?) {
+                func consider(_ claim: Int?, _ flight: VeredasMove.Flight? = nil) {
                     if let claim, !skill.usesMeadows, Tile.all[kind].segments[claim].landmark == .meadow { return }
-                    let move = VeredasMove(point, rotation: rotation, claim: claim)
+                    let move = VeredasMove(point, rotation: rotation, claim: claim, flight: flight)
                     var next = table
                     guard next.play(kind, move, by: player) else { return }
                     choices.append(Choice(move: move, table: next, worth: evaluator.advantage(of: player, on: next)))
                 }
                 consider(nil)
                 if table.flags[player] > 0 { Tile.all[kind].segments.indices.forEach { consider($0) } }
+                if table.hasBirdInHand(player) {
+                    if let nook = Tile.all[kind].nook { consider(nook, .lands) }
+                } else if table.options.hasHummingbird {
+                    consider(nil, .returns)
+                }
             }
         }
         return choices
@@ -68,11 +73,13 @@ public struct VeredasComputer: ComputerPlayer {
             var counts = observation.remainingByKind
             var drawn: [Int] = []
             for _ in 0..<players {
-                let left = counts.reduce(0, +)
-                guard left > 0 else { break }
-                var pick = random.int(below: left)
-                let kind = counts.firstIndex { count in
-                    pick -= count
+                // O rio sai antes do resto, e a lagoa por último.
+                guard let phase = counts.indices.lazy.filter({ counts[$0] > 0 }).map({ Tile.all[$0].phase.rawValue }).min()
+                else { break }
+                let kinds = counts.indices.filter { counts[$0] > 0 && Tile.all[$0].phase.rawValue == phase }
+                var pick = random.int(below: kinds.reduce(0) { $0 + counts[$1] })
+                let kind = kinds.first { kind in
+                    pick -= counts[kind]
                     return pick < 0
                 }!
                 counts[kind] -= 1

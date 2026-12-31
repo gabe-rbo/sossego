@@ -21,6 +21,8 @@ import SuiteCore
     public var reach = 0.5
     public var luck = 0.02
     public var meadowTrust = 0.4
+    /// Quanto vale o beija-flor na mão, em pontos, enquanto ainda há onde pousar.
+    public var birdWorth = 6.5
 
     public init(noise: Double, countsTiles: Bool, usesMeadows: Bool, rivalry: Double, flagWorth: Double,
                 candidates: Int = 0, samples: Int = 0) {
@@ -60,6 +62,8 @@ struct VeredasEvaluator {
     private let future: Double
     /// Chance de uma casa vazia ser preenchida, para cada combinação de bordas exigidas.
     private let chances: [Double]
+    /// Quanto vale ter o beija-flor na mão agora.
+    private let birdWorth: Double
 
     init(skill: VeredasSkill, options: VeredasOptions, remaining: [Int]) {
         self.skill = skill
@@ -69,22 +73,28 @@ struct VeredasEvaluator {
         future = Double(total) / Double(options.tileCount)
         let draws = skill.reach / Double(options.players) + skill.luck
         // Sem contar as peças, supõe que uma casa comum aceita uma parte fixa do que falta.
-        var chances = [Double](repeating: 0, count: 256)
-        for demand in 1..<256 {
+        var chances = [Double](repeating: 0, count: 1 << 12)
+        for demand in chances.indices.dropFirst() {
+            let sides = (0..<4).map { demand >> ($0 * 3) & 7 }
+            guard sides.allSatisfy({ $0 <= 4 }) else { continue }
+            // O rio sempre continua.
+            if sides.contains(Int(Terrain.river.rawValue)) { chances[demand] = 1; continue }
             var fitting = 0.0
             if skill.countsTiles {
-                for kind in remaining.indices where remaining[kind] > 0 {
+                for kind in remaining.indices where remaining[kind] > 0 && Tile.all[kind].river == 0 {
                     if Tile.all[kind].rotations.contains(where: { Landscape.fits(kind, $0, demand: demand) }) {
                         fitting += Double(remaining[kind])
                     }
                 }
             } else {
-                let borders = (0..<4).count { demand >> ($0 * 2) & 3 != 0 }
-                fitting = left * [0, 0.75, 0.35, 0.12, 0.04][borders]
+                fitting = left * [0, 0.75, 0.35, 0.12, 0.04][sides.count { $0 != 0 }]
             }
             chances[demand] = 1 - exp(-fitting * draws)
         }
         self.chances = chances
+        // Mirantes e jardins que ainda devem sair na vez de cada um.
+        let nooks = remaining.indices.reduce(0.0) { $0 + (Tile.all[$1].nook == nil ? 0 : Double(remaining[$1])) }
+        birdWorth = skill.birdWorth * (1 - exp(-nooks / Double(options.players)))
     }
 
     /// Vantagem de `player` sobre os outros, em pontos esperados no fim.
@@ -127,7 +137,7 @@ struct VeredasEvaluator {
             }
         }
 
-        var freed = [Double](repeating: 0, count: totals.count)
+        var freed = [Double](repeating: 0, count: totals.count), birds = freed
         for (index, placed) in land.tiles.enumerated() {
             let offset = land.offsets[index]
             for local in placed.tile.segments.indices {
@@ -137,7 +147,7 @@ struct VeredasEvaluator {
                 guard region.landmark != .meadow else { continue }
                 var chance = closing[root], value: Double
                 switch region.landmark {
-                case .lookout:
+                case .lookout, .garden:
                     chance = 1
                     value = 1
                     for row in -1...1 {
@@ -162,7 +172,7 @@ struct VeredasEvaluator {
                 if holders & (1 << owner) != 0 {
                     totals[owner] += value / Double(region.flags >> UInt64(owner * 8) & 0xFF)
                 }
-                freed[owner] += chance
+                if table.perches.contains(segment) { birds[owner] = chance } else { freed[owner] += chance }
             }
         }
 
@@ -180,6 +190,7 @@ struct VeredasEvaluator {
             for count in 0..<table.flags[player] { worth += 1 / (1 + 0.6 * Double(count)) }
             worth += freed[player] * 0.5 / (1 + 0.6 * Double(table.flags[player]))
             totals[player] += skill.flagWorth * worth * future.squareRoot()
+            if !table.perches.isEmpty { totals[player] += birdWorth * (table.hasBirdInHand(player) ? 1 : 0.5 * birds[player]) }
         }
         return totals
     }

@@ -72,6 +72,9 @@ struct VeredasTableView: View {
             }
             switch press.characters.lowercased() {
             case "r": turn()
+            case "b":
+                guard canPlay, state.options.hasHummingbird else { return .ignored }
+                draft?.toggleBird()
             case "+", "=": view.zoom(by: 1.3)
             case "-": view.zoom(by: 1 / 1.3)
             default: return .ignored
@@ -104,8 +107,10 @@ struct VeredasTableView: View {
     private func announce() {
         guard let draft, let kind = state.current else { return }
         let claims = draft.claims.enumerated().map { "\($0 + 1), \(Tile.all[kind].segments[$1].landmark.name)" }
+        let bird = draft.landing.map { "O beija-flor pode pousar: \(Tile.all[kind].segments[$0].landmark.name). " }
+            ?? draft.returning.map { "Chamar o beija-flor vale \(points($0)). " } ?? ""
         AccessibilityNotification.Announcement(
-            "Linha \(draft.point.row), coluna \(draft.point.column), giro \(draft.rotation + 1). Bandeirinhas: "
+            bird + "Linha \(draft.point.row), coluna \(draft.point.column), giro \(draft.rotation + 1). Bandeirinhas: "
                 + (claims.isEmpty ? "nenhuma" : claims.joined(separator: "; "))).post()
     }
 }

@@ -17,6 +17,13 @@ enum VeredasStyle {
     static let trailEdge = Color(light: 0xA9885A, dark: 0x3A2F20)
     static let wood = Color(light: 0x9A5B34, dark: 0xA9683E)
     static let stone = Color(light: 0xE9E4D8, dark: 0xB9B3A5)
+    static let water = Color(light: 0x74B9DA, dark: 0x3F7C9C)
+    static let waterEdge = Color(light: 0x4383A6, dark: 0x1F4357)
+    static let waterLight = Color(light: 0xB4DDEE, dark: 0x6BA6C2)
+    static let soil = Color(light: 0xB58A5C, dark: 0x5A4530)
+    static let petals = [
+        Color(light: 0xE0527E, dark: 0xD9608A), Color(light: 0xFFFFFF, dark: 0xE9E6F2), Color(light: 0xF08A34, dark: 0xE08B45),
+    ]
     static let line = Color(light: 0x7F9A5A, dark: 0x2E3B25)
 
     struct Banner {
@@ -48,8 +55,15 @@ enum VeredasStyle {
         context.fill(square, with: .color(meadow))
         context.clip(to: square)
 
+        if let river = art.river {
+            stroke(context, river, waterEdge, TileArt.riverWidth * 1.22)
+            if let pond = art.pond { context.fill(circle(pond.center, pond.radius * 1.1), with: .color(waterEdge)) }
+            stroke(context, river, water, TileArt.riverWidth)
+            stroke(context, river, waterLight.opacity(0.5), TileArt.riverWidth * 0.36)
+            if let pond = art.pond { drawPond(context, pond.center, pond.radius) }
+        }
         for (index, trail) in art.trails.enumerated() {
-            if art.hasBridge, index == 1 { drawBridge(context, trail) }
+            if art.bridge == index { drawBridge(context, trail) }
             stroke(context, trail, trailEdge, TileArt.trailWidth * 1.4)
             stroke(context, trail, self.trail, TileArt.trailWidth)
         }
@@ -63,6 +77,7 @@ enum VeredasStyle {
         if art.hasCrossing { drawCrossing(context) }
         art.ranches.forEach { drawRanch(context, at: $0) }
         if art.hasLookout { drawLookout(context) }
+        if let garden = art.garden { drawGarden(context, garden.center, garden.radius) }
         context.stroke(square, with: .color(line.opacity(0.7)), lineWidth: max(0.008, 0.6 / side))
     }
 
@@ -86,6 +101,26 @@ enum VeredasStyle {
         for x in stride(from: 0.385, to: 0.64, by: 0.045) {
             context.fill(Path(CGRect(x: x, y: 0.5 - width * 1.25, width: 0.01, height: width * 2.5)),
                          with: .color(trailEdge))
+        }
+    }
+
+    /// Água parada: a nascente, pequena, ou a lagoa.
+    private static func drawPond(_ context: GraphicsContext, _ center: CGPoint, _ radius: CGFloat) {
+        context.fill(circle(center, radius), with: .color(water))
+        context.stroke(circle(center, radius * 0.6), with: .color(waterLight), lineWidth: 0.014)
+        context.fill(circle(center, radius * 0.22), with: .color(waterLight))
+    }
+
+    /// Um canteiro redondo de flores.
+    private static func drawGarden(_ context: GraphicsContext, _ center: CGPoint, _ radius: CGFloat) {
+        context.fill(circle(center, radius), with: .color(stone))
+        context.fill(circle(center, radius * 0.86), with: .color(soil))
+        for step in 0..<7 {
+            let angle = Double(step) * .pi / 3, distance = step == 6 ? 0 : radius * 0.55
+            let flower = CGPoint(x: center.x + cos(angle) * distance, y: center.y + sin(angle) * distance)
+            context.fill(circle(flower, radius * 0.27), with: .color(crownLight))
+            context.fill(circle(flower, radius * 0.19), with: .color(petals[step % 3]))
+            context.fill(circle(flower, radius * 0.07), with: .color(ipe))
         }
     }
 
@@ -157,6 +192,33 @@ enum VeredasStyle {
         context.fill(markPath(player, in: mark), with: .color(banner.mark))
     }
 
+    // MARK: Beija-flor
+
+    /// Um beija-flor de lado, com o bico para a direita, em um quadrado de lado 1.
+    private static let bird = Path { path in
+        path.move(to: CGPoint(x: 1, y: 0.2))
+        path.addLine(to: CGPoint(x: 0.76, y: 0.33))
+        path.addCurve(to: CGPoint(x: 0.12, y: 0.96), control1: CGPoint(x: 0.76, y: 0.66), control2: CGPoint(x: 0.46, y: 0.74))
+        path.addLine(to: CGPoint(x: 0.3, y: 0.62))
+        path.addCurve(to: CGPoint(x: 0.14, y: 0.02), control1: CGPoint(x: 0.12, y: 0.46), control2: CGPoint(x: 0.08, y: 0.2))
+        path.addCurve(to: CGPoint(x: 0.55, y: 0.33), control1: CGPoint(x: 0.34, y: 0.06), control2: CGPoint(x: 0.48, y: 0.16))
+        path.addCurve(to: CGPoint(x: 0.76, y: 0.24), control1: CGPoint(x: 0.56, y: 0.2), control2: CGPoint(x: 0.7, y: 0.17))
+        path.closeSubpath()
+    }
+
+    /// O beija-flor de um jogador: um disco da cor dele, para não parecer uma bandeirinha, com a mesma marca.
+    static func drawBird(_ context: GraphicsContext, player: Int, center: CGPoint, height: CGFloat) {
+        let banner = banners[player], radius = height / 2
+        context.fill(circle(CGPoint(x: center.x + height * 0.05, y: center.y + height * 0.07), radius), with: .color(.black.opacity(0.35)))
+        context.fill(circle(center, radius), with: .color(banner.color))
+        context.stroke(circle(center, radius * 0.95), with: .color(player == 2 ? banner.mark : .white), lineWidth: max(1, height * 0.06))
+        let side = height * 0.66
+        let place = CGAffineTransform(translationX: center.x - side * 0.52, y: center.y - side * 0.52).scaledBy(x: side, y: side)
+        context.fill(bird.applying(place), with: .color(banner.mark))
+        let mark = CGRect(x: center.x + height * 0.12, y: center.y + height * 0.12, width: height * 0.2, height: height * 0.2)
+        context.fill(markPath(player, in: mark), with: .color(banner.mark))
+    }
+
     /// Disco, triângulo, quadrado, losango e cruz.
     private static func markPath(_ player: Int, in frame: CGRect) -> Path {
         var path = Path()
@@ -174,6 +236,19 @@ enum VeredasStyle {
             path.addRect(frame.insetBy(dx: 0, dy: frame.width * 0.34))
         }
         return path
+    }
+}
+
+/// O beija-flor de alguém, solto.
+struct BirdIcon: View {
+    let player: Int
+
+    var body: some View {
+        Canvas { context, size in
+            VeredasStyle.drawBird(context, player: player, center: CGPoint(x: size.width / 2, y: size.height / 2),
+                                  height: size.height * 0.92)
+        }
+        .accessibilityHidden(true)
     }
 }
 

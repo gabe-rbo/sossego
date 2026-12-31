@@ -39,7 +39,18 @@ public struct Landscape: Equatable, Sendable {
         }
     }
 
+    /// Onde o rio ainda vai continuar.
+    public struct Mouth: Equatable, Sendable {
+        public let point: GridPoint
+        /// Para que lado a água corre, como em `GridDirection`.
+        let heading: Int
+        /// A última curva: 1 para a direita, 3 para a esquerda, 0 se ainda não houve.
+        let bend: Int
+    }
+
     public private(set) var tiles: [Placed] = []
+    /// `nil` sem rio, ou quando ele já chegou à lagoa.
+    public private(set) var mouth: Mouth?
     /// Jogador com a bandeirinha em cada trecho, ou -1.
     private(set) var owners: [Int8] = []
     /// Primeiro trecho de cada peça.
@@ -87,12 +98,12 @@ public struct Landscape: Equatable, Sendable {
         return tiles.indices.filter { bits & (1 << UInt128($0)) != 0 }
     }
 
-    /// O terreno exigido em cada borda de uma casa, dois bits por borda; zero onde não há vizinha.
+    /// O terreno exigido em cada borda de uma casa, três bits por borda; zero onde não há vizinha.
     func demand(at point: GridPoint) -> Int {
         var demand = 0
         for edge in 0..<4 {
             if let index = index(at: point.moved(GridDirection(rawValue: edge)!)) {
-                demand |= Int(tiles[index].terrain((edge + 2) & 3).rawValue) << (edge * 2)
+                demand |= Int(tiles[index].terrain((edge + 2) & 3).rawValue) << (edge * 3)
             }
         }
         return demand
@@ -101,14 +112,31 @@ public struct Landscape: Equatable, Sendable {
     static func fits(_ kind: Int, _ rotation: Int, demand: Int) -> Bool {
         let edges = Tile.all[kind].edges
         for edge in 0..<4 {
-            let wanted = demand >> (edge * 2) & 3
+            let wanted = demand >> (edge * 3) & 7
             if wanted != 0, wanted != Int(edges[(edge - rotation) & 3].rawValue) { return false }
         }
         return true
     }
 
+    /// Se a peça pode ficar em uma casa vazia, com este giro. Enquanto o rio corre, só ele continua, e cada curva vira
+    /// para o lado contrário da anterior: assim ele nunca volta sobre si mesmo.
+    func accepts(_ kind: Int, _ rotation: Int, at point: GridPoint, demand: Int) -> Bool {
+        let river = Tile.all[kind].river
+        guard let mouth else { return river == 0 && demand != 0 && Self.fits(kind, rotation, demand: demand) }
+        guard river != 0, point == mouth.point, Self.fits(kind, rotation, demand: demand) else { return false }
+        let bend = Self.bend(river, rotation, heading: mouth.heading)
+        return bend == nil || bend == 0 || bend != mouth.bend
+    }
+
+    /// Quanto a água vira ao passar pela peça: 0 em frente, 1 à direita, 3 à esquerda, `nil` se acaba ali.
+    private static func bend(_ river: UInt8, _ rotation: Int, heading: Int) -> Int? {
+        let exits = Tile.turned(river, rotation) & ~(1 << UInt8((heading + 2) & 3))
+        return exits == 0 ? nil : (exits.trailingZeroBitCount - heading) & 3
+    }
+
     /// Casas vazias que encostam em alguma peça, linha por linha.
     public var frontier: [GridPoint] {
+        if let mouth { return [mouth.point] }
         var result: [GridPoint] = []
         for row in 0..<rows {
             for column in 0..<columns where grid[row * columns + column] < 0 {
@@ -128,7 +156,7 @@ public struct Landscape: Equatable, Sendable {
         guard index(at: point) == nil else { return [] }
         let demand = demand(at: point)
         guard demand != 0 else { return [] }
-        return Tile.all[kind].rotations.filter { Self.fits(kind, $0, demand: demand) }
+        return Tile.all[kind].rotations.filter { accepts(kind, $0, at: point, demand: demand) }
     }
 
     /// Todos os lugares em que a peça cabe.
@@ -148,7 +176,7 @@ public struct Landscape: Equatable, Sendable {
         tiles[tile].tile.segments.indices.filter { regions[root(offsets[tile] + $0)].flags == 0 }
     }
 
-    /// Casas preenchidas em volta de um mirante, contando a dele.
+    /// Casas preenchidas em volta de um mirante ou jardim, contando a dele.
     func surroundings(of tile: Int) -> Int {
         let point = tiles[tile].point
         var count = 0
@@ -158,11 +186,14 @@ public struct Landscape: Equatable, Sendable {
         return count
     }
 
+    /// A peça a que um trecho pertence.
+    func tile(of segment: Int) -> Int { offsets.lastIndex { $0 <= segment }! }
+
     /// Se uma região não pode mais crescer. Campos nunca se fecham.
     func isComplete(_ root: Int, tile: Int) -> Bool {
         switch regions[root].landmark {
         case .trail, .forest: regions[root].open == 0
-        case .lookout: surroundings(of: tile) == 9
+        case .lookout, .garden: surroundings(of: tile) == 9
         case .meadow: false
         }
     }
@@ -205,6 +236,16 @@ public struct Landscape: Equatable, Sendable {
             owners.append(-1)
             regions.append(Region(landmark: segment.landmark, open: segment.edges.nonzeroBitCount, ipes: segment.ipes,
                                   tiles: 1 << UInt128(index), flags: 0))
+        }
+        if tile.river != 0 {
+            let heading = mouth?.heading ?? (Tile.turned(tile.river, rotation).trailingZeroBitCount)
+            // A nascente só tem a saída.
+            let bend = mouth == nil ? 0 : Self.bend(tile.river, rotation, heading: heading)
+            mouth = bend.map { bend in
+                let next = (heading + bend) & 3
+                return Mouth(point: point.moved(GridDirection(rawValue: next)!), heading: next,
+                             bend: bend == 0 ? mouth?.bend ?? 0 : bend)
+            }
         }
         for edge in 0..<4 {
             guard let other = self.index(at: point.moved(GridDirection(rawValue: edge)!)) else { continue }
@@ -295,8 +336,9 @@ extension Landscape: Codable {
         for placed in record.tiles {
             try check(Tile.all.indices.contains(placed.kind) && (0..<4).contains(placed.rotation)
                 && abs(placed.point.row) < 200 && abs(placed.point.column) < 200 && index(at: placed.point) == nil
-                && (tiles.isEmpty || demand(at: placed.point) != 0)
-                && Self.fits(placed.kind, placed.rotation, demand: demand(at: placed.point)))
+                && (tiles.isEmpty
+                    ? [Tile.start, Tile.spring].contains(placed.kind)
+                    : accepts(placed.kind, placed.rotation, at: placed.point, demand: demand(at: placed.point))))
             place(placed.kind, at: placed.point, rotation: placed.rotation)
         }
         for flag in record.flags {

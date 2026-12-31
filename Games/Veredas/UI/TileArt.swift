@@ -18,7 +18,12 @@ struct TileArt: Sendable {
     /// Trilhas de uma borda só que acabam em um rancho.
     let ranches: [CGPoint]
     let hasCrossing: Bool
-    let hasBridge: Bool
+    /// A trilha que passa por cima de outra ou do rio.
+    let bridge: Int?
+    let river: Path?
+    /// A nascente ou a lagoa.
+    let pond: (center: CGPoint, radius: CGFloat)?
+    let garden: (center: CGPoint, radius: CGFloat)?
     let hasLookout: Bool
     /// Onde fica a bandeirinha de cada trecho.
     let spots: [CGPoint]
@@ -27,6 +32,7 @@ struct TileArt: Sendable {
 
     static let lookoutRadius: CGFloat = 0.17
     static let trailWidth: CGFloat = 0.09
+    static let riverWidth: CGFloat = 0.15
     private static let middles = [CGPoint(x: 0.5, y: 0), CGPoint(x: 1, y: 0.5), CGPoint(x: 0.5, y: 1), CGPoint(x: 0, y: 0.5)]
     private static let corners = [CGPoint(x: 0, y: 0), CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 1), CGPoint(x: 0, y: 1)]
     private static let center = CGPoint(x: 0.5, y: 0.5)
@@ -37,17 +43,17 @@ struct TileArt: Sendable {
         let trailSegments = tile.segments.filter { $0.landmark == .trail }
         forests = forestSegments.map { Self.forest($0) }
         hasLookout = tile.hasLookout
-        hasBridge = trailSegments.count == 2 && trailSegments.allSatisfy { $0.edges.nonzeroBitCount == 2 }
+        // No rio, só a trilha que sai de uma margem e chega à outra precisa de ponte.
+        let crossesRiver = tile.river == 0b0101 && trailSegments.contains { $0.reaches(1) }
+        bridge = crossesRiver ? 0 : trailSegments.count == 2 && trailSegments.allSatisfy { $0.edges.nonzeroBitCount == 2 } ? 1 : nil
         hasCrossing = tile.junctions.contains { group in group.count { tile.segments[$0].landmark == .trail } > 2 }
 
         var ranches: [CGPoint] = []
-        trails = trailSegments.map { segment in
-            let ends = (0..<4).filter(segment.reaches)
+        func line(_ ends: [Int]) -> Path {
             var path = Path()
             path.move(to: Self.middles[ends[0]])
             if ends.count == 1 {
                 path.addLine(to: Self.center)
-                if tile.junctions.isEmpty, !tile.hasLookout { ranches.append(Self.center) }
             } else if ends[1] - ends[0] == 2 {
                 path.addLine(to: Self.middles[ends[1]])
             } else {
@@ -56,9 +62,22 @@ struct TileArt: Sendable {
             }
             return path
         }
+        trails = trailSegments.map { segment in
+            let ends = (0..<4).filter(segment.reaches)
+            // Do outro lado da ponte, a trilha acaba na mata.
+            if ends.count == 1, crossesRiver { return line([ends[0], (ends[0] + 2) % 4].sorted()) }
+            if ends.count == 1, tile.junctions.isEmpty, !tile.hasLookout { ranches.append(Self.center) }
+            return line(ends)
+        }
         self.ranches = ranches
+        let river = tile.river == 0 ? nil : line((0..<4).filter { tile.river & (1 << $0) != 0 })
+        self.river = river
+        pond = tile.river.nonzeroBitCount == 1 ? (Self.center, kind == Tile.spring ? 0.13 : 0.25) : nil
 
-        let spots = Self.spots(tile: tile, forests: forests, trails: trails, hasRanch: !ranches.isEmpty)
+        let layout = Self.spots(tile: tile, forests: forests, trails: trails, river: river, pond: pond?.radius,
+                                hasRanch: !ranches.isEmpty)
+        let spots = layout.spots
+        garden = layout.garden
         self.spots = spots
         var random = SeededGenerator(seed: UInt64(kind) &* 7919 &+ 3)
         var trees: [Tree] = []
@@ -134,13 +153,15 @@ struct TileArt: Sendable {
     }
 
     /// O ponto mais folgado de cada trecho, achado em um desenho de 32 por 32 casas.
-    private static func spots(tile: Tile, forests: [Path], trails: [Path], hasRanch: Bool) -> [CGPoint] {
+    private static func spots(tile: Tile, forests: [Path], trails: [Path], river: Path?, pond: CGFloat?, hasRanch: Bool)
+        -> (spots: [CGPoint], garden: (center: CGPoint, radius: CGFloat)?) {
         let side = 32
         func point(_ index: Int) -> CGPoint {
             CGPoint(x: (CGFloat(index % side) + 0.5) / CGFloat(side), y: (CGFloat(index / side) + 0.5) / CGFloat(side))
         }
         let forests = forests.map(enlarged)
         let bands = trails.map { enlarged($0).strokedPath(StrokeStyle(lineWidth: trailWidth * 1.3 * zoom)) }
+            + (river.map { [enlarged($0).strokedPath(StrokeStyle(lineWidth: riverWidth * 1.3 * zoom))] } ?? [])
         // -1: campo ainda sem dono; -2: nada.
         var labels = (0..<side * side).map { index -> Int in
             let point = point(index)
@@ -149,6 +170,7 @@ struct TileArt: Sendable {
             if bands.contains(where: { $0.contains(enlarged(point)) }) { return -2 }
             if !tile.junctions.isEmpty, forests.isEmpty || trails.count > 2, distance(point, center) < 0.1 { return -2 }
             if hasRanch, distance(point, center) < 0.12 { return -2 }
+            if let pond, distance(point, center) < pond * 1.1 { return -2 }
             return -1
         }
         for (index, segment) in tile.segments.enumerated() where segment.landmark == .meadow {
@@ -167,30 +189,44 @@ struct TileArt: Sendable {
                 if cell < side * (side - 1) { stack.append(cell + side) }
             }
         }
-        return tile.segments.enumerated().map { index, segment in
+        /// A casa mais longe de tudo o que não é do trecho, e a que distância.
+        func roomiest(_ index: Int) -> (room: Double, point: CGPoint) {
+            let own = labels.indices.filter { labels[$0] == index }
+            var best = (room: -1.0, point: center)
+            for cell in own where cell % 2 == 0 {
+                let here = point(cell)
+                var room = min(here.x, here.y, 1 - here.x, 1 - here.y) + 0.02
+                for other in labels.indices where labels[other] != index {
+                    room = min(room, distance(here, point(other)))
+                    if room <= best.room { break }
+                }
+                if room > best.room { best = (room, here) }
+            }
+            return best
+        }
+        var garden: (center: CGPoint, radius: CGFloat)?
+        if tile.hasGarden {
+            // No campo mais folgado; a bandeirinha do campo vai para o que sobrar dele.
+            let best = tile.segments.indices.filter { tile.segments[$0].landmark == .meadow }.map(roomiest)
+                .max { $0.room < $1.room }!
+            garden = (best.point, min(0.14, best.room * 0.8))
+            for cell in labels.indices where distance(point(cell), best.point) < garden!.radius * 1.15 { labels[cell] = -2 }
+        }
+        let spots = tile.segments.enumerated().map { index, segment -> CGPoint in
             switch segment.landmark {
             case .lookout: return center
+            case .garden: return garden!.center
             case .trail:
                 let ends = (0..<4).filter(segment.reaches)
                 // Longe do meio, onde outra trilha pode passar.
                 if ends.count == 1 { return mix(middles[ends[0]], center, 0.42) }
-                if ends[1] - ends[0] == 2 { return mix(middles[ends[0]], center, trails.count == 2 ? 0.45 : 1) }
+                if ends[1] - ends[0] == 2 { return mix(middles[ends[0]], center, trails.count == 2 || river != nil ? 0.45 : 1) }
                 return mix(mix(middles[ends[0]], middles[ends[1]], 0.5), center, 0.52)
             case .forest, .meadow:
-                let own = labels.indices.filter { labels[$0] == index }
-                var best = (room: -1.0, point: center)
-                for cell in own where cell % 2 == 0 {
-                    let here = point(cell)
-                    var room = min(here.x, here.y, 1 - here.x, 1 - here.y) + 0.02
-                    for other in labels.indices where labels[other] != index {
-                        room = min(room, distance(here, point(other)))
-                        if room <= best.room { break }
-                    }
-                    if room > best.room { best = (room, here) }
-                }
-                return best.point
+                return roomiest(index).point
             }
         }
+        return (spots, garden)
     }
 
     /// O ponto de um trecho depois de girar a peça.

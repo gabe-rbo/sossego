@@ -22,6 +22,7 @@ struct VeredasPanel: View {
             Divider()
             if let kind = state.current {
                 tile(kind)
+                if state.options.hasHummingbird { bird }
                 buttons
                 Text(hint)
                     .font(.callout)
@@ -52,6 +53,9 @@ struct VeredasPanel: View {
                     BannerIcon(player: player).frame(width: 17, height: 21)
                     PersonName(names.name(player)).fontWeight(isTurn ? .bold : .regular)
                     Spacer(minLength: 2)
+                    if state.table.hasBirdInHand(player) {
+                        BirdIcon(player: player).frame(width: 18, height: 18).help("Beija-flor na mão")
+                    }
                     Label("\(state.table.flags[player])", systemImage: "flag.fill")
                         .labelStyle(CompactLabel())
                         .foregroundStyle(Theme.quietInk)
@@ -68,7 +72,8 @@ struct VeredasPanel: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(names.name(player)): \(points(state.table.scores[player])), "
-                    + "\(quantity(state.table.flags[player], "bandeirinha", "bandeirinhas")) na mão" + (isTurn ? ", na vez" : ""))
+                    + "\(quantity(state.table.flags[player], "bandeirinha", "bandeirinhas")) na mão"
+                    + (state.table.hasBirdInHand(player) ? ", beija-flor na mão" : "") + (isTurn ? ", na vez" : ""))
             }
         }
     }
@@ -81,7 +86,7 @@ struct VeredasPanel: View {
                 ForEach(0..<state.options.players, id: \.self) { BannerIcon(player: $0).frame(width: 15, height: 19) }
             }
             ForEach(Landmark.allCases, id: \.self) { landmark in
-                if landmark != .meadow || state.options.scoresMeadows {
+                if landmark == .meadow ? state.options.scoresMeadows : landmark != .garden || state.options.hasHummingbird {
                     GridRow {
                         Image(systemName: landmark.symbol)
                             .help(landmark.name)
@@ -100,7 +105,8 @@ struct VeredasPanel: View {
     // MARK: Peça da vez
 
     private func tile(_ kind: Int) -> some View {
-        let side: CGFloat = state.options.players > 3 ? 132 : 158
+        let isCrowded = state.options.players > 3
+        let side: CGFloat = state.options.hasHummingbird ? (isCrowded ? 112 : 146) : isCrowded ? 132 : 158
         let rotation = draft?.rotation ?? 0
         return ZStack(alignment: .topLeading) {
             Canvas { context, size in
@@ -109,8 +115,16 @@ struct VeredasPanel: View {
             if canPlay, let draft {
                 ForEach(Array(draft.claims.enumerated()), id: \.element) { number, claim in
                     let spot = TileArt.all[kind].spot(claim, rotation: rotation)
-                    ClaimButton(number: number + 1, player: state.turn, isOn: draft.claim == claim,
+                    ClaimButton(number: number + 1, player: state.turn, isOn: draft.claim == claim && draft.flight == nil,
                                 label: Tile.all[kind].segments[claim].landmark.name) { self.draft?.toggle(claim) }
+                        .position(x: spot.x * side, y: spot.y * side)
+                        .opacity(draft.claim == claim && draft.flight == .lands ? 0 : 1)
+                }
+                // No mirante a bandeirinha também cabe, e o botão de baixo escolhe entre as duas.
+                if let landing = draft.landing, draft.flight == .lands || !draft.claims.contains(landing) {
+                    let spot = TileArt.all[kind].spot(landing, rotation: rotation)
+                    LandingButton(player: state.turn, isOn: draft.flight == .lands,
+                                  label: Tile.all[kind].segments[landing].landmark.name) { self.draft?.toggleBird() }
                         .position(x: spot.x * side, y: spot.y * side)
                 }
             }
@@ -122,6 +136,34 @@ struct VeredasPanel: View {
         .available(canPlay)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Peça da vez")
+    }
+
+    /// Pousa o beija-flor na peça da vez ou chama de volta o que está pousado.
+    private var bird: some View {
+        let isOn = draft?.flight != nil
+        return Button { draft?.toggleBird() } label: {
+            HStack(spacing: 6) {
+                BirdIcon(player: state.turn).frame(width: 18, height: 18)
+                Text(birdLabel).lineLimit(1).minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+                if isOn { Image(systemName: "checkmark").fontWeight(.bold) }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.action)
+        .disabled(!canPlay || draft == nil || (draft?.landing == nil && draft?.returning == nil))
+        .help("Pousar ou chamar de volta o beija-flor (B)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var birdLabel: String {
+        if canPlay, let draft, let kind = state.current {
+            if let landing = draft.landing {
+                return Tile.all[kind].segments[landing].landmark == .garden ? "Pousar no jardim" : "Pousar no mirante"
+            }
+            if let returning = draft.returning { return "Chamar: \(points(returning))" }
+        }
+        return state.table.hasBirdInHand(state.turn) ? "Beija-flor na mão" : "Beija-flor pousado"
     }
 
     private var buttons: some View {
@@ -153,13 +195,20 @@ struct VeredasPanel: View {
     private var hint: String {
         guard canPlay else { return [state.news, "Vez de \(names.name(state.turn))."].compactMap { $0 }.joined(separator: "\n") }
         guard let draft else {
-            return [state.news, "Escolha uma das casas marcadas."].compactMap { $0 }.joined(separator: "\n")
+            let isRiver = state.land.mouth != nil
+            return [state.news, isRiver ? "O rio vem primeiro: continue por onde ele corre." : "Escolha uma das casas marcadas."].compactMap { $0 }.joined(separator: "\n")
+        }
+        switch draft.flight {
+        case .lands: return "Beija-flor: 1 ponto por peça em volta e a dele. Chame-o de volta quando quiser."
+        case .returns: return "O beija-flor volta para a mão e pontua agora, no lugar de uma bandeirinha."
+        case nil: break
         }
         if let claim = draft.claim, let kind = state.current {
             return switch Tile.all[kind].segments[claim].landmark {
             case .trail: "Trilha: 1 ponto por peça."
             case .forest: "Mata: 2 pontos por peça e por ipê quando fechar."
             case .lookout: "Mirante: 1 ponto por peça em volta, contando a dele."
+            case .garden: "No jardim só pousa o beija-flor."
             case .meadow: "Campo: 3 pontos no fim por mata fechada que encosta nele. A bandeirinha não volta."
             }
         }
@@ -217,15 +266,39 @@ private struct ClaimButton: View {
     }
 }
 
+/// O lugar em que o beija-flor pode pousar, na peça grande.
+private struct LandingButton: View {
+    let player: Int
+    let isOn: Bool
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            BirdIcon(player: player)
+                .frame(width: isOn ? 40 : 26, height: isOn ? 40 : 26)
+                .overlay {
+                    if !isOn { Circle().strokeBorder(.white, style: StrokeStyle(lineWidth: 2, dash: [4, 3])) }
+                }
+        }
+        .buttonStyle(.plain)
+        .contentShape(.circle)
+        .help("Beija-flor: \(label)")
+        .accessibilityLabel("Beija-flor: \(label)")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// As peças que faltam no saco. É o que qualquer um saberia contando as que já saíram.
 private struct RemainingTiles: View {
     let counts: [Int]
 
     var body: some View {
+        let kinds = counts.indices.filter { counts[$0] > 0 }
         VStack(alignment: .leading, spacing: 10) {
             Text("Peças que faltam").font(.headline)
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: 7), spacing: 8) {
-                ForEach(counts.indices.filter { counts[$0] > 0 }, id: \.self) { kind in
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(44), spacing: 10), count: kinds.count > 35 ? 9 : 7), spacing: 8) {
+                ForEach(kinds, id: \.self) { kind in
                     VStack(spacing: 2) {
                         Canvas { context, size in
                             VeredasStyle.drawTile(context, kind, rotation: 0, in: CGRect(origin: .zero, size: size))

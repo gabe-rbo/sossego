@@ -1,16 +1,26 @@
 import SuiteCore
 
-/// Onde pôr a peça da vez e, se quiser, em que trecho dela pôr uma bandeirinha.
+/// Onde pôr a peça da vez e, se quiser, em que trecho dela pôr uma bandeirinha ou o beija-flor. Em vez disso, dá para
+/// chamar de volta o beija-flor que já estava pousado.
 public struct VeredasMove: Codable, Equatable, Hashable, Sendable {
+    public enum Flight: String, Codable, Sendable {
+        /// Pousa em `claim`, no lugar de uma bandeirinha.
+        case lands
+        /// Volta para a mão e pontua na hora. `claim` fica vazio.
+        case returns
+    }
+
     public var point: GridPoint
     public var rotation: Int
     /// Posição em `Tile.segments`.
     public var claim: Int?
+    public var flight: Flight?
 
-    public init(_ point: GridPoint, rotation: Int, claim: Int? = nil) {
+    public init(_ point: GridPoint, rotation: Int, claim: Int? = nil, flight: Flight? = nil) {
         self.point = point
         self.rotation = rotation
         self.claim = claim
+        self.flight = flight
     }
 }
 
@@ -30,7 +40,9 @@ public struct VeredasTable: Codable, Equatable, Sendable {
     public private(set) var scores: [Int]
     /// Bandeirinhas na mão de cada um.
     public private(set) var flags: [Int]
-    /// Pontos por jogador e tipo de região: `jogador * 4 + Landmark.rawValue`.
+    /// O trecho em que está o beija-flor de cada um, ou -1 na mão. Vazio se a partida não tem beija-flor.
+    private(set) var perches: [Int]
+    /// Pontos por jogador e tipo de região, jogador por jogador.
     private(set) var tally: [Int]
     /// O que pontuou na última jogada.
     public private(set) var events: [VeredasScore] = []
@@ -38,9 +50,10 @@ public struct VeredasTable: Codable, Equatable, Sendable {
     init(options: VeredasOptions) {
         self.options = options
         land = Landscape()
-        land.place(Tile.start, at: GridPoint(0, 0), rotation: 0)
+        land.place(options.hasRiver ? Tile.spring : Tile.start, at: GridPoint(0, 0), rotation: 0)
         scores = Array(repeating: 0, count: options.players)
         flags = Array(repeating: options.flags, count: options.players)
+        perches = options.hasHummingbird ? Array(repeating: -1, count: options.players) : []
         tally = Array(repeating: 0, count: options.players * Landmark.allCases.count)
     }
 
@@ -48,27 +61,55 @@ public struct VeredasTable: Codable, Equatable, Sendable {
         tally[player * Landmark.allCases.count + landmark.rawValue]
     }
 
-    /// Aplica a jogada inteira: peça, bandeirinha e pontos do que se fechou.
+    public func hasBirdInHand(_ player: Int) -> Bool { !perches.isEmpty && perches[player] < 0 }
+
+    /// A peça e o trecho dela em que está o beija-flor de alguém, ou `nil` se está na mão.
+    public func perch(of player: Int) -> (tile: Int, segment: Int)? {
+        guard !perches.isEmpty, perches[player] >= 0 else { return nil }
+        let tile = land.tile(of: perches[player])
+        return (tile, perches[player] - land.segmentID(tile: tile, 0))
+    }
+
+    /// Quanto vale chamar o beija-flor depois de pôr a peça em `point`.
+    public func birdPoints(of player: Int, placingAt point: GridPoint) -> Int? {
+        perch(of: player).map { perch in
+            let home = land.tiles[perch.tile].point
+            let isNear = abs(home.row - point.row) <= 1 && abs(home.column - point.column) <= 1
+            return land.surroundings(of: perch.tile) + (isNear ? 1 : 0)
+        }
+    }
+
+    /// Aplica a jogada inteira: peça, bandeirinha ou beija-flor e pontos do que se fechou.
     mutating func play(_ kind: Int, _ move: VeredasMove, by player: Int) -> Bool {
         guard (0..<4).contains(move.rotation), abs(move.point.row) < 200, abs(move.point.column) < 200,
               land.index(at: move.point) == nil else { return false }
-        let demand = land.demand(at: move.point)
-        guard demand != 0, Landscape.fits(kind, move.rotation, demand: demand) else { return false }
+        guard land.accepts(kind, move.rotation, at: move.point, demand: land.demand(at: move.point)) else { return false }
+        if !events.isEmpty { events = [] }
         let tile = land.place(kind, at: move.point, rotation: move.rotation)
         if let claim = move.claim {
-            guard flags[player] > 0, Tile.all[kind].segments.indices.contains(claim),
-                  options.scoresMeadows || Tile.all[kind].segments[claim].landmark != .meadow else { return false }
-            let segment = land.segmentID(tile: tile, claim)
+            guard Tile.all[kind].segments.indices.contains(claim) else { return false }
+            let landmark = Tile.all[kind].segments[claim].landmark, segment = land.segmentID(tile: tile, claim)
             guard land.regions[land.root(segment)].flags == 0 else { return false }
+            switch move.flight {
+            case .lands:
+                guard landmark.isNook, hasBirdInHand(player) else { return false }
+                perches[player] = segment
+            case .returns: return false
+            case nil:
+                guard flags[player] > 0, landmark != .garden, options.scoresMeadows || landmark != .meadow
+                else { return false }
+                flags[player] -= 1
+            }
             land.claim(segment, by: player)
-            flags[player] -= 1
+        } else if let flight = move.flight {
+            guard flight == .returns, let perch = perch(of: player) else { return false }
+            award(perches[player], tile: perch.tile, isOver: false)
         }
         settle(around: tile)
         return true
     }
 
     private mutating func settle(around tile: Int) {
-        if !events.isEmpty { events = [] }
         let placed = land.tiles[tile]
         for (local, segment) in placed.tile.segments.enumerated()
         where segment.landmark == .forest || segment.landmark == .trail {
@@ -79,7 +120,7 @@ public struct VeredasTable: Codable, Equatable, Sendable {
         for row in -1...1 {
             for column in -1...1 {
                 guard let index = land.index(at: GridPoint(placed.point.row + row, placed.point.column + column)),
-                      let local = land.tiles[index].tile.segments.firstIndex(where: { $0.landmark == .lookout })
+                      let local = land.tiles[index].tile.nook
                 else { continue }
                 let segment = land.segmentID(tile: index, local)
                 if land.regions[segment].flags != 0, land.surroundings(of: index) == 9 {
@@ -101,7 +142,7 @@ public struct VeredasTable: Codable, Equatable, Sendable {
                 return each * (region.size + region.ipes)
             }
             return options.scoresUnfinished ? region.size + region.ipes : 0
-        case .lookout:
+        case .lookout, .garden:
             return land.surroundings(of: tile)
         case .meadow:
             return 0
@@ -122,6 +163,11 @@ public struct VeredasTable: Codable, Equatable, Sendable {
         }
         guard !isOver else { return }
         let returned = land.clearFlags(of: root)
+        // Em um mirante ou jardim cabe uma só, e pode ser o beija-flor.
+        if let player = perches.firstIndex(of: root) {
+            perches[player] = -1
+            return
+        }
         for player in flags.indices { flags[player] += Int(returned >> UInt64(player * 8) & 0xFF) }
     }
 
@@ -150,7 +196,7 @@ public enum VeredasRules: MultiplayerRules {
 
     public struct State: Codable, Equatable, Sendable {
         public internal(set) var table: VeredasTable
-        /// Peças por vir; a próxima é a última. Ninguém vê a ordem.
+        /// Peças por vir; a próxima é a última da fase em que se está. Ninguém vê a ordem.
         var bag: [Int]
         /// A peça da vez, ou `nil` quando acabaram.
         public internal(set) var current: Int?
@@ -180,7 +226,8 @@ public enum VeredasRules: MultiplayerRules {
         /// Tira a próxima peça que caiba em algum lugar.
         mutating func draw() {
             current = nil
-            while let kind = bag.popLast() {
+            while let phase = bag.lazy.map({ Tile.all[$0].phase.rawValue }).min() {
+                let kind = bag.remove(at: bag.lastIndex { Tile.all[$0].phase.rawValue == phase }!)
                 if table.land.canPlace(kind) {
                     current = kind
                     return
@@ -197,8 +244,8 @@ public enum VeredasRules: MultiplayerRules {
         public let remainingByKind: [Int]
     }
 
-    public static let rulesVersion = 1
-    public static let defaultOptions = VeredasOptions()
+    public static let rulesVersion = 2
+    public static let defaultOptions = VeredasOptions.complete
 
     public static func newGame(options: Options, seed: UInt64) throws -> State {
         struct InvalidOptions: Error {}
@@ -206,7 +253,7 @@ public enum VeredasRules: MultiplayerRules {
         var random = SeededGenerator(seed: seed)
         let turn = random.int(below: options.players)
         let bag = random.shuffled(Tile.all.indices.flatMap { kind in
-            Array(repeating: kind, count: options.count(of: Tile.all[kind]))
+            Array(repeating: kind, count: options.count(of: kind))
         })
         var state = State(table: VeredasTable(options: options), bag: bag, current: nil, turn: turn)
         state.draw()
@@ -249,9 +296,14 @@ public enum VeredasRules: MultiplayerRules {
         table.land.places(for: kind).flatMap { point, rotations in
             rotations.flatMap { rotation -> [Move] in
                 let base = Move(point, rotation: rotation)
-                return [base] + claims(for: base, on: table, kind: kind, player: player).map {
+                var moves = [base] + claims(for: base, on: table, kind: kind, player: player).map {
                     Move(point, rotation: rotation, claim: $0)
                 }
+                if table.perch(of: player) != nil { moves.append(Move(point, rotation: rotation, flight: .returns)) }
+                if table.hasBirdInHand(player), let nook = Tile.all[kind].nook {
+                    moves.append(Move(point, rotation: rotation, claim: nook, flight: .lands))
+                }
+                return moves
             }
         }
     }
@@ -268,7 +320,8 @@ public enum VeredasRules: MultiplayerRules {
         var land = table.land
         let tile = land.place(kind, at: move.point, rotation: move.rotation)
         return land.claimable(tile: tile).filter {
-            table.options.scoresMeadows || Tile.all[kind].segments[$0].landmark != .meadow
+            let landmark = Tile.all[kind].segments[$0].landmark
+            return landmark != .garden && (table.options.scoresMeadows || landmark != .meadow)
         }
     }
 }

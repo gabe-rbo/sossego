@@ -5,7 +5,7 @@ import SuiteCore
 /// desenho, e as regiões saem de pintar a mesa inteira a cada jogada.
 ///
 /// `F` mata, `I` ipê na mata, `t` trilha, `b` trilha por cima de outra, `.` campo, `L` mirante, `x` encontro de
-/// trilhas, `#` canto.
+/// trilhas, `#` canto, `J` jardim, `r` rio.
 struct Judge {
     static let side = 7
     static let drawings: [[String]] = """
@@ -43,6 +43,25 @@ struct Judge {
         #FFFFF# FFFFFFF FFFFFFF FFFFFFF FF.t.FF F..t..F #..t..#
         #FFFFF# FFFFFFF FFFIFFF FFFFFFF FF.t.FF F..t..F #..t..#
         #FFFFF# FFFFFFF FFFIFFF FFFFFFF FFIFFFF FFFFFFF #FFFFF#
+        #FFFFF# ..FFF.. ....... ....... ....... .....J. #.....#
+        #FFFFF# ..FFFFF ...FFFF ....FFF .J...FF ......F #.....#
+        #..t..# ...t... ...t... .J.t... ...t... ...t... #..t..#
+        #.....# ....... ....J.. tttt... ...t... ...t... #..t..#
+        #FFFFF# ..FFF.F ......F .....FF .J...FF ......F #.....#
+        #FFFFF# ..FFF.. ....... .J..... ....... ..FFF.. #FFFFF#
+        #FFFFF# FFFFFFF FFFFFFF FFFFFFF FFFFFFF FFFFFFF #FFFFF#
+        #.....# ....... ....... ...r... ...r... ...r... #..r..#
+        #..r..# ...r... ...r... ..rrr.. ..rrr.. ....... #.....#
+        #..r..# ...r... ...r... ...r... ...r... ...r... #..r..#
+        #.....# ....... ....... rrrr... ...r... ...r... #..r..#
+        #.....# ....J.. ....... rrrr... ...r... ...r... #..r..#
+        #..r..# ...r... ...r... ttttttt ...r... ...r... #..r..#
+        #..r..# ...r..F ...r.FF ...r.FF ...r.FF ...r..F #..r..#
+        #..r..# F..r..F FF.r.FF FF.r.FF FF.r.FF F..r..F #..r..#
+        #FFFFF# ..FFFFF ....IFF rrr..FF ..r..FF ..rr..F #..r..#
+        #..t..# ...tt.. ....tt. rr...tt .rr.... ..rr... #..r..#
+        #..r..# F..r... FF.r... FFttttt FF.r... F..r... #..r..#
+        #FFFFF# ..FFF.F ......F rrrr.FF ...r.FF ...r..F #..r..#
         """.split(separator: "\n").map { $0.split(separator: " ").map(String.init) }
 
     typealias Cell = GridPoint
@@ -54,12 +73,14 @@ struct Judge {
     var hands: [Int]
     /// Casa do desenho em que está cada bandeirinha.
     var flags: [Cell: Int] = [:]
+    /// Casa do desenho em que está o beija-flor de cada um. Quem não aparece o tem na mão.
+    var birds: [Int: Cell] = [:]
 
     init(options: VeredasOptions) {
         self.options = options
         scores = Array(repeating: 0, count: options.players)
         hands = Array(repeating: options.flags, count: options.players)
-        put(Tile.start, at: GridPoint(0, 0), rotation: 0)
+        put(options.hasRiver ? Tile.spring : Tile.start, at: GridPoint(0, 0), rotation: 0)
     }
 
     static func turned(_ cell: Cell, _ rotation: Int) -> Cell {
@@ -86,7 +107,7 @@ struct Judge {
         case "F", "I": "F"
         case "t", "b": "t"
         case ".": "."
-        case "L": "L"
+        case "L", "J": letter
         default: nil
         }
     }
@@ -123,7 +144,7 @@ struct Judge {
             let total = count + region.count { board[$0] == "I" }
             if isOpen(region) { return options.scoresUnfinished ? total : 0 }
             return options.halvesSmallForests && count == 2 ? total : total * 2
-        case "L": return around(tile(of: cell))
+        case "L", "J": return around(tile(of: cell))
         default:
             var forests: [Set<Cell>] = []
             for cell in region {
@@ -148,36 +169,58 @@ struct Judge {
     }
 
     /// Uma casa do desenho que pertence ao trecho.
-    static func cell(of segment: Tile.Segment) -> Cell {
+    static func cell(of segment: Tile.Segment, kind: Int) -> Cell {
+        if segment.landmark.isNook {
+            for (row, line) in drawings[kind].enumerated() {
+                for (column, letter) in line.enumerated() where "LJ".contains(letter) { return Cell(row, column) }
+            }
+        }
         let middle = [Cell(0, 3), Cell(3, 6), Cell(6, 3), Cell(3, 0)]
         let halves = [Cell(0, 1), Cell(0, 5), Cell(1, 6), Cell(5, 6), Cell(6, 5), Cell(6, 1), Cell(5, 0), Cell(1, 0)]
         switch segment.landmark {
-        case .lookout: return Cell(3, 3)
         case .meadow: return halves[segment.halves.trailingZeroBitCount]
         default: return middle[segment.edges.trailingZeroBitCount]
         }
     }
 
-    /// Devolve `false` se a bandeirinha não podia ir ali.
+    /// Fecha uma região: paga, e devolve o que estava nela.
+    private mutating func close(_ region: Set<Cell>) {
+        for (player, count) in pay(region).enumerated() { hands[player] += count }
+        for (player, cell) in birds where region.contains(cell) {
+            birds[player] = nil
+            hands[player] -= 1
+        }
+        flags = flags.filter { !region.contains($0.key) }
+    }
+
+    /// Devolve `false` se a bandeirinha ou o beija-flor não podia ir ali.
     mutating func play(_ kind: Int, _ move: VeredasMove, by player: Int) -> Bool {
         put(kind, at: move.point, rotation: move.rotation)
         func global(_ cell: Cell) -> Cell {
             Cell(move.point.row * Self.side + cell.row, move.point.column * Self.side + cell.column)
         }
         if let claim = move.claim {
-            let cell = global(Self.turned(Self.cell(of: Tile.all[kind].segments[claim]), move.rotation))
+            let cell = global(Self.turned(Self.cell(of: Tile.all[kind].segments[claim], kind: kind), move.rotation))
             let region = region(from: cell)
-            guard hands[player] > 0, !flags.keys.contains(where: region.contains) else { return false }
+            guard !flags.keys.contains(where: region.contains) else { return false }
+            if move.flight == .lands {
+                guard options.hasHummingbird, birds[player] == nil, "LJ".contains(board[cell]!) else { return false }
+                birds[player] = cell
+            } else {
+                guard hands[player] > 0, board[cell] != "J" else { return false }
+                hands[player] -= 1
+            }
             flags[cell] = player
-            hands[player] -= 1
+        } else if move.flight == .returns {
+            guard let cell = birds[player] else { return false }
+            close([cell])
         }
         // Fecha o que não tem mais borda aberta, em qualquer lugar da mesa.
         for cell in flags.keys.sorted() where flags[cell] != nil {
             let region = region(from: cell), family = Self.family(board[cell]!)!
-            let isDone = family == "L" ? around(tile(of: cell)) == 9 : family != "." && !isOpen(region)
+            let isDone = "LJ".contains(family) ? around(tile(of: cell)) == 9 : family != "." && !isOpen(region)
             guard isDone else { continue }
-            for (player, count) in pay(region).enumerated() { hands[player] += count }
-            flags = flags.filter { !region.contains($0.key) }
+            close(region)
         }
         return true
     }

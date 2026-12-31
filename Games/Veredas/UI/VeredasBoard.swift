@@ -57,7 +57,7 @@ struct VeredasBoard: View {
         let cell = camera.point(at: location)
         if let draft, draft.point == cell, camera.tile >= 54, let kind = state.current {
             let reach = camera.tile * 0.13
-            for claim in draft.claims {
+            for claim in draft.claims + [draft.landing].compactMap({ $0 }) {
                 let spot = camera.spot(claim, kind: kind, rotation: draft.rotation, at: cell)
                 if hypot(spot.x - location.x, spot.y - location.y) < reach {
                     self.draft?.toggle(claim)
@@ -86,11 +86,20 @@ struct VeredasBoard: View {
             VeredasStyle.drawTile(layer, kind, rotation: ghost.rotation, in: camera.frame(hover))
         }
 
+        let perches = (0..<state.options.players).map { state.table.perch(of: $0)?.tile }
         for (index, placed) in state.land.tiles.enumerated() {
             for segment in placed.tile.segments.indices {
                 guard let owner = state.land.owner(tile: index, segment) else { continue }
                 let spot = camera.spot(segment, kind: placed.kind, rotation: placed.rotation, at: placed.point)
-                VeredasStyle.drawBanner(context, player: owner, center: spot, height: max(13, side * 0.36))
+                if perches[owner] == index, placed.tile.nook == segment {
+                    VeredasStyle.drawBird(context, player: owner, center: spot, height: max(15, side * 0.4))
+                    if owner == state.turn, draft?.flight == .returns {
+                        context.stroke(VeredasStyle.circle(spot, max(9, side * 0.25)), with: .color(Theme.selection),
+                                       style: StrokeStyle(lineWidth: max(2, side * 0.035), dash: [side * 0.08, side * 0.05]))
+                    }
+                } else {
+                    VeredasStyle.drawBanner(context, player: owner, center: spot, height: max(13, side * 0.36))
+                }
             }
         }
 
@@ -98,7 +107,8 @@ struct VeredasBoard: View {
             let frame = camera.frame(draft.point)
             VeredasStyle.drawTile(context, kind, rotation: draft.rotation, in: frame)
             if side >= 54 {
-                for claim in draft.claims where claim != draft.claim {
+                let free = Set(draft.claims + [draft.landing].compactMap { $0 }).subtracting([draft.claim].compactMap { $0 })
+                for claim in free.sorted() {
                     let spot = camera.spot(claim, kind: kind, rotation: draft.rotation, at: draft.point)
                     let ring = VeredasStyle.circle(spot, side * 0.085)
                     context.fill(ring, with: .color(.white.opacity(0.85)))
@@ -106,8 +116,12 @@ struct VeredasBoard: View {
                 }
             }
             if let claim = draft.claim {
-                VeredasStyle.drawBanner(context, player: state.turn, center: camera.spot(
-                    claim, kind: kind, rotation: draft.rotation, at: draft.point), height: max(13, side * 0.36))
+                let spot = camera.spot(claim, kind: kind, rotation: draft.rotation, at: draft.point)
+                if draft.flight == .lands {
+                    VeredasStyle.drawBird(context, player: state.turn, center: spot, height: max(15, side * 0.4))
+                } else {
+                    VeredasStyle.drawBanner(context, player: state.turn, center: spot, height: max(13, side * 0.36))
+                }
             }
             context.stroke(Path(frame), with: .color(Theme.selection), lineWidth: max(2.5, side * 0.05))
         } else if state.land.tiles.count > 1, let last = state.land.tiles.last {

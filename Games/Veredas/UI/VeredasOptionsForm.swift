@@ -20,18 +20,28 @@ struct VeredasOptionsForm: View {
             }
         }
         if options.opponent.level != nil { LevelPicker(level) }
-        PresetPicker(selection: $options, presets: [("Clássica", .classic), ("Leve", .light), ("Rigorosa", .strict)],
+        PresetPicker(selection: $options, presets: [("Completa", .complete), ("Clássica", .classic), ("Leve", .light), ("Rigorosa", .strict)],
                      applying: { $0.with(rulesOf: $1) })
         Picker("Tamanho", selection: $options.length) {
-            Text("Curto, 48 peças").tag(VeredasOptions.Length.short)
-            Text("Longo, 84 peças").tag(VeredasOptions.Length.long)
+            Text(size(.short)).tag(VeredasOptions.Length.short)
+            Text(size(.long)).tag(VeredasOptions.Length.long)
         }
         Picker("Bandeirinhas", selection: $options.flags) {
             ForEach(Array(VeredasOptions.flagRange), id: \.self) { Text("\($0) para cada um").tag($0) }
         }
+        Toggle("Rio no começo", isOn: $options.hasRiver)
+        Toggle("Beija-flor e jardins", isOn: $options.hasHummingbird)
+        Toggle("Mais peças só de mata", isOn: $options.hasExtraWoods)
         Toggle("Campos valem pontos", isOn: $options.scoresMeadows)
         Toggle("Mata de duas peças vale metade", isOn: $options.halvesSmallForests)
         Toggle("O que ficou aberto também pontua", isOn: $options.scoresUnfinished)
+    }
+
+    /// Quantas peças saem do saco com as opções escolhidas.
+    private func size(_ length: VeredasOptions.Length) -> String {
+        var options = options
+        options.length = length
+        return "\(length == .short ? "Curto" : "Longo"), \(options.tileCount) peças"
     }
 
     private var isComputer: Binding<Bool> {

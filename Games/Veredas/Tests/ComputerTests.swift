@@ -39,12 +39,13 @@ enum Arena {
 }
 
 @Suite(.serialized) struct ComputerTests {
-    @Test(arguments: zip(ComputerLevel.allCases, ComputerLevel.allCases.dropFirst()))
-    func eachLevelBeatsThePrevious(weak: ComputerLevel, strong: ComputerLevel) async throws {
-        let isMaster = strong == .mestre
-        let result = try await Arena.margin(
-            strong, weak, Options(length: isMaster ? .short : .long), seeds: isMaster ? 12 : 24)
-        print("ESCALA \(strong) x \(weak): \(result.mean) ± \(result.error)")
+    @Test(arguments: Array(zip(ComputerLevel.allCases, ComputerLevel.allCases.dropFirst())), [false, true])
+    func eachLevelBeatsThePrevious(levels: (weak: ComputerLevel, strong: ComputerLevel), isComplete: Bool) async throws {
+        let (weak, strong) = levels, isMaster = strong == .mestre
+        var options = isComplete ? Options.complete : .classic
+        if isMaster { options.length = .short }
+        let result = try await Arena.margin(strong, weak, options, seeds: isMaster ? 12 : 24)
+        print("ESCALA \(isComplete ? "completa" : "clássica") \(strong) x \(weak): \(result.mean) ± \(result.error)")
         #expect(result.mean > 2 * result.error, "\(strong) x \(weak): \(result.mean) ± \(result.error)")
     }
 
@@ -54,9 +55,12 @@ enum Arena {
     }
 
     /// Embaralhar as peças que faltam não muda a decisão de nenhum nível.
-    @Test(arguments: ComputerLevel.allCases) func doesNotPeek(level: ComputerLevel) throws {
+    @Test(arguments: ComputerLevel.allCases, [
+        Options(length: .short), Options(length: .short, hasRiver: true, hasHummingbird: true, hasExtraWoods: true),
+    ])
+    func doesNotPeek(level: ComputerLevel, options: Options) throws {
         var shuffler = SeededGenerator(seed: 4), checked = 0
-        _ = try Arena.play(Options(length: .short), seed: 21, [.casual, .casual]) { state, _ in
+        _ = try Arena.play(options, seed: 21, [.casual, .casual]) { state, _ in
             guard state.land.tiles.count % 6 == 0, state.remaining > 1 else { return }
             var other = state
             shuffler.shuffle(&other.bag)
