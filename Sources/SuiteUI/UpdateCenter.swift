@@ -45,6 +45,12 @@ public final class UpdateCenter {
         return String(list[...(list.lastIndex(of: "/") ?? list.startIndex)])
     }
 
+    /// Em um teste, conta o que aconteceu a quem o abriu.
+    private static func note(_ text: String) {
+        guard variables["SOSSEGO_ATUALIZACOES"] != nil else { return }
+        FileHandle.standardError.write(Data("atualização: \(text)\n".utf8))
+    }
+
     /// Cópias de teste e fotos não procuram sozinhas: o aviso cobriria a tela.
     private static var isRehearsal: Bool {
         guard variables["SOSSEGO_ATUALIZACOES"] == nil else { return false }
@@ -71,7 +77,8 @@ public final class UpdateCenter {
     /// Uma falha fica em silêncio, e a próxima volta tenta de novo.
     private func look() async {
         let answer: AppUpdate?
-        do { answer = try await find() } catch { return }
+        do { answer = try await find() } catch { return Self.note("a busca falhou, \(error)") }
+        Self.note("achou \(answer?.version.description ?? "nada")")
         guard let found = answer else { return memory.markChecked(at: .now) }
         // Enquanto a busca andava, alguém pode ter pedido outra.
         guard work == nil, !isShowing else { return }
@@ -86,6 +93,7 @@ public final class UpdateCenter {
         hasAnnouncement = false
         phase = .resting
         isShowing = true
+        Self.note("avisou")
     }
 
     /// Quando a pessoa pede para procurar.
@@ -163,10 +171,12 @@ public final class UpdateCenter {
                 let new = try await UpdateInstaller.prepare(update, progress: center.progress)
                 try Task.checkCancellation()
                 center.phase = .installing
+                Self.note("instalando")
                 try await UpdateInstaller.install(new)
                 try UpdateInstaller.reopen()
             } catch {
                 guard !Task.isCancelled else { return }
+                Self.note("a troca falhou, \(error)")
                 center.phase = .failed((error as? UpdateFailure)?.message
                     ?? "Não deu para baixar. Confira se há internet e tente de novo; o Sossego continua como estava.")
             }

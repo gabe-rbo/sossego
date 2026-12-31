@@ -449,19 +449,20 @@ jobs:
           $antes = ($partidas | Get-FileHash).Hash -join ' '
           # Com a soma errada, nada muda e o app continua aberto.
           $env:SOSSEGO_ATUALIZACOES = 'http://127.0.0.1:8123/errada.json'
-          $app = Start-Process "$pasta\Sossego.exe" -PassThru
+          $app = Start-Process "$pasta\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\atualizar-errada.txt"
           Start-Sleep 10; Foto 'atualizar-aviso'
           [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 12; Foto 'atualizar-soma-errada'
           if ($app.HasExited) { "Fechou com um arquivo que não confere."; exit 1 }
+          if (-not (Select-String -Quiet -Path C:\fotos\atualizar-errada.txt -Pattern 'a troca falhou')) { Get-Content C:\fotos\atualizar-errada.txt; "A soma errada não foi recusada."; exit 1 }
           Stop-Process $app; Start-Sleep 1
           # Sem servidor, nada aparece.
           $env:SOSSEGO_ATUALIZACOES = 'http://127.0.0.1:8124/certa.json'
-          $app = Start-Process "$pasta\Sossego.exe" -PassThru
+          $app = Start-Process "$pasta\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\atualizar-sem-internet.txt"
           Start-Sleep 8; Foto 'atualizar-sem-internet'
           if ($app.HasExited) { "Fechou sem internet."; exit 1 }
           Stop-Process $app; Start-Sleep 1
           $env:SOSSEGO_ATUALIZACOES = 'http://127.0.0.1:8123/certa.json'
-          $app = Start-Process "$pasta\Sossego.exe" -PassThru
+          $app = Start-Process "$pasta\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\atualizar-certa.txt"
           Start-Sleep 10
           # Um arquivo que só existe na pasta antiga: some quando o instalador a troca.
           Set-Content "$pasta\antigo.txt" 'antes'
@@ -470,6 +471,7 @@ jobs:
             $novo = Get-Process Sossego -ErrorAction SilentlyContinue | Where-Object Id -ne $app.Id
             if ($novo) { break } }
           Start-Sleep 8; Foto 'atualizar-depois'
+          Get-Content C:\fotos\atualizar-*.txt
           if (-not $app.HasExited) { "O app antigo não fechou."; exit 1 }
           if (-not $novo) { "O app não abriu de novo."; exit 1 }
           if (Test-Path "$pasta\antigo.txt") { "O instalador não trocou a pasta."; exit 1 }
