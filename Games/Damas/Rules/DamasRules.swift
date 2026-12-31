@@ -34,7 +34,7 @@ public enum DamasRules: MultiplayerRules {
 
     public struct InvalidOptions: Error {}
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = Options()
 
     public static func newGame(options: Options, seed: UInt64) throws -> DamasState {
@@ -77,7 +77,7 @@ public struct DamasObservation: Sendable {
 
 public struct DamasState: Codable, Equatable, Sendable {
     public enum Ending: Codable, Hashable, Sendable {
-        /// Quem tinha a vez ficou sem peças ou sem saída.
+        /// Quem tinha a vez ficou sem peças ou sem saída. No perde-ganha, foi quem venceu.
         case noMoves(winner: DamasColor)
         case repetition
         case kingMoves
@@ -124,7 +124,10 @@ public struct DamasState: Codable, Equatable, Sendable {
     }
 
     private func findEnding() -> Ending? {
-        if position.legalMoves.isEmpty { return .noMoves(winner: position.sideToMove.opposite) }
+        if position.legalMoves.isEmpty {
+            let loser = position.sideToMove
+            return .noMoves(winner: position.rules.fewestWins ? loser : loser.opposite)
+        }
         if previousKeys.count(where: { $0 == position.key }) >= 2 { return .repetition }
         if position.isEndgameDraw { return .endgame }
         if position.isKingMoveDraw { return .kingMoves }

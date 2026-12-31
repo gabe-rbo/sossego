@@ -17,7 +17,7 @@ public enum DamasModule: GameModule {
             "**Captura obrigatória:** havendo captura, é preciso capturar. Pela **lei da maioria**, vale só a sequência que leva mais peças. As peças que podem capturar aparecem marcadas.",
             "As peças capturadas só saem do tabuleiro no fim do lance, e nenhuma pode ser saltada duas vezes.",
             "**Empate:** a mesma posição pela terceira vez, muitos lances seguidos só de damas, ou um final pequeno que passa do limite de lances. Os limites mudam com a variante.",
-            "Em **Novo jogo** você escolhe a variante: brasileira (8 por 8), internacional (10 por 10), russa ou americana. Cada regra também pode ser mudada separadamente.",
+            "Em **Novo jogo** você escolhe a variante: brasileira (8 por 8), internacional (10 por 10), russa, americana ou **perde-ganha**, em que vence quem ficar sem peças ou sem lances. Cada regra também pode ser mudada separadamente.",
         ],
         controls: [
             "Clique em uma peça e depois no destino, ou arraste a peça.",
@@ -83,13 +83,18 @@ private struct DamasScreen: View {
     private func explanation(_ ending: DamasState.Ending, _ state: DamasState) -> String {
         switch ending {
         case .noMoves(let winner):
-            state.position.count(of: winner.opposite) == 0
+            state.position.rules.fewestWins ? giveawayExplanation(winner, state)
+                : state.position.count(of: winner.opposite) == 0
                 ? "As \(winner.name.lowercased()) capturaram tudo"
                 : "As \(winner.opposite.name.lowercased()) ficaram sem lances"
         case .repetition: "A mesma posição apareceu três vezes"
         case .kingMoves: "Foram \(state.position.rules.kingMoveLimit) lances seguidos só de damas"
         case .endgame: "O final passou do limite de lances"
         }
+    }
+
+    private func giveawayExplanation(_ winner: DamasColor, _ state: DamasState) -> String {
+        "No perde-ganha, as \(winner.name.lowercased()) ficaram sem \(state.position.count(of: winner) == 0 ? "peças" : "lances")"
     }
 
     private func result(_ state: DamasState, _: GameOutcome) -> GameResult {
@@ -113,6 +118,7 @@ struct DamasOptionsForm: View {
     var body: some View {
         PresetPicker(selection: $options.rules, presets: [
             ("Brasileira", .brazilian), ("Internacional", .international), ("Russa", .russian), ("Americana", .american),
+            ("Perde-ganha", .giveaway),
         ])
         OpponentPicker($options.opponent)
         if options.opponent.level != nil {
@@ -138,7 +144,14 @@ struct DamasRulesForm: View {
                 Picker("Tabuleiro", selection: $rules.side) {
                     ForEach(DamasRuleSet.sides, id: \.self) { Text("\($0) por \($0)").tag($0) }
                 }
+                Toggle("Perde-ganha: vence quem ficar sem peças", isOn: Binding {
+                    rules.fewestWins
+                } set: {
+                    rules.fewestWins = $0
+                    if $0 { rules.mandatoryCapture = true }
+                })
                 Toggle("Captura obrigatória", isOn: $rules.mandatoryCapture)
+                    .disabled(rules.fewestWins)
                 Toggle("Lei da maioria", isOn: $rules.majorityCapture)
                 Toggle("Pedra captura para trás", isOn: $rules.menCaptureBackward)
                 Toggle("Dama anda várias casas", isOn: $rules.flyingKings)

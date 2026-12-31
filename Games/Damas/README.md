@@ -12,7 +12,7 @@ As damas brasileiras, com as variantes internacional, russa e americana, e cada 
 - **Captura obrigatória:** havendo captura, é preciso capturar. Pela **lei da maioria**, vale só a sequência que leva mais peças. As peças que podem capturar aparecem marcadas.
 - As peças capturadas só saem do tabuleiro no fim do lance, e nenhuma pode ser saltada duas vezes.
 - **Empate:** a mesma posição pela terceira vez, muitos lances seguidos só de damas, ou um final pequeno que passa do limite de lances. Os limites mudam com a variante.
-- Em **Novo jogo** você escolhe a variante: brasileira (8 por 8), internacional (10 por 10), russa ou americana. Cada regra também pode ser mudada separadamente.
+- Em **Novo jogo** você escolhe a variante: brasileira (8 por 8), internacional (10 por 10), russa, americana ou **perde-ganha**, em que vence quem ficar sem peças ou sem lances. Cada regra também pode ser mudada separadamente.
 
 ## As variantes
 
@@ -31,6 +31,8 @@ Em **Novo jogo**, o botão **Ajustar…** abre estas regras uma por uma.
 | Finais de até duas peças empatam em 5 lances | sim | sim | sim | não |
 | Três contra uma dama empatam em 16 lances | não | sim | não | não |
 
+O **perde-ganha** usa as regras brasileiras e pode ser ligado com as outras variantes. Nele a captura é sempre obrigatória, e o computador joga para se livrar das peças.
+
 ## Controles
 
 - Clique em uma peça e depois no destino, ou arraste a peça.
@@ -42,7 +44,7 @@ Em **Novo jogo**, o botão **Ajustar…** abre estas regras uma por uma.
 
 | Opção | Escolhas | Padrão |
 | --- | --- | --- |
-| Variante | Brasileira, Internacional, Russa, Americana | Brasileira |
+| Variante | Brasileira, Internacional, Russa, Americana, Perde-ganha | Brasileira |
 | Adversário | Computador, Duas pessoas (no mesmo Mac) | Computador |
 | Nível | Iniciante a Mestre | Casual |
 | Suas peças | Brancas, Pretas, Sortear | Brancas |

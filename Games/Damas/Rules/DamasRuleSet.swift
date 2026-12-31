@@ -21,11 +21,14 @@ public struct DamasRuleSet: Codable, Hashable, Sendable {
     public var shortEndgames: Bool
     /// Três peças contra uma dama sozinha empatam depois de tantos lances de cada lado. Zero desliga.
     public var loneKingLimit: Int8
+    /// Perde-ganha: vence quem ficar sem peças ou sem lances. Exige a captura obrigatória, senão ninguém captura.
+    public var fewestWins: Bool
 
     public init(
         side: Int8 = 8, darkStarts: Bool = false, mandatoryCapture: Bool = true, majorityCapture: Bool = true,
         menCaptureBackward: Bool = true, flyingKings: Bool = true, crownsMidCapture: Bool = false,
-        kingMoveLimit: Int8 = 20, shortEndgames: Bool = true, loneKingLimit: Int8 = 0
+        kingMoveLimit: Int8 = 20, shortEndgames: Bool = true, loneKingLimit: Int8 = 0,
+        fewestWins: Bool = false
     ) {
         self.side = side
         self.darkStarts = darkStarts
@@ -37,6 +40,7 @@ public struct DamasRuleSet: Codable, Hashable, Sendable {
         self.kingMoveLimit = kingMoveLimit
         self.shortEndgames = shortEndgames
         self.loneKingLimit = loneKingLimit
+        self.fewestWins = fewestWins
     }
 
     public static let sides: [Int8] = [8, 10]
@@ -49,10 +53,12 @@ public struct DamasRuleSet: Codable, Hashable, Sendable {
     public static let american = DamasRuleSet(
         darkStarts: true, majorityCapture: false, menCaptureBackward: false, flyingKings: false, kingMoveLimit: 40,
         shortEndgames: false)
+    public static let giveaway = DamasRuleSet(fewestWins: true)
 
     var isValid: Bool {
         Self.sides.contains(side) && Self.kingMoveLimits.contains(kingMoveLimit)
             && Self.loneKingLimits.contains(loneKingLimit)
+            && (mandatoryCapture || !fewestWins)
     }
 
     /// Fileiras que cada lado ocupa no começo.

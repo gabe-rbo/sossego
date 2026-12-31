@@ -13,11 +13,13 @@ func position(_ text: String, _ rules: DamasRuleSet = .brazilian) throws -> Dama
 
 /// Um valor de cada regra sorteado.
 func randomRules(_ random: inout SeededGenerator) -> DamasRuleSet {
-    DamasRuleSet(
+    let isMandatory = random.chance(3, in: 4)
+    return DamasRuleSet(
         side: random.chance(1, in: 3) ? 10 : 8, darkStarts: random.chance(1, in: 2),
-        mandatoryCapture: random.chance(3, in: 4), majorityCapture: random.chance(1, in: 2),
+        mandatoryCapture: isMandatory, majorityCapture: random.chance(1, in: 2),
         menCaptureBackward: random.chance(1, in: 2), flyingKings: random.chance(1, in: 2),
-        crownsMidCapture: random.chance(1, in: 2), kingMoveLimit: 15)
+        crownsMidCapture: random.chance(1, in: 2), kingMoveLimit: 15,
+        fewestWins: isMandatory && random.chance(1, in: 3))
 }
 
 @Suite struct MoveTests {

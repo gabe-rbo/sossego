@@ -51,10 +51,28 @@ private func choose(_ text: String, _ level: ComputerLevel, rules: DamasRuleSet 
         #expect(openings.count >= 3)
     }
 
+    /// No perde-ganha, entregar a última pedra ganha na hora.
+    @Test(arguments: ComputerLevel.allCases)
+    func givesAwayTheLastPiece(_ level: ComputerLevel) throws {
+        for seed in 0..<5 as Range<UInt64> {
+            let move = try choose("W:W22:B15,2", level, rules: .giveaway, seed: seed)
+            #expect(move.notation == "22-18", "\(move.notation)")
+        }
+    }
+
     /// Cada nível vence o anterior com folga, em aberturas sorteadas que os dois jogam dos dois lados. Empate vale
     /// meio ponto.
     @Test(arguments: zip(ComputerLevel.allCases.dropFirst(), ComputerLevel.allCases))
     func eachLevelBeatsThePrevious(_ stronger: ComputerLevel, _ weaker: ComputerLevel) throws {
+        try compare(stronger, weaker, rules: .brazilian)
+    }
+
+    @Test(arguments: zip(ComputerLevel.allCases.dropFirst(), ComputerLevel.allCases))
+    func eachLevelBeatsThePreviousAtTheGiveaway(_ stronger: ComputerLevel, _ weaker: ComputerLevel) throws {
+        try compare(stronger, weaker, rules: .giveaway)
+    }
+
+    private func compare(_ stronger: ComputerLevel, _ weaker: ComputerLevel, rules: DamasRuleSet) throws {
         let pairs = stronger == .mestre ? 8 : 20
         func player(_ level: ComputerLevel) -> DamasComputer {
             var computer = DamasComputer(level: level, timeLimit: nil)
@@ -66,7 +84,7 @@ private func choose(_ text: String, _ level: ComputerLevel, rules: DamasRuleSet 
         var points = 0
         for pair in 0..<pairs {
             var random = SeededGenerator(seed: UInt64(pair) &* 7919 &+ 5)
-            var start = DamasState(position: DamasPosition(rules: .brazilian))
+            var start = DamasState(position: DamasPosition(rules: rules))
             for _ in 0..<4 {
                 guard let move = random.element(of: start.legalMoves), let next = DamasRules.applying(move, to: start)
                 else { break }
@@ -83,7 +101,7 @@ private func choose(_ text: String, _ level: ComputerLevel, rules: DamasRuleSet 
                 points += state.ending?.winner.map { $0.seat.index == strongSeat ? 2 : 0 } ?? 1
             }
         }
-        print("torneio: \(stronger.name) fez \(points) de \(pairs * 4) meios pontos contra \(weaker.name)")
+        print("torneio\(rules.fewestWins ? " perde-ganha" : ""): \(stronger.name) fez \(points) de \(pairs * 4) meios pontos contra \(weaker.name)")
         #expect(points * 100 >= pairs * 4 * 62)
     }
 }

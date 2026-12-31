@@ -290,14 +290,26 @@ extension DamasPosition: SearchPosition {
     public var reversiblePlies: Int { Int(kingPlies) }
     public var isDrawnByCount: Bool { isKingMoveDraw || isEndgameDraw }
     public var mustPlayNoisy: Bool { rules.mandatoryCapture }
-    public var scoreWithoutMoves: Int { -SearchScore.win }
+    public var scoreWithoutMoves: Int { rules.fewestWins ? SearchScore.win : -SearchScore.win }
     public func isQuiet(_ move: DamasMove) -> Bool { !move.isCapture && !move.promotes }
     public static var historySize: Int { 2 * 64 * 64 }
     public func historyIndex(_ move: DamasMove) -> Int {
         (Int(sideToMove.rawValue) * 64 + move.from) * 64 + move.to
     }
 
-    public var evaluation: Int {
+    public var evaluation: Int { rules.fewestWins ? giveawayEvaluation : usualEvaluation }
+
+    /// No perde-ganha cada pedra pesa contra quem a tem. A dama ajuda: escolhe onde se entregar. Os pesos vêm de partidas
+    /// do computador contra ele mesmo.
+    private var giveawayEvaluation: Int {
+        func cost(_ pieces: UInt64) -> Int {
+            100 * ((pieces & ~kings).nonzeroBitCount - (pieces & kings).nonzeroBitCount)
+        }
+        let balance = cost(black) - cost(white)
+        return sideToMove == .white ? balance : -balance
+    }
+
+    private var usualEvaluation: Int {
         let geometry = geometry
         func value(_ pieces: UInt64, flipped: Bool) -> Int {
             var total = 0

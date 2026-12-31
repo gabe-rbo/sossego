@@ -18,8 +18,8 @@ private func play(_ state: DamasState, _ moves: [(Int, Int)]) throws -> DamasSta
     @Test func followsTheContract() throws {
         for seed in 0..<40 as Range<UInt64> {
             var random = SeededGenerator(seed: seed)
-            let presets: [DamasRuleSet] = [.brazilian, .international, .russian, .american]
-            let rules = seed < 20 ? presets[Int(seed) % 4] : randomRules(&random)
+            let presets: [DamasRuleSet] = [.brazilian, .international, .russian, .american, .giveaway]
+            let rules = seed < 20 ? presets[Int(seed) % 5] : randomRules(&random)
             try checkRules(
                 DamasRules.self, options: .init(rules: rules, opponent: .person), seed: seed, maxMoves: 150,
                 choose: { state, random in random.element(of: state.legalMoves) },
@@ -102,6 +102,15 @@ private func play(_ state: DamasState, _ moves: [(Int, Int)]) throws -> DamasSta
         #expect(blocked.ending == .noMoves(winner: .white))
         #expect(DamasRules.status(of: blocked) == .finished(.won(by: [Seat(0)])))
         #expect(DamasState(position: try position("B:W9:B")).ending == .noMoves(winner: .white))
+    }
+
+    /// As mesmas posições de cima, com o vencedor trocado.
+    @Test func theGiveawayInvertsTheWinner() throws {
+        #expect(DamasState(position: try position("B:W9,14:B5", .giveaway)).ending == .noMoves(winner: .black))
+        #expect(DamasState(position: try position("B:W9:B", .giveaway)).ending == .noMoves(winner: .black))
+        var rules = DamasRuleSet.giveaway
+        rules.mandatoryCapture = false
+        #expect(throws: DamasRules.InvalidOptions.self) { try DamasRules.newGame(options: .init(rules: rules), seed: 1) }
     }
 
     @Test func threefoldRepetitionDraws() throws {
