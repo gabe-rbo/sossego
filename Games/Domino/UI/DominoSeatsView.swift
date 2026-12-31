@@ -122,15 +122,18 @@ struct DominoSeatsView: View {
         let start = (isWide ? Self.scoreWidth : (screen.top.width - space) / 2) + (space - width) / 2
         // Em janela estreita, "Computador · Comprou 5" centrado encostaria no placar.
         let inset = isDuel && screen.top.width < 2 * Self.scoreWidth + 280 ? Self.scoreWidth : 0
+        // Com quatro à mesa o nome fica no centro e, se for comprido, encolhe antes de chegar ao placar.
+        let side = isDuel ? 0 : Self.scoreWidth
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 6) {
                 seatBadge(seat)
                 Text([count(seat), soloScore(seat)].compactMap { $0 }.joined(separator: " · "))
                     .font(.system(size: 11)).foregroundStyle(Theme.quietInk)
+                    .fixedSize()
                 notice(seat)
             }
-            .fixedSize()
-            .placed(in: CGRect(x: inset, y: 0, width: screen.top.width - inset, height: DominoScreenLayout.badgeHeight))
+            .placed(in: CGRect(
+                x: inset + side, y: 0, width: screen.top.width - inset - 2 * side, height: DominoScreenLayout.badgeHeight))
             ForEach(0..<total, id: \.self) { index in
                 piece(seat, index, isVertical: true, short: short)
                     .offset(x: start + CGFloat(index) * step, y: DominoScreenLayout.badgeHeight + 4)
