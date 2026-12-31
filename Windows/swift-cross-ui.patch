@@ -521,3 +521,19 @@ index 988286dd..ee261367 100644
          do {
              let promise = try sheet.showAsync()!
              promise.completed = { [weak sheet] _, status in
+diff --git a/Sources/WinUIBackend/WinUIBackend.swift b/Sources/WinUIBackend/WinUIBackend.swift
+index 84cbb36a..80d1ce0d 100644
+--- a/Sources/WinUIBackend/WinUIBackend.swift
++++ b/Sources/WinUIBackend/WinUIBackend.swift
+@@ -330,6 +330,11 @@ extension EnvironmentValues {
+         textBlock.fontWeight.weight = resolvedFont.winUIFontWeight
+         textBlock.foreground = winUIForegroundBrush
+         textBlock.lineHeight = resolvedFont.lineHeight
++        textBlock.textAlignment = switch multilineTextAlignment {
++            case .leading: .left
++            case .center: .center
++            case .trailing: .right
++        }
+ 
+         if resolvedFont.isItalic {
+             textBlock.fontStyle = .italic
