@@ -217,7 +217,9 @@ jobs:
             Start-Sleep 5
             Fotografar $nome
             if ($jogo -and $jogo -ne 'icones' -and -not $app.HasExited) {
-              [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}{DOWN}{DOWN} ')
+              [System.Windows.Forms.SendKeys]::SendWait('{RIGHT}')
+              if ($env:SOSSEGO_TUTORIAL) { Start-Sleep 2; Fotografar "$nome-seta" }
+              [System.Windows.Forms.SendKeys]::SendWait('{DOWN}{DOWN} ')
               Start-Sleep 4
               Fotografar "$nome-teclas"
               if (-not (Select-String -Quiet -Path "C:\fotos\$nome-erros.txt" -Pattern 'abriu em')) { Examinar $app $nome }
@@ -265,10 +267,12 @@ jobs:
           # Cada linha: nome, jogo aberto, onde clicar, e o que digitar em seguida.
           $experiencias = @(
             @('busca', '', -290, 59, 'rinc'), @('entrar-em-sala', '', -90, 59, ''), @('sala-aberta', 'rincao', -322, 58, 'Ana{ENTER}'),
-            @('som', 'rincao', -130, 58, ''), @('ajuda', 'rincao', -82, 58, ''), @('jogo-novo', 'rincao', -34, 58, ''),
+            @('som', 'rincao', -130, 58, ''), @('ajuda', 'rincao', -82, 58, ''), @('tutorial-da-ajuda', 'rincao', -82, 58, '{TAB}+{TAB}{ENTER}'), @('jogo-novo', 'rincao', -34, 58, ''),
             @('jogo-novo-buraco', 'buraco', -34, 58, ''), @('jogo-novo-truco', 'truco', -34, 58, ''), @('comecar', 'klondike', -34, 58, '{ENTER}')
           )
           function Experimentar($onde) {
+            # Aberto sozinho, o tutorial cobriria os botões.
+            $tutorial = $env:SOSSEGO_TUTORIAL; $env:SOSSEGO_TUTORIAL = ''
             foreach ($e in $experiencias) {
               $nome, $env:SOSSEGO_JOGO, $x, $y, $teclas = $e
               if ($env:SOSSEGO_JOGO -and $jogos -notcontains $env:SOSSEGO_JOGO) { continue }
@@ -279,6 +283,7 @@ jobs:
               Fotografar "${onde}clique-$nome"
               Terminar $app "${onde}clique em $nome"
             }
+            $env:SOSSEGO_TUTORIAL = $tutorial
           }
           function Terminar($app, $nome) {
             "${nome}: terminou sozinho: $($app.HasExited) $($app.ExitCode)" | Tee-Object -Append C:\fotos\estado.txt
@@ -305,6 +310,7 @@ jobs:
           $noTabuleiro = @{ rincao = { Apertar $app 364 487; Apertar $app 498 567 }; xepa = { Apertar $app 126 506 }
             alvara = { [System.Windows.Forms.SendKeys]::SendWait('1'); Start-Sleep 1; Apertar $app 260 330 480 330 'tabuleiro-alvara' }
             bondes = { $e = Estacoes; Apertar $app $e[0][0] $e[0][1] $e[1][0] $e[1][1] 'tabuleiro-bondes' }; klondike = { Apertar $app 815 450 678 450 'tabuleiro-klondike' } }
+          $tutorial = $env:SOSSEGO_TUTORIAL; $env:SOSSEGO_TUTORIAL = ''
           foreach ($jogo in $noTabuleiro.Keys) {
             if ($jogos -notcontains $jogo) { continue }
             $env:SOSSEGO_JOGO = $jogo
@@ -314,6 +320,7 @@ jobs:
             Fotografar "tabuleiro-$jogo"
             Terminar $app "mouse em $jogo"
           }
+          $env:SOSSEGO_TUTORIAL = $tutorial
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
           "Escala: $([Tela.Escala]::SystemParametersInfo(0x009F, 2, [IntPtr]::Zero, 1))" | Tee-Object -Append C:\fotos\estado.txt

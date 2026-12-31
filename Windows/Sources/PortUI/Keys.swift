@@ -15,7 +15,9 @@ import SwiftCrossUI
 
     private var listeners: [Listener] = []
     /// Quantas folhas estão abertas. Só a de cima recebe teclas.
-    var depth = 0
+    var depth = 0 { didSet { usesTab = false } }
+    /// Se a pessoa anda pelos botões com Tab desde que a folha de cima abriu ou fechou.
+    var usesTab = false
 
     func add(_ listener: Listener) {
         if !listeners.contains(where: { $0 === listener }) { listeners.append(listener) }

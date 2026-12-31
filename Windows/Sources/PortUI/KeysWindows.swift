@@ -50,10 +50,12 @@ extension View {
 
     /// Devolve se um jogo usou a tecla.
     private static func receive(_ code: UInt32, _ flags: Int) -> Bool {
+        if code == 0x09 { KeyCenter.shared.usesTab = true }
         if let root = window?.content?.xamlRoot, let focused = FocusManager.getFocusedElement(root) {
             if focused is TextBox || focused is PasswordBox { return false }
-            // Quem anda pela janela com Tab aperta os botões com espaço ou Enter.
-            if [0x20, 0x0D].contains(code), let control = focused as? Control, control.focusState == .keyboard { return false }
+            // Quem anda pela janela com Tab aperta os botões com espaço ou Enter. O Windows também põe o foco no primeiro
+            // botão de uma folha que se abre, sem ninguém pedir: ali, Enter apertaria "Pular" no tutorial.
+            if [0x20, 0x0D].contains(code), KeyCenter.shared.usesTab, let control = focused as? Control, control.focusState == .keyboard { return false }
         }
         guard let (key, characters) = read(code) else { return false }
         let (isUp, wasDown) = (flags & 1 << 31 != 0, flags & 1 << 30 != 0)
