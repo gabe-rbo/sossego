@@ -69,7 +69,7 @@ Em **Novo jogo**, nos botões **Jogos…**, **Batida…** e **Pontos…**. Mudar
 - Clique no monte para comprar. Clique nas cartas da mão para selecionar.
 - Clique no lixo para levá-lo com as cartas selecionadas; depois de comprar, clique nele (ou arraste uma carta) para descartar.
 - **Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele.
-- **Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado. Se a carta de cima do lixo serve em mais de um lugar, clicar em um jogo seu leva o lixo para ele.
+- **Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado. Se a carta de cima do lixo serve em mais de um lugar, clicar em um jogo seu leva o lixo para ele; se mais de uma carta da mão puder ir junto, selecione antes qual.
 - Teclado: **← →** movem o cursor, **Espaço** seleciona, **C** compra, **L** leva o lixo, **B** baixa, **D** descarta.
 - **1 a 9** acrescentam a seleção ao jogo com esse número, **Esc** limpa e **Return** começa a próxima rodada.
 
