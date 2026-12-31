@@ -9,6 +9,7 @@ public struct GameCommands {
     public var undo: (() -> Void)?
     public var redo: (() -> Void)?
     public var help: () -> Void
+    public var tutorial: (() -> Void)?
 }
 
 extension FocusedValues {
@@ -148,6 +149,10 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
 
     @State private var draft: Options?
     @State private var isShowingHelp = false
+    @State private var isShowingTutorial = false
+    /// O tutorial foi pedido na ajuda, e espera o balão dela fechar.
+    @State private var wantsTutorial = false
+    @Environment(\.tutorial) private var tutorial
     @State private var isResultHidden = false
     @State private var discard: Discard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -170,9 +175,16 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         .navigationSubtitle(caption)
         .toolbar { toolbar }
         .focusedSceneValue(\.gameCommands, GameCommands(
-            newGame: chooseNewGame, restart: canRestart ? { askToRestart() } : nil, undo: undo, redo: redo, help: showHelp))
+            newGame: chooseNewGame, restart: canRestart ? { askToRestart() } : nil, undo: undo, redo: redo, help: showHelp,
+            tutorial: openTutorial))
         .onChange(of: result) { isResultHidden = false }
         .confirming($discard)
+        .sheet(isPresented: $isShowingTutorial) {
+            TutorialView(game: info.title, pages: tutorial) { isShowingTutorial = false }
+        }
+        .onAppear(perform: welcome)
+        // Uma partida em tempo real que fica pronta por trás do tutorial espera por ele.
+        .onChange(of: isPreparing) { if isShowingTutorial { willInterrupt() } }
     }
 
     private func askToRestart() {
@@ -197,11 +209,46 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         isShowingHelp = true
     }
 
+    private var helpPanel: some View {
+        HelpView(info: info, tutorial: tutorialFromHelp)
+            .onDisappear {
+                guard wantsTutorial else { return }
+                wantsTutorial = false
+                showTutorial()
+            }
+    }
+
+    // Só quando o jogo tem tutorial.
+    private var openTutorial: (() -> Void)? {
+        guard !tutorial.isEmpty else { return nil }
+        return { showTutorial() }
+    }
+
+    private var tutorialFromHelp: (() -> Void)? {
+        guard !tutorial.isEmpty else { return nil }
+        return {
+            wantsTutorial = true
+            isShowingHelp = false
+        }
+    }
+
+    /// Na primeira visita a um jogo com tutorial, ele se abre sozinho.
+    private func welcome() {
+        guard !tutorial.isEmpty, !RoomCenter.shared.isActive, TutorialMemory.opensAlone(info.id) else { return }
+        showTutorial()
+    }
+
+    private func showTutorial() {
+        willInterrupt()
+        TutorialMemory.markSeen(info.id)
+        isShowingTutorial = true
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem {
             Button("Como jogar", systemImage: "questionmark", action: showHelp)
                 .help("Como jogar")
-                .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) { HelpView(info: info) }
+                .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) { helpPanel }
         }
         ToolbarSpacer(.fixed)
         ToolbarItem {
@@ -329,11 +376,16 @@ private struct BelowNotice: Shape {
 
 private struct HelpView: View {
     let info: GameInfo
+    let tutorial: (() -> Void)?
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(info.title).font(.title2.weight(.semibold))
+                HStack {
+                    Text(info.title).font(.title2.weight(.semibold))
+                    Spacer(minLength: 12)
+                    if let tutorial { Button("Ver o tutorial", systemImage: "play.fill", action: tutorial).buttonStyle(.glassProminent) }
+                }
                 section("Regras", info.rules)
                 section("Controles", info.controls)
             }

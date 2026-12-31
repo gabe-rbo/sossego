@@ -70,6 +70,12 @@ public protocol GameModule {
     static func makeScreen(store: SaveStore) -> Screen
     /// Ilustração do cartão na biblioteca. Desenhe em código, sem animação e sem Liquid Glass.
     static func makeArtwork() -> Artwork
+    /// Páginas que ensinam o jogo aos poucos, com desenhos. Só para jogos complexos; vazio, não há tutorial.
+    static func makeTutorial() -> [TutorialPage]
+}
+
+extension GameModule {
+    public static func makeTutorial() -> [TutorialPage] { [] }
 }
 
 /// Um jogo do catálogo, sem o tipo concreto.
@@ -79,11 +85,13 @@ public struct AnyGameModule: Identifiable {
     public let info: GameInfo
     public let makeScreen: (SaveStore) -> AnyView
     public let makeArtwork: () -> AnyView
+    public let makeTutorial: () -> [TutorialPage]
 
     public init<M: GameModule>(_ module: M.Type) {
         id = M.info.id
         info = M.info
-        makeScreen = { AnyView(M.makeScreen(store: $0)) }
+        makeScreen = { AnyView(M.makeScreen(store: $0).environment(\.tutorial, M.makeTutorial())) }
         makeArtwork = { AnyView(M.makeArtwork()) }
+        makeTutorial = { M.makeTutorial() }
     }
 }

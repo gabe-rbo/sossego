@@ -15,6 +15,10 @@ on:
       vezes:
         description: Quantas vezes abrir cada jogo pedido, do zero, à procura de uma janela que não aparece
         default: "0"
+      tutorial:
+        description: Abrir o tutorial de cada jogo pedido, para fotografar
+        type: boolean
+        default: false
       montagem:
         description: Opções do Swift para compilar e testar as regras
         default: "-c release --build-system native"
@@ -158,6 +162,7 @@ jobs:
         env:
           JOGOS: ${{ inputs.jogos }}
           VEZES: ${{ inputs.vezes }}
+          SOSSEGO_TUTORIAL: ${{ inputs.tutorial && '1' || '' }}
         run: |
           New-Item -ItemType Directory -Force C:\fotos | Out-Null
           cd C:\s

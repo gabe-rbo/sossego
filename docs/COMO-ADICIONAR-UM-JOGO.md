@@ -237,6 +237,33 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
 - Olhe fotos da tela em 760 × 560, no tamanho comum e em tela cheia, no claro e no escuro, no começo e no fim da
   partida, com nomes compridos e números grandes. `LegibilityTests` pega parte disso; o resto só se vê olhando.
 
+### Tutorial
+
+Um jogo que não se entende em um minuto ganha um tutorial: páginas com desenho, título e duas ou três frases, que
+passam com os botões, as setas, as bolinhas ou um arrasto. Ele abre sozinho na primeira visita e volta por **Como
+jogar**, em **Ver o tutorial**, ou pelo menu do jogo. Crie `UI/<Nome>Tutorial.swift` com uma extensão do módulo e
+nada mais precisa mudar. O de `Games/Mutirao` serve de modelo.
+
+```swift
+extension MeuJogoModule {
+    public static func makeTutorial() -> [TutorialPage] {
+        [TutorialPage("Compre uma carta", "Na sua vez, clique no monte.") { BuyScene() }]
+    }
+}
+```
+
+- De 4 a 10 páginas. A primeira diz como se ganha e a última dá um bom começo. Uma ideia por página.
+- O texto é simples, sem Markdown, e cabe em três linhas; o título, em uma. `tutorialsFitTheirPages` confere.
+- O desenho é uma `TutorialScene`, sempre de 480 por 230, em que cada coisa tem lugar fixo: `.at(x, y)`. Use a arte do
+  próprio jogo e as peças de `TutorialArt`: `SceneLabel`, `SceneArrow`, `SceneStep`, `ScenePointer`, `ScenePanel`,
+  `SceneBadge`, `SceneDie`, `RoundedTop` e `Face`, a carinha.
+- Uma legenda não cobre peça nem outra legenda, e nenhuma letra tem menos de 10 pontos. Olhe todas as páginas, no claro e
+  no escuro.
+- Os números do desenho são contas de verdade: confira com as regras. Se elas mudarem, o tutorial muda junto.
+- `SOSSEGO_TUTORIAL=1` abre o tutorial toda vez, para testar. Com `SOSSEGO_JOGO`, ele não abre sozinho.
+- No Windows, `scaleEffect` não encolhe texto, então passe o tamanho à sua view, e só existem os símbolos de
+  `Windows/Sources/PortUI/Symbols.swift`.
+
 ### Jogar em sala
 
 Um jogo de turnos para duas ou mais pessoas pode ser jogado por vários Macs no mesmo Wi-Fi. O Mac que abre a sala guarda

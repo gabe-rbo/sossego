@@ -8,6 +8,8 @@ No Windows quase tudo é igual: use **Ctrl** no lugar de ⌘. As partidas ficam 
 ## Começar e continuar
 
 - Escolha um jogo na biblioteca, ou busque pelo nome. Os que você começou aparecem em **Continuar**.
+- Os jogos mais complexos têm um **tutorial** com desenhos, que abre na primeira vez. Passe as páginas com os botões, as
+  setas ou um arrasto. Para ver de novo, clique em **Como jogar** (⌘?) e em **Ver o tutorial**.
 - **Novo jogo** (⌘N) abre as opções: tamanho, dificuldade, variante, adversário. O app se lembra das últimas que você usou.
 - **Recomeçar** (⌘R) volta ao início da mesma partida. Se houver algo a perder, ele pergunta antes.
 - Tudo é salvo sozinho, em `~/Library/Application Support/Sossego`. Não há conta, internet nem anúncio.

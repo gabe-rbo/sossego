@@ -131,6 +131,8 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
 
     @State private var draft: Options?
     @State private var isShowingHelp = false
+    @State private var isShowingTutorial = false
+    @Environment(\.tutorial) private var tutorial
     @State private var isResultHidden = false
     @State private var discard: Discard?
     @Environment(\.leaveGame) private var leave
@@ -155,7 +157,15 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
         .background(backdrop)
         .onDisappear { GameBarHost.shared.show(nil) }
         .whenChanged(of: result) { isResultHidden = false }
-        .sheet(isPresented: $isShowingHelp) { HelpView(info: info) { isShowingHelp = false }.takesKeys() }
+        .sheet(isPresented: $isShowingHelp) {
+            HelpView(info: info, tutorial: tutorialFromHelp) { isShowingHelp = false }.takesKeys()
+        }
+        .sheet(isPresented: $isShowingTutorial) {
+            TutorialView(game: info.title, pages: tutorial) { isShowingTutorial = false }.takesKeys()
+        }
+        .onAppear { welcome() }
+        // Uma partida em tempo real que fica pronta por trás do tutorial espera por ele.
+        .whenChanged(of: isPreparing) { if isShowingTutorial { willInterrupt() } }
         .sheet(isPresented: Binding { draft != nil } set: { if !$0 { draft = nil } }) { newGameForm.takesKeys() }
         .confirming($discard)
         .onKeyPress(phases: .down, action: shortcut)
@@ -171,7 +181,7 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     }
 
     private func shortcut(_ press: KeyPress) -> KeyPress.Result {
-        guard press.modifiers.contains(.command), draft == nil, !isShowingHelp, discard == nil else { return .ignored }
+        guard press.modifiers.contains(.command), draft == nil, !isShowingHelp, !isShowingTutorial, discard == nil else { return .ignored }
         switch (press.key.character, press.modifiers.contains(.shift)) {
         case ("n", false): chooseNewGame()
         case ("r", false): if canRestart { askToRestart() }
@@ -202,6 +212,30 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
     private func showHelp() {
         willInterrupt()
         isShowingHelp = true
+    }
+
+    private var tutorialFromHelp: (() -> Void)? {
+        guard !tutorial.isEmpty else { return nil }
+        return {
+            isShowingHelp = false
+            // Uma folha só abre depois de a outra fechar.
+            Task {
+                try? await Task.sleep(for: .milliseconds(300))
+                showTutorial()
+            }
+        }
+    }
+
+    /// Na primeira visita a um jogo com tutorial, ele se abre sozinho.
+    private func welcome() {
+        guard !tutorial.isEmpty, !RoomCenter.shared.isActive, TutorialMemory.opensAlone(info.id) else { return }
+        showTutorial()
+    }
+
+    private func showTutorial() {
+        willInterrupt()
+        TutorialMemory.markSeen(info.id)
+        isShowingTutorial = true
     }
 
     private var newGameForm: some View {
@@ -346,11 +380,16 @@ private struct BannerView<Actions: View>: View {
 
 private struct HelpView: View {
     let info: GameInfo
+    let tutorial: (() -> Void)?
     let close: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(info.title).font(.title2)
+            HStack {
+                Text(info.title).font(.title2)
+                Spacer(minLength: 12)
+                if let tutorial { Button("Ver o tutorial", action: tutorial).buttonStyle(.glassProminent) }
+            }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     section("Regras", info.rules)

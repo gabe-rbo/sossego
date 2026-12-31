@@ -45,6 +45,8 @@ private struct GameMenu: Commands {
             Button("Como jogar", systemImage: "questionmark") { game?.help() }
                 .keyboardShortcut("?")
                 .disabled(game == nil)
+            Button("Tutorial", systemImage: "play") { game?.tutorial?() }
+                .disabled(game?.tutorial == nil)
         }
     }
 }
