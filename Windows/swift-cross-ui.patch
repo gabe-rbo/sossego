@@ -497,3 +497,27 @@ index db90b0d7..ede5f384 100644
      private(set) var menuBarIsVisible = false
  
      /// The amount of height to subtract off the window height to obtain the
+diff --git a/Sources/WinUIBackend/Features/Sheets.swift b/Sources/WinUIBackend/Features/Sheets.swift
+index 988286dd..ee261367 100644
+--- a/Sources/WinUIBackend/Features/Sheets.swift
++++ b/Sources/WinUIBackend/Features/Sheets.swift
+@@ -85,7 +85,18 @@ extension WinUIBackend: BackendFeatures.Sheets {
+         window: Window,
+         parentSheet: Sheet?
+     ) {
+-        sheet.xamlRoot = window.content.xamlRoot
++        guard let xamlRoot = window.content.xamlRoot else {
++            // The window's first layout hasn't finished, so there is nowhere to put the sheet yet.
++            Task { @MainActor in
++                for _ in 0..<200 where window.content.xamlRoot == nil {
++                    try? await Task.sleep(nanoseconds: 50_000_000)
++                }
++                guard window.content.xamlRoot != nil else { return }
++                self.presentSheet(sheet, window: window, parentSheet: parentSheet)
++            }
++            return
++        }
++        sheet.xamlRoot = xamlRoot
+         do {
+             let promise = try sheet.showAsync()!
+             promise.completed = { [weak sheet] _, status in

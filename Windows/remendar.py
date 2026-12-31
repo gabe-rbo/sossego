@@ -5,7 +5,8 @@ Uso: python remendar.py <pasta> [opções do swift build]
 O remendo está em swift-cross-ui.patch: divide por igual o espaço de uma pilha entre partes igualmente flexíveis, como faz
 o SwiftUI, arredonda para cima a medida dos textos, deixa um texto encolher até caber, guarda as medidas já feitas,
 faz uma moldura com máximo ocupar o espaço oferecido e junta as atualizações de uma mesma mudança, de fora para dentro.
-Também escurece a barra de título da janela quando o Windows está no modo escuro.
+Também escurece a barra de título da janela quando o Windows está no modo escuro, e uma folha pedida antes de a janela
+ficar pronta espera por ela, em vez de fechar o programa.
 Pode ser repetido à vontade: cada vez parte dos arquivos originais.
 
 Com a variável SOSSEGO_SONDA, o programa escreve quanto cada atualização demorou. Só para desenvolver.
