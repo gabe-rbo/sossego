@@ -1,6 +1,6 @@
 import SuiteCore
 
-public struct VeredasOptions: Codable, Hashable, Sendable {
+public struct VeredasOptions: Hashable, Sendable {
     public enum Length: String, CaseIterable, Codable, Sendable { case short, long }
 
     /// De 2 a 5, contando você.

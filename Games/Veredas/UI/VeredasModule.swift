@@ -32,7 +32,10 @@ public enum VeredasModule: GameModule {
             "Clique em **Faltam peças** para ver quais ainda não saíram.",
         ])
 
-    public static func makeScreen(store: SaveStore) -> some View { VeredasScreen(store: store) }
+    public static func makeScreen(store: SaveStore) -> some View {
+        VeredasSaves.renumber(in: store, game: info.id)
+        return VeredasScreen(store: store)
+    }
     public static func makeArtwork() -> some View { VeredasArtwork() }
 }
 

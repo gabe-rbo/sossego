@@ -34,7 +34,7 @@ public struct VeredasScore: Codable, Equatable, Sendable {
 }
 
 /// A parte da partida que todos veem e que muda a cada jogada.
-public struct VeredasTable: Codable, Equatable, Sendable {
+public struct VeredasTable: Equatable, Sendable {
     public let options: VeredasOptions
     public private(set) var land: Landscape
     public private(set) var scores: [Int]
@@ -190,6 +190,52 @@ public struct VeredasTable: Codable, Equatable, Sendable {
     }
 }
 
+/// Sem beija-flor na partida, a mesa é escrita como na versão 0.1.0: sem os pousos e sem a conta dos jardins.
+extension VeredasTable: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case options, land, scores, flags, perches, tally, events
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        func check(_ condition: Bool) throws {
+            guard condition else {
+                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Mesa impossível."))
+            }
+        }
+        let options = try box.decode(VeredasOptions.self, forKey: .options)
+        try check(options.isValid)
+        self.init(options: options)
+        land = try box.decode(Landscape.self, forKey: .land)
+        scores = try box.decode([Int].self, forKey: .scores)
+        flags = try box.decode([Int].self, forKey: .flags)
+        let perches = try box.decodeIfPresent([Int].self, forKey: .perches) ?? []
+        let written = try box.decode([Int].self, forKey: .tally)
+        let all = Landmark.allCases.count, width = written.count / options.players
+        try check(scores.count == options.players && flags.count == options.players && perches.count == self.perches.count
+            && written.count == width * options.players && (width == all || width == all - 1 && perches.isEmpty))
+        self.perches = perches
+        for (index, points) in written.enumerated() { tally[index / width * all + index % width] = points }
+        events = try box.decode([VeredasScore].self, forKey: .events)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var box = encoder.container(keyedBy: CodingKeys.self)
+        try box.encode(options, forKey: .options)
+        try box.encode(land, forKey: .land)
+        try box.encode(scores, forKey: .scores)
+        try box.encode(flags, forKey: .flags)
+        if options.hasHummingbird {
+            try box.encode(perches, forKey: .perches)
+            try box.encode(tally, forKey: .tally)
+        } else {
+            let all = Landmark.allCases.count
+            try box.encode(tally.indices.filter { $0 % all != Landmark.garden.rawValue }.map { tally[$0] }, forKey: .tally)
+        }
+        try box.encode(events, forKey: .events)
+    }
+}
+
 public enum VeredasRules: MultiplayerRules {
     public typealias Options = VeredasOptions
     public typealias Move = VeredasMove
@@ -244,7 +290,7 @@ public enum VeredasRules: MultiplayerRules {
         public let remainingByKind: [Int]
     }
 
-    public static let rulesVersion = 2
+    public static let rulesVersion = 1
     public static let defaultOptions = VeredasOptions.complete
 
     public static func newGame(options: Options, seed: UInt64) throws -> State {
