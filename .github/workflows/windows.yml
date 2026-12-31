@@ -267,7 +267,7 @@ jobs:
           }
           # Cada linha: nome, jogo aberto, onde clicar, e o que digitar em seguida.
           $experiencias = @(
-            @('atualizacoes', '', 122, 59, ''), @('busca', '', -290, 59, 'rinc'), @('entrar-em-sala', '', -90, 59, ''), @('sala-aberta', 'rincao', -322, 58, 'Ana{ENTER}'),
+            @('atualizacoes', '', 110, 59, ''), @('busca', '', -290, 59, 'rinc'), @('entrar-em-sala', '', -90, 59, ''), @('sala-aberta', 'rincao', -322, 58, 'Ana{ENTER}'),
             @('som', 'rincao', -130, 58, ''), @('ajuda', 'rincao', -82, 58, ''), @('tutorial-da-ajuda', 'rincao', -82, 58, '{TAB}+{TAB}{ENTER}'), @('jogo-novo', 'rincao', -34, 58, ''),
             @('jogo-novo-buraco', 'buraco', -34, 58, ''), @('jogo-novo-truco', 'truco', -34, 58, ''), @('comecar', 'klondike', -34, 58, '{ENTER}')
           )

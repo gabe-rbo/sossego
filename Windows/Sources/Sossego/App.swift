@@ -53,6 +53,8 @@ private struct LibraryView: View {
     }
 
     var body: some View {
+        // Lido só dentro do `Binding` da folha, o dado não seria observado, e o aviso pedido pelo botão não abriria.
+        let _ = updates.isShowing
         content
             .whenChanged(of: roomGame) {
                 guard let roomGame else {
