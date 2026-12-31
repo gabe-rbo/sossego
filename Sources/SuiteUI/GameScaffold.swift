@@ -183,6 +183,12 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
             TutorialView(game: info.title, pages: tutorial) { isShowingTutorial = false }
         }
         .onAppear(perform: welcome)
+        // Aqui, e não no balão: ele some sem avisar.
+        .onChange(of: isShowingHelp) {
+            guard !isShowingHelp, wantsTutorial else { return }
+            wantsTutorial = false
+            showTutorial()
+        }
         // Uma partida em tempo real que fica pronta por trás do tutorial espera por ele.
         .onChange(of: isPreparing) { if isShowingTutorial { willInterrupt() } }
     }
@@ -211,11 +217,6 @@ struct GameFrame<Options, OptionsForm: View, Content: View>: View {
 
     private var helpPanel: some View {
         HelpView(info: info, tutorial: tutorialFromHelp)
-            .onDisappear {
-                guard wantsTutorial else { return }
-                wantsTutorial = false
-                showTutorial()
-            }
     }
 
     // Só quando o jogo tem tutorial.
