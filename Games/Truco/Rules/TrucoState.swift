@@ -72,6 +72,8 @@ extension TrucoRules {
         public internal(set) var lastRaiser: Int?
         public internal(set) var calls: [Call] = []
         public internal(set) var scores = [0, 0]
+        /// Partidas de doze que cada lado já ganhou.
+        public internal(set) var games = [0, 0]
         public internal(set) var habits = [Habits(), Habits()]
         public internal(set) var handNumber = 1
         /// O "mão": quem abre a primeira vaza.
@@ -100,7 +102,9 @@ extension TrucoRules {
         public var isIron: Bool { specialTeams.count == 2 }
 
         public var isMatchOver: Bool { winner != nil }
-        public var winner: Int? { scores.firstIndex { $0 >= TrucoOptions.target } }
+        public var winner: Int? { games.firstIndex { $0 >= options.length.goal } }
+        /// Alguém chegou a doze nesta mão.
+        public var isGameOver: Bool { scores.contains { $0 >= TrucoOptions.target } }
 
         /// Quanto a mão vale agora.
         public var stake: Int { options.ladder.values[step] }
@@ -183,8 +187,8 @@ extension TrucoRules {
             best = plays.filter { $0.strength == top }.map(\.seat)
             let teams = Set(best.map(options.team))
             team = teams.count == 1 ? teams.first : nil
-            nextLeader = team != nil || options.tieLead == .tier && !best.isEmpty
-                ? (team != nil ? best[0] : best[best.count - 1])
+            nextLeader = team != nil || options.tieLead != .opener && !best.isEmpty
+                ? (team != nil || options.tieLead == .firstTier ? best[0] : best[best.count - 1])
                 : plays.first?.seat ?? 0
         }
     }

@@ -119,9 +119,9 @@ struct TrucoTableView: View {
             HStack(spacing: 8) {
                 if state.phase == .over {
                     if !state.isMatchOver {
-                        Button("Próxima mão") { _ = play(.nextHand) }
+                        Button(state.isGameOver ? "Próxima partida" : "Próxima mão") { _ = play(.nextHand) }
                             .buttonStyle(.glassProminent)
-                            .help("Próxima mão (Return)")
+                            .help(state.isGameOver ? "Próxima partida (Return)" : "Próxima mão (Return)")
                     }
                 } else if mustAnswer {
                     Button(state.phase == .special ? "Jogar" : "Aceitar") { _ = play(.accept) }

@@ -22,6 +22,7 @@ import Testing
                 if !table.isPlayedBlind { #expect(view.hands[0] == table.hands[seat.index]) }
                 #expect(Set(view.allCards) == Set(table.allCards) && view.allCards.count == table.allCards.count)
                 #expect(view.scores[0] == table.scores[seat.index % 2])
+                #expect(view.games[0] == table.games[seat.index % 2])
             })
     }
 

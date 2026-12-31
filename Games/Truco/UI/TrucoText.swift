@@ -50,7 +50,7 @@ extension TrucoOptions {
         switch step {
         case 1: "Truco"
         case 2: "Seis"
-        case 3: ladder == .mineira ? "Dez" : "Nove"
+        case 3: ladder == .mineira ? "Dez" : ladder == .tentos ? "Doze" : "Nove"
         default: "Doze"
         }
     }
@@ -60,6 +60,7 @@ extension TrucoOptions {
 
     /// O apelido da manilha, ou `nil` para as outras cartas.
     func nickname(_ card: Card, vira: Card?) -> String? {
+        if card.isJoker { return "Três e meio" }
         guard isManilha(card, vira: vira) else { return nil }
         return switch card.suit! {
         case .clubs: "Zap"
@@ -93,7 +94,8 @@ extension TrucoRules.State {
             guard let result else { return "" }
             guard let team = result.team else { return "As três vazas empataram: ninguém pontua." }
             let reason = result.byRunning ? " porque o outro lado correu" : ""
-            return "\(names.won(team)) \(points(result.points))\(reason)."
+            let game = isGameOver && !isMatchOver ? " e a partida" : ""
+            return "\(names.won(team)) \(points(result.points))\(game)\(reason)."
         case .special:
             guard seat == 0 else { return "\(options.specialName): o outro lado decide se joga." }
             let stake = options.ladder.values[1]

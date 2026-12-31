@@ -29,13 +29,13 @@ struct TrucoSolver {
     }
 
     let seatCount: Int
-    let tierLeads: Bool
+    let tieLead: TrucoOptions.TieLead
     /// Resultado das três vazas empatadas para o lado 0: 1, 0 ou -1.
     let allTied: Int
 
     init(options: TrucoOptions, starter: Int) {
         seatCount = options.seatCount
-        tierLeads = options.tieLead == .tier
+        tieLead = options.tieLead
         allTied = options.allTied == .nobody ? 0 : starter % 2 == 0 ? 1 : -1
     }
 
@@ -74,7 +74,12 @@ struct TrucoSolver {
         let owner = position.topTeams == 3 ? 2 : position.topTeams - 1
         if let result = decided(position, owner) { return result }
         if position.firstTrick < 0 { position.firstTrick = owner } else { position.secondTrick = owner }
-        position.opener = owner < 2 ? position.firstBest : tierLeads ? position.lastBest : position.opener
+        position.opener = switch tieLead {
+        case _ where owner < 2: position.firstBest
+        case .opener: position.opener
+        case .firstTier: position.firstBest
+        case .tier: position.lastBest
+        }
         position.turn = position.opener
         (position.played, position.top, position.topTeams) = (0, -2, 0)
         return value(position, alpha: alpha, beta: beta)

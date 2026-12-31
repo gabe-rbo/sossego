@@ -24,16 +24,20 @@ Em **Novo jogo**, no botão **Ajustar…**. A variante Paulista muda as manilhas
 
 | Regra | Escolhas | Padrão |
 | --- | --- | --- |
-| Valor da mão | 2, 4, 6, 10, 12; 2, 4, 8, 10, 12; 2, 4, 8, 12; 1, 3, 6, 9, 12 | 2, 4, 6, 10, 12 |
+| Valor da mão | 2, 4, 6, 10, 12; 2, 4, 6, 8, 12; 2, 4, 8, 10, 12; 2, 4, 8, 12; 1, 3, 6, 9, 12 | 2, 4, 6, 10, 12 |
 | Manilhas | Fixas, Pela vira | Fixas |
 | Baralho | Sujo (40 cartas), Limpo (sem 4 a 7) | Sujo |
-| Depois de empate, abre | Quem abriu a vaza, Quem empatou | Quem abriu a vaza |
+| Três e meio | ligado ou desligado, só com manilhas fixas | desligado |
+| Depois de empate, abre | Quem abriu a vaza, Quem jogou primeiro a carta igual, Quem empatou por último | Quem abriu a vaza |
 | Três empates | Ninguém pontua, Ganha quem é mão | Ninguém pontua |
 | Carta coberta da 2ª vaza em diante | ligado ou desligado | ligado |
+| Mão de dez (ou de onze): decide se joga, e ninguém truca | ligado ou desligado | ligado |
 | Ver as cartas do parceiro na mão de dez (ou mão de onze) | só em duplas | ligado |
 | Mão de ferro às cegas | ligado ou desligado | ligado |
 
 No baralho limpo com manilhas fixas, as manilhas baixas continuam no jogo.
+
+O **três e meio** é um coringa que entra no baralho: ganha do três e perde das quatro manilhas. Sem a decisão da mão de dez, ela é uma mão como as outras, e a de ferro, com os dois lados nesse placar, continua valendo.
 
 ## Controles
 
@@ -47,6 +51,7 @@ No baralho limpo com manilhas fixas, as manilhas baixas continuam no jogo.
 | --- | --- | --- |
 | Mesa | Em duplas, Um contra um | Em duplas |
 | Nível | Iniciante a Mestre | Casual |
+| Duração | Uma partida de 12, Melhor de três | Uma partida de 12 |
 | Variante | Mineiro, Paulista | Mineiro |
 
 ## Computador

@@ -1,6 +1,6 @@
 import SuiteCore
 
-/// Chance de ganhar a partida a partir de um placar, supondo lados iguais.
+/// Chance de ganhar a partida de doze a partir de um placar, supondo lados iguais.
 ///
 /// É o que faz o computador entender que perder quatro pontos com o outro lado em oito é perder o jogo.
 struct TrucoEquity: Sendable {
@@ -13,13 +13,21 @@ struct TrucoEquity: Sendable {
         return table[mine * Self.side + theirs]
     }
 
-    static func of(_ ladder: TrucoOptions.Ladder) -> TrucoEquity { all[ladder]! }
+    /// Na melhor de três, ganhar a partida de agora é sempre o que mais ajuda, então as outras não entram na conta.
+    static func of(_ options: TrucoOptions) -> TrucoEquity {
+        (options.hasSpecialHand ? special : plain)[options.ladder]!
+    }
 
-    private static let all = Dictionary(uniqueKeysWithValues: TrucoOptions.Ladder.allCases.map {
-        ($0, TrucoEquity(values: $0.values))
-    })
+    private static let special = tables(hasSpecialHand: true)
+    private static let plain = tables(hasSpecialHand: false)
 
-    private init(values: [Int]) {
+    private static func tables(hasSpecialHand: Bool) -> [TrucoOptions.Ladder: TrucoEquity] {
+        Dictionary(uniqueKeysWithValues: TrucoOptions.Ladder.allCases.map {
+            ($0, TrucoEquity(values: $0.values, hasSpecialHand: hasSpecialHand))
+        })
+    }
+
+    private init(values: [Int], hasSpecialHand: Bool) {
         let side = Self.side
         var table = [Double](repeating: 0.5, count: side * side)
         func chance(_ a: Int, _ b: Int) -> Double { a >= side ? 1 : b >= side ? 0 : table[a * side + b] }
@@ -35,6 +43,8 @@ struct TrucoEquity: Sendable {
                     0.3 * chance(a, b + values[0]) + 0.7 * (0.56 + 0.44 * chance(a, b + values[1]))
                 }
                 let value: Double = switch (a >= special, b >= special) {
+                case (true, false) where !hasSpecialHand, (false, true) where !hasSpecialHand:
+                    zip(steps, values).reduce(0) { $0 + $1.0 * (chance(a + $1.1, b) + chance(a, b + $1.1)) / 2 }
                 case (true, true): 0.5
                 case (true, false): ahead(a, b)
                 case (false, true):

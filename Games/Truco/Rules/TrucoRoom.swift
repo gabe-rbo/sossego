@@ -42,6 +42,7 @@ extension TrucoRules.State {
         next.lastRaiser = lastRaiser.map(team)
         next.calls = calls.map { .init(seat: seat($0.seat), kind: $0.kind, step: $0.step, trick: $0.trick) }
         next.scores = scores.rotated(from: viewer % 2)
+        next.games = games.rotated(from: viewer % 2)
         next.habits = habits.rotated(from: viewer % 2)
         next.specialTeams = specialTeams.map(team).sorted()
         next.result = result.map { .init(team: $0.team.map(team), points: $0.points, byRunning: $0.byRunning) }

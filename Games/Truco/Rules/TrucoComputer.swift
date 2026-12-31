@@ -211,7 +211,7 @@ struct TrucoTable {
         self.observation = observation
         self.skill = skill
         options = observation.options
-        equity = .of(options.ladder)
+        equity = .of(options)
         solver = TrucoSolver(options: options, starter: observation.starter)
         me = observation.seat
         team = options.team(of: me)
@@ -365,7 +365,9 @@ struct TrucoTable {
             guard !(isPartnerKnown && call.seat % 2 == team), observation.handCounts[call.seat] > 0 else { continue }
             for index in worlds.indices {
                 let best = (0..<3).map { worlds[index].position.strength(seat: call.seat, slot: $0) }.max()!
-                worlds[index].weight *= 1 + skill.belief * Double(max(0, best - 6)) * 0.12
+                // O três e meio conta como um três, e cada manilha, um degrau a mais.
+                let promise = best > TrucoOptions.jokerStrength ? best - 7 : max(0, min(best, 9) - 6)
+                worlds[index].weight *= 1 + skill.belief * Double(promise) * 0.12
             }
         }
     }

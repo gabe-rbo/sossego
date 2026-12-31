@@ -130,6 +130,18 @@ enum Arena {
         #expect(result.rate - 0.5 > 2 * result.error, "\(result.rate) ± \(result.error)")
     }
 
+    /// Com as regras da casa trocadas, jogar melhor continua valendo a pena.
+    @Test(arguments: [
+        Options(table: .duel, hasSpecialHand: false), Options(table: .duel, ladder: .mineiraNoveOito, threeAndHalf: true),
+        Options(table: .duel, tieLead: .firstTier, length: .bestOfThree),
+    ])
+    func theMasterPlaysTheHouseRules(options: Options) async throws {
+        let result = try await Arena.duel(
+            TrucoComputer(level: .mestre), TrucoComputer(level: .casual), options: options, matches: 100)
+        print("REGRAS DA CASA mestre x casual: \(result.rate) ± \(result.error)")
+        #expect(result.rate - 0.5 > 2 * result.error, "\(result.rate) ± \(result.error)")
+    }
+
     /// Quem aposta sempre igual perde para o mestre.
     @Test(arguments: Stubborn.Habit.allCases) func punishesHabits(habit: Stubborn.Habit) async throws {
         let result = try await Arena.duel(TrucoComputer(level: .mestre), Stubborn(habit), matches: 100)
@@ -147,7 +159,7 @@ enum Arena {
                       state.raiseStep(for: state.turn) != nil else { return }
                 let strengths = state.hands[state.turn].map(state.strength).sorted()
                 // Fraca: nada acima de um rei. Forte: uma manilha e um três ou mais.
-                let kind = strengths[2] <= 6 ? 0 : strengths[2] >= 10 && strengths[1] >= 9 ? 1 : nil
+                let kind = strengths[2] <= 6 ? 0 : strengths[2] >= 11 && strengths[1] >= 9 ? 1 : nil
                 guard let kind else { return }
                 seen[kind] += 1
                 if move == .raise { raised[kind] += 1 }
@@ -185,7 +197,8 @@ enum Arena {
                 if other.hands != state.hands { phases[state.phase, default: 0] += 1 }
             }
         }
-        #expect(phases.keys.count == 3, "\(phases)")
+        // Sem a mão especial não há decisão antes da primeira carta.
+        #expect(phases.keys.count == (options.hasSpecialHand ? 3 : 2), "\(phases)")
     }
 
     @Test func stopsWhenCancelled() async throws {

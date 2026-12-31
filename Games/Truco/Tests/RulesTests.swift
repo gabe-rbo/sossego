@@ -27,9 +27,9 @@ import Testing
     // MARK: Cartas
 
     @Test func mineiroOrder() {
-        let order = cards("4h 5c 6c 7c Qc Jc Kc Ac 2c 3c 7d As 7h 4c")
+        let order = cards("4h 5c 6c 7c Qc Jc Kc Ac 2c 3c") + [.joker(0)] + cards("7d As 7h 4c")
         let strengths = order.map { Options.mineiro.strength($0, vira: nil) }
-        #expect(strengths == Array(0...13))
+        #expect(strengths == Array(0...14))
         #expect(Options.mineiro.strength(cards("7s")[0], vira: nil) == 3)
     }
 
@@ -37,7 +37,7 @@ import Testing
         let options = Options.paulista
         #expect(options.manilhaRank(vira: cards("7c")[0]) == .queen)
         #expect(options.manilhaRank(vira: cards("3c")[0]) == .four)
-        #expect(cards("Kd Ks Kh Kc").map { options.strength($0, vira: cards("Jh")[0]) } == [10, 11, 12, 13])
+        #expect(cards("Kd Ks Kh Kc").map { options.strength($0, vira: cards("Jh")[0]) } == [11, 12, 13, 14])
         #expect(options.strength(cards("4c")[0], vira: cards("Jh")[0]) == 0)
         let clean = Options(manilhas: .vira, deck: .clean)
         #expect(clean.manilhaRank(vira: cards("3c")[0]) == .queen)
@@ -60,7 +60,7 @@ import Testing
     }
 
     @Test func whoLeadsAfterATie() throws {
-        for (rule, leader) in [(Options.TieLead.opener, 0), (.tier, 2)] {
+        for (rule, leader) in [(Options.TieLead.opener, 0), (.firstTier, 1), (.tier, 2)] {
             var options = Options.mineiro
             options.tieLead = rule
             // 1 e 2 empatam com três; 2 foi o último a empatar.
@@ -150,6 +150,41 @@ import Testing
             let state = try #require(State(options: .mineiro, hands: hands, starter: caller))
             #expect(TrucoRules.seatToMove(in: try #require(state.after(.raise))) == Seat(answering))
         }
+    }
+
+    // MARK: Regras da casa
+
+    @Test func threeAndHalfOnlyWithFixedManilhas() throws {
+        #expect(Options(threeAndHalf: true).cards.count == 41)
+        #expect(Options(deck: .clean, threeAndHalf: true).cards.count == 28)
+        #expect(Options(manilhas: .vira, threeAndHalf: true).cards.count == 40)
+        #expect(!Options(threeAndHalf: true).isManilha(.joker(0), vira: nil))
+        let state = try #require(State(
+            options: Options(table: .duel, threeAndHalf: true), hands: [[.joker(0)] + cards("3c 5c"), cards("3d 7d 6c")]))
+        #expect(try #require(state.after(.play(0), .play(0))).finishedTricks[0].team == 0)
+        #expect(try #require(state.after(.play(0), .play(1))).finishedTricks[0].team == 1)
+    }
+
+    @Test func withoutTheSpecialHandTheOtherSideMayRaise() throws {
+        let state = try duel(Options(hasSpecialHand: false), scores: [10, 3])
+        #expect(state.phase == .play && state.specialTeams.isEmpty)
+        // Quem já ganharia com a mão simples não tem por que trucar; o outro lado pode.
+        #expect(state.after(.raise) == nil)
+        let raised = try #require(state.after(.play(2), .raise))
+        #expect(raised.pendingStake == 4)
+        #expect(try duel(Options(hasSpecialHand: false), scores: [10, 10]).isIron)
+    }
+
+    @Test func bestOfThreeGoesOnAfterTwelve() throws {
+        let first = try duel(Options(length: .bestOfThree), scores: [10, 0])
+        let end = try #require(first.after(.accept, .play(0), .play(0), .play(0), .play(0)))
+        #expect(end.isGameOver && !end.isMatchOver && end.games == [1, 0] && end.scores == [12, 0])
+        #expect(TrucoRules.status(of: end) == .playing)
+        let next = try #require(end.after(.nextHand))
+        #expect(next.scores == [0, 0] && next.games == [1, 0] && next.phase == .play)
+        // Uma partida só acaba nos doze.
+        let single = try #require(try duel(scores: [10, 0]).after(.accept, .play(0), .play(0), .play(0), .play(0)))
+        #expect(single.isMatchOver && single.after(.nextHand) == nil)
     }
 
     // MARK: Mãos especiais

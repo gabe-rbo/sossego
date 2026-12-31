@@ -28,10 +28,12 @@ extension State {
 let everyVariant: [Options] = {
     let house = Options(
         deck: .clean, ladder: .mineiraOito, tieLead: .tier, allTied: .first, allowsCovered: false,
-        showsPartner: false, isIronBlind: false)
+        showsPartner: false, isIronBlind: false,
+        length: .bestOfThree, threeAndHalf: true, hasSpecialHand: false)
+    let joker = Options(ladder: .mineiraNoveOito, tieLead: .firstTier, length: .bestOfThree, threeAndHalf: true)
     let bare = Options(manilhas: .vira, deck: .clean, ladder: .tentos, tieLead: .tier, isIronBlind: false)
     return Options.Table.allCases.flatMap { table in
-        ([.mineiro, .paulista, house, bare] as [Options]).map {
+        ([.mineiro, .paulista, house, bare, joker] as [Options]).map {
             var options = $0
             options.table = table
             return options

@@ -21,7 +21,7 @@ public enum TrucoModule: GameModule {
             "**Mão de dez** (de onze no paulista): o lado que está a uma mão da vitória vê também as cartas do parceiro e decide se joga. Jogar vale como truco, correr dá uma mão simples, e ninguém pode trucar.",
             "**Mão de ferro**: com os dois lados nesse placar, todos jogam sem ver as cartas, e quem ganhar leva a partida.",
             "Da segunda vaza em diante, uma carta pode ir **coberta**: não vale nada e ninguém descobre qual era.",
-            "Em dupla, é você quem responde pelos dois. Outros valores, baralho limpo e desempates estão em Regras da casa.",
+            "Em dupla, é você quem responde pelos dois. Melhor de três, outros valores, baralho limpo, três e meio e desempates estão nas opções de novo jogo.",
         ],
         controls: [
             "Clique em uma carta da mão, ou arraste até a mesa, para jogá-la.",
@@ -74,6 +74,7 @@ private struct TrucoScreen: View {
     private func caption(_ state: TrucoRules.State) -> String {
         let names = TrucoNames(state.options)
         var parts = ["\(names.team(0)) \(state.scores[0]) × \(state.scores[1]) \(names.team(1))"]
+        if state.options.length == .bestOfThree { parts.append("Partidas \(state.games[0]) a \(state.games[1])") }
         if state.isIron { parts.append("Mão de ferro") } else if state.specialTeam != nil { parts.append(state.options.specialName) }
         if state.phase == .over {
             parts.append(state.isMatchOver ? "Fim da partida" : "Fim da mão")
@@ -84,7 +85,8 @@ private struct TrucoScreen: View {
     }
 
     private func result(_ state: TrucoRules.State, _: GameOutcome) -> GameResult {
-        let score = "Placar final: \(state.scores[0]) a \(state.scores[1])."
+        let score = state.options.length == .single ? "Placar final: \(state.scores[0]) a \(state.scores[1])."
+            : "Partidas: \(state.games[0]) a \(state.games[1])."
         let isPairs = state.options.table == .pairs
         return state.winner == 0
             ? GameResult(isPairs ? "Vocês venceram" : "Você venceu", score, symbol: "crown.fill")

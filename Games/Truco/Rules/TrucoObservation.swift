@@ -30,6 +30,7 @@ public struct TrucoObservation: Equatable, Sendable {
     public let lastRaiser: Int?
     public let calls: [TrucoRules.Call]
     public let scores: [Int]
+    public let games: [Int]
     public let habits: [TrucoRules.Habits]
     public let handNumber: Int
     public let starter: Int
@@ -54,6 +55,7 @@ extension TrucoRules {
                 })
             },
             step: state.step, lastRaiser: state.lastRaiser, calls: state.calls, scores: state.scores,
+            games: state.games,
             habits: state.habits, handNumber: state.handNumber, starter: state.starter,
             specialTeams: state.specialTeams, canRaise: state.raiseStep(for: me) != nil, canCover: state.canCover, people: state.people)
     }
@@ -96,6 +98,7 @@ extension TrucoRules.State {
         lastRaiser = observation.lastRaiser
         calls = observation.calls
         scores = observation.scores
+        games = observation.games
         habits = observation.habits
         handNumber = observation.handNumber
         specialTeams = observation.specialTeams

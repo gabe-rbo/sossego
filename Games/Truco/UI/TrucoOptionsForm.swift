@@ -12,6 +12,9 @@ struct TrucoOptionsForm: View {
             ForEach(TrucoOptions.Table.allCases, id: \.self) { Text($0.name).tag($0) }
         }
         LevelPicker($options.level)
+        Picker("Duração", selection: $options.length) {
+            ForEach(TrucoOptions.Length.allCases, id: \.self) { Text($0.name).tag($0) }
+        }
         PresetPicker(selection: $options, presets: TrucoOptions.presets, applying: { $0.with(rulesOf: $1) })
         LabeledContent("Regras da casa") {
             Button("Ajustar…") { showsHouseRules = true }
@@ -32,6 +35,8 @@ struct TrucoOptionsForm: View {
                 Picker("Baralho", selection: $options.deck) {
                     ForEach(TrucoOptions.Deck.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
+                Toggle("Três e meio: um coringa entre o três e as manilhas", isOn: $options.threeAndHalf)
+                    .disabled(options.manilhas == .vira)
                 Picker("Depois de empate, abre", selection: $options.tieLead) {
                     ForEach(TrucoOptions.TieLead.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
@@ -39,9 +44,9 @@ struct TrucoOptionsForm: View {
                     ForEach(TrucoOptions.AllTied.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
                 Toggle("Carta coberta da 2ª vaza em diante", isOn: $options.allowsCovered)
-                Toggle("Ver as cartas do parceiro na \(options.specialScore == 10 ? "mão de dez" : "mão de onze")",
-                       isOn: $options.showsPartner)
-                    .disabled(options.table == .duel)
+                Toggle("\(options.specialName): decide se joga, e ninguém truca", isOn: $options.hasSpecialHand)
+                Toggle("Ver as cartas do parceiro na \(options.specialName.lowercased())", isOn: $options.showsPartner)
+                    .disabled(options.table == .duel || !options.hasSpecialHand)
                 Toggle("Mão de ferro às cegas", isOn: $options.isIronBlind)
             }
             .formStyle(.columns)

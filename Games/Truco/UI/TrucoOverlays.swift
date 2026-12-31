@@ -152,8 +152,10 @@ struct TrucoOverlays: View {
         let tricks = state.finishedTricks.enumerated().map { index, result in
             "\(index + 1)ª vaza: \(result.team.map(names.team) ?? "empate")"
         }
+        let games = state.options.length == .single ? []
+            : ["Partidas: \(names.team(0)) \(state.games[0]), \(names.team(1)) \(state.games[1])"]
         return (["A mão vale \(state.pendingStake ?? state.stake)", "Placar: \(names.team(0)) \(state.scores[0]), "
-            + "\(names.team(1)) \(state.scores[1])"] + tricks).joined(separator: ". ")
+            + "\(names.team(1)) \(state.scores[1])"] + games + tricks).joined(separator: ". ")
     }
 }
 

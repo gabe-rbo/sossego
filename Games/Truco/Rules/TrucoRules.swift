@@ -17,7 +17,7 @@ public enum TrucoRules: MultiplayerRules {
         case nextHand
     }
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = TrucoOptions()
     public static let handSize = 3
 
@@ -47,6 +47,7 @@ public enum TrucoRules: MultiplayerRules {
         case .nextHand:
             guard state.phase == .over, !state.isMatchOver else { return nil }
             next.handNumber += 1
+            if state.isGameOver { next.scores = [0, 0] }
             next.starter = (state.starter + 1) % state.options.seatCount
             next.deal()
         }
@@ -110,6 +111,7 @@ extension TrucoRules.State {
         calls = []
         result = nil
         specialTeams = scores.indices.filter { scores[$0] >= options.specialScore }
+        if !options.hasSpecialHand, specialTeams.count == 1 { specialTeams = [] }
         phase = specialTeam == nil ? .play : .special
         if specialTeams.isEmpty { for team in 0...1 { habits[team].hands += 1 } }
     }
@@ -165,7 +167,10 @@ extension TrucoRules.State {
 
     private mutating func finish(team: Int?, points: Int, byRunning: Bool = false) {
         result = .init(team: team, points: team == nil ? 0 : points, byRunning: byRunning)
-        if let team { scores[team] = min(TrucoOptions.target, scores[team] + points) }
+        if let team {
+            scores[team] = min(TrucoOptions.target, scores[team] + points)
+            if isGameOver { games[team] += 1 }
+        }
         phase = .over
     }
 }
