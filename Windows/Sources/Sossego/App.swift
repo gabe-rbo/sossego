@@ -27,7 +27,7 @@ private struct LibraryView: View {
     }
 
     /// Para testes, a variável `SOSSEGO_JOGO` abre direto em um jogo.
-    @State private var open = ProcessInfo.processInfo.environment["SOSSEGO_JOGO"]
+    @State private var open = ProcessInfo.processInfo.environment["SOSSEGO_JOGO"].flatMap { $0.isEmpty ? nil : $0 }
     @State private var family: GameFamily?
     @State private var search = ""
     /// Jogos com partida em andamento, do mais recente para o mais antigo.
