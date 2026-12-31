@@ -64,7 +64,7 @@ enum Arena {
         #expect(result.mean > result.error, "\(strong) x \(weak): \(result.mean) ± \(result.error)")
     }
 
-    @Test(arguments: [Options.open, .stbl, Options(table: .pairs)])
+    @Test(arguments: [Options.open, .stbl, .withoutJokers, Options(table: .pairs)])
     func theMasterBeatsTheBeginnerInTheOtherVariants(base: Options) async throws {
         var options = base
         options.target = .singleHand
@@ -82,7 +82,7 @@ enum Arena {
     }
 
     /// Trocar tudo o que o lugar não vê (monte, mortos, mãos dos adversários e do parceiro) não muda a jogada.
-    @Test(arguments: [Options.closed, .open, Options(table: .pairs)])
+    @Test(arguments: [Options.closed, .open, .withoutJokers, Options(table: .pairs)])
     func doesNotPeek(options: Options) throws {
         var random = SeededGenerator(seed: 99)
         var compared = 0

@@ -24,6 +24,8 @@ struct BuracoLayout {
         let index: Int
         let meld: Meld
         let frame: CGRect
+        /// A parte à vista do curinga, se o jogo tem um.
+        let wildFrame: CGRect?
         var id: Int { team * 100 + index }
     }
 
@@ -99,7 +101,7 @@ struct BuracoLayout {
         areas[0] = CGRect(x: 0, y: mineY, width: width, height: max(needs[1], bottom - mineY - 2))
         for team in [1, 0] {
             addMelds(state: state, team: team, rows: fit.rows[team], top: areas[team].minY + header,
-                     pitch: pitch, width: width, bottom: areas[team].maxY, step: fit.step)
+                     pitch: pitch, width: width, bottom: areas[team].maxY, spacing: fit.spacing)
         }
 
         controlsFrame = CGRect(x: 0, y: bottom, width: width, height: Self.controlsHeight)
@@ -176,7 +178,7 @@ struct BuracoLayout {
 
     private mutating func addMelds(
         state: BuracoRules.State, team: Int, rows: [[Int]], top: CGFloat, pitch: CGFloat, width: CGFloat,
-        bottom: CGFloat, step: CGFloat
+        bottom: CGFloat, spacing: Spacing
     ) {
         let gap = Self.gap(metrics)
         let list = state.melds[team]
@@ -193,12 +195,18 @@ struct BuracoLayout {
                     continue
                 }
                 let meld = list[index]
-                let offsets = Self.offsets(count: meld.cards.count, metrics: metrics, step: step)
+                let offsets = Self.offsets(meld, metrics: metrics, spacing: spacing)
                 for (card, offset) in zip(meld.cards, offsets) {
                     add(card, at: CGPoint(x: x + offset, y: y), faceUp: true, place: .meld(team: team, index: index))
                 }
-                let frame = CGRect(x: x, y: y, width: (offsets.last ?? 0) + metrics.width, height: metrics.height)
-                melds.append(MeldBox(team: team, index: index, meld: meld, frame: frame))
+                let frame = CGRect(
+                    x: x, y: y, width: Self.width(of: meld, metrics: metrics, spacing: spacing), height: metrics.height)
+                let wildFrame = meld.wild.flatMap(meld.cards.firstIndex).map { index in
+                    let isLast = index == offsets.count - 1
+                    return CGRect(x: x + offsets[index], y: y,
+                                  width: isLast ? metrics.width : offsets[index + 1] - offsets[index], height: metrics.height)
+                }
+                melds.append(MeldBox(team: team, index: index, meld: meld, frame: frame, wildFrame: wildFrame))
                 if team == 0 {
                     zones.append(CardZone(.meld(index), frame: frame, isOutlined: false, label: "Jogo \(index + 1)"))
                 }
@@ -221,10 +229,16 @@ struct BuracoLayout {
 
     // MARK: Tamanho
 
+    /// Partes da largura de uma carta que separam duas vizinhas.
+    struct Spacing {
+        var open: CGFloat
+        /// Em uma canastra. No mínimo, só a primeira, o curinga e a última ficam à vista.
+        var canastra: CGFloat = 0.05
+    }
+
     private struct Fit {
         var metrics: CardMetrics
-        /// Parte da largura que separa duas cartas de um jogo aberto.
-        var step: CGFloat
+        var spacing: Spacing
         var rows: [[[Int]]]
         var pitch: CGFloat
         var mergesTop: Bool
@@ -234,19 +248,36 @@ struct BuracoLayout {
 
     private static func gap(_ metrics: CardMetrics) -> CGFloat { max(6, metrics.width * 0.18) }
 
-    /// Onde cada carta de um jogo começa. Uma canastra fica apertada, mas com a primeira e a última à vista.
-    private static func offsets(count: Int, metrics: CardMetrics, step: CGFloat) -> [CGFloat] {
-        let first = metrics.width * step
-        guard count >= 7 else { return (0..<count).map { CGFloat($0) * first } }
-        // Menor que a margem do índice, para não sobrarem pedaços de letras nas cartas do meio.
-        let middle = metrics.width * 0.05
-        return [0] + (1..<count).map { first + CGFloat($0 - 1) * middle }
+    static func pillSize(_ metrics: CardMetrics) -> CGFloat { max(10, min(13, metrics.width * 0.2)) }
+    /// Com cartas baixas, as duas etiquetas de uma canastra suja cobririam o índice: vira uma só.
+    static func stacksPills(_ metrics: CardMetrics) -> Bool { metrics.height >= pillSize(metrics) * 5 }
+
+    /// Onde cada carta de um jogo começa. Uma canastra fica apertada quando falta lugar, mas com a primeira, o curinga e a
+    /// última à vista.
+    private static func offsets(_ meld: Meld, metrics: CardMetrics, spacing: Spacing) -> [CGFloat] {
+        // O menor é menor que a margem do índice, para não sobrarem pedaços de letras nas cartas do meio.
+        let middle = metrics.width * (meld.isCanastra ? spacing.canastra : spacing.open)
+        var x: CGFloat = 0
+        return meld.cards.enumerated().map { index, card in
+            defer { x += index == 0 || card == meld.wild ? metrics.width * spacing.open : middle }
+            return x
+        }
+    }
+
+    /// A largura das cartas ou, se for maior, a das etiquetas.
+    private static func width(of meld: Meld, metrics: CardMetrics, spacing: Spacing) -> CGFloat {
+        let cards = (offsets(meld, metrics: metrics, spacing: spacing).last ?? 0) + metrics.width
+        let pill = pillSize(metrics)
+        let labels = meld.labels(isStacked: stacksPills(metrics)).map { label in
+            CGFloat(label.text.count) * pill * 0.6 + (label.symbol == nil ? 0 : pill + 2) + 12
+        }
+        return max(cards, labels.max() ?? 0)
     }
 
     private static func rows(
-        of melds: [Meld], withSlot: Bool, metrics: CardMetrics, step: CGFloat, width: CGFloat
+        of melds: [Meld], withSlot: Bool, metrics: CardMetrics, spacing: Spacing, width: CGFloat
     ) -> [[Int]] {
-        var widths = melds.map { (offsets(count: $0.cards.count, metrics: metrics, step: step).last ?? 0) + metrics.width }
+        var widths = melds.map { Self.width(of: $0, metrics: metrics, spacing: spacing) }
         if withSlot { widths.append(metrics.width) }
         var rows: [[Int]] = [[]]
         var x: CGFloat = 4
@@ -261,40 +292,64 @@ struct BuracoLayout {
         return rows
     }
 
-    /// As maiores cartas com que tudo cabe. Antes de encolher, tenta apertar os jogos.
+    /// O primeiro passo mostra valor e naipe; o último, só o valor.
+    private static let steps: [CGFloat] = [0.48, 0.38, 0.31, 0.25]
+    private static let smallest: CGFloat = 26
+
+    /// As maiores cartas com que tudo cabe. Antes de encolher, aperta os jogos, e as canastras primeiro.
     private static func fit(state: BuracoRules.State, size: CGSize) -> Fit {
-        let smallest: CGFloat = 26
-        // O primeiro passo mostra valor e naipe; o último, só o valor.
-        let steps: [CGFloat] = [0.48, 0.38, 0.31, 0.25]
         var width = max(smallest, min(92, size.width / 9).rounded(.down))
         while true {
-            let metrics = CardMetrics(width: width)
-            let stackWidth = metrics.width + 10
-            let badgeWidth = stackWidth + 5 + badgeTextWidth
-            let others = CGFloat(state.options.seatCount - 1)
-            // Os outros jogadores sobem para a linha do monte quando o lixo ainda tem lugar.
-            let center = stockWidth(metrics) + 8 + mortoWidth(metrics) + 10
-            let pileRoom = state.options.pile == .open ? metrics.width * 6 : closedPileWidth(metrics)
-            let mergesTop = others * (badgeWidth + 8) + center + pileRoom <= size.width
             for step in steps {
-                let rows = [0, 1].map {
-                    Self.rows(of: state.melds[$0], withSlot: $0 == 0, metrics: metrics, step: step, width: size.width)
-                }
-                let count = CGFloat(rows[0].count + rows[1].count)
-                let top = (mergesTop ? 1 : 2) * (metrics.height + 6) + captionHeight - 2
-                let below = 6 + controlsHeight + statusHeight + metrics.height * 1.1 + 8
-                let fixed = top + 2 * headerHeight + below
-                var pitch = metrics.height + 4
-                let fits = fixed + count * pitch <= size.height
                 let isLast = width <= smallest && step == steps.last
-                // No último caso, as linhas de jogos se encavalam um pouco.
-                if !fits, isLast { pitch = max(metrics.height * 0.5, (size.height - fixed) / count) }
-                if fits || isLast {
-                    return Fit(metrics: metrics, step: step, rows: rows, pitch: pitch, mergesTop: mergesTop,
-                               stackWidth: stackWidth, badgeWidth: badgeWidth)
-                }
+                guard let tight = fit(state: state, size: size, width: width, spacing: Spacing(open: step), isLast: isLast)
+                else { continue }
+                return opened(tight, state: state, size: size) ?? tight
             }
             width = max(smallest, width - 1)
         }
+    }
+
+    /// As canastras abertas, com todas as cartas à vista, mesmo que as cartas fiquem um pouco menores.
+    private static func opened(_ tight: Fit, state: BuracoRules.State, size: CGSize) -> Fit? {
+        guard state.melds.joined().contains(where: \.isCanastra) else { return nil }
+        var width = tight.metrics.width
+        while width >= max(smallest, tight.metrics.width * 0.88) {
+            for step in steps where step <= tight.spacing.open {
+                let spacing = Spacing(open: step, canastra: step)
+                if let fit = fit(state: state, size: size, width: width, spacing: spacing, isLast: false) { return fit }
+            }
+            width -= 1
+        }
+        return nil
+    }
+
+    /// A mesa com cartas desta largura, ou `nil` se ela não cabe. Com `isLast`, dá sempre um jeito.
+    private static func fit(
+        state: BuracoRules.State, size: CGSize, width: CGFloat, spacing: Spacing, isLast: Bool
+    ) -> Fit? {
+        let metrics = CardMetrics(width: width)
+        let stackWidth = metrics.width + 10
+        let badgeWidth = stackWidth + 5 + badgeTextWidth
+        let others = CGFloat(state.options.seatCount - 1)
+        // Os outros jogadores sobem para a linha do monte quando o lixo ainda tem lugar.
+        let center = stockWidth(metrics) + 8 + mortoWidth(metrics) + 10
+        let pileRoom = state.options.pile == .open ? metrics.width * 6 : closedPileWidth(metrics)
+        let mergesTop = others * (badgeWidth + 8) + center + pileRoom <= size.width
+        let rows = [0, 1].map {
+            Self.rows(of: state.melds[$0], withSlot: $0 == 0, metrics: metrics, spacing: spacing, width: size.width)
+        }
+        let count = CGFloat(rows[0].count + rows[1].count)
+        let top = (mergesTop ? 1 : 2) * (metrics.height + 6) + captionHeight - 2
+        let below = 6 + controlsHeight + statusHeight + metrics.height * 1.1 + 8
+        let fixed = top + 2 * headerHeight + below
+        var pitch = metrics.height + 4
+        if fixed + count * pitch > size.height {
+            guard isLast else { return nil }
+            // No último caso, as linhas de jogos se encavalam um pouco.
+            pitch = max(metrics.height * 0.5, (size.height - fixed) / count)
+        }
+        return Fit(metrics: metrics, spacing: spacing, rows: rows, pitch: pitch, mergesTop: mergesTop,
+                   stackWidth: stackWidth, badgeWidth: badgeWidth)
     }
 }

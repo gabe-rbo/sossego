@@ -44,7 +44,7 @@ extension BuracoRules.State {
                   starter: observation.starter)
         let visible = Set(observation.hand + observation.pile + observation.known.flatMap { $0 }
             + observation.melds.flatMap { $0 }.flatMap(\.cards))
-        var hidden = random.shuffled([Card].decks(2, jokersPerDeck: options.jokers == .none ? 0 : 2)
+        var hidden = random.shuffled(options.deck
             .filter { !visible.contains($0) })
         func take(_ count: Int) -> [Card] {
             defer { hidden.removeLast(count) }
@@ -55,7 +55,7 @@ extension BuracoRules.State {
             let known = observation.known[seat]
             return known + take(observation.handCounts[seat] - known.count)
         }
-        mortos = (0..<observation.mortoCount).map { _ in take(BuracoRules.handSize) }
+        mortos = (0..<observation.mortoCount).map { _ in take(BuracoRules.mortoSize) }
         stock = hidden
         pile = observation.pile
         melds = observation.melds
@@ -88,7 +88,7 @@ extension BuracoRules.State {
         self.turn = turn
         self.phase = phase
         self.scores = scores
-        let deck = [Card].decks(2, jokersPerDeck: options.jokers == .none ? 0 : 2)
+        let deck = options.deck
         let used = hands.flatMap { $0 } + pile + melds.flatMap { $0 }.flatMap { $0 } + (mortos ?? []).flatMap { $0 }
         guard Set(used).count == used.count, Set(used).isSubset(of: deck) else { return nil }
         let taken = Set(used)
@@ -97,9 +97,9 @@ extension BuracoRules.State {
             self.mortos = mortos
         } else {
             for _ in 0..<(2 - tookMorto.count { $0 }) {
-                guard rest.count >= 11 else { return nil }
-                self.mortos.append(Array(rest.suffix(11)))
-                rest.removeLast(11)
+                guard rest.count >= BuracoRules.mortoSize else { return nil }
+                self.mortos.append(Array(rest.suffix(BuracoRules.mortoSize)))
+                rest.removeLast(BuracoRules.mortoSize)
             }
         }
         // Encurtar o monte tira cartas do jogo; só serve para testar o fim dele.

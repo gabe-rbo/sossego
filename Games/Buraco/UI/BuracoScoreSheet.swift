@@ -18,8 +18,10 @@ struct BuracoScoreSheet: View {
             ScrollView { content }.fadesCutLines()
         }
         .frame(maxWidth: 380)
-        .background(Theme.cell, in: .rect(cornerRadius: 16, style: .continuous))
-        .shadow(color: .black.opacity(0.25), radius: 14, y: 5)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.cell)
+                .shadow(color: .black.opacity(0.25), radius: 14, y: 5)
+        }
     }
 
     private var content: some View {

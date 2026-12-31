@@ -12,22 +12,23 @@ public enum BuracoModule: GameModule {
         tagline: "Monte canastras, pegue o morto e bata antes dos adversários.",
         family: .cards,
         rules: [
-            "Jogam dois baralhos. Cada um recebe 11 cartas e há dois **mortos** de 11. Ganha quem somar os pontos combinados.",
+            "Jogam dois baralhos. Cada um recebe 11 cartas (ou o número da mesa) e há dois **mortos** de 11. Ganha quem somar os pontos combinados.",
             "Na sua vez, **compre** uma carta do monte ou **leve o lixo** inteiro, baixe o que quiser e termine **descartando** uma carta.",
             "**Sequência**: três ou mais cartas seguidas do mesmo naipe. O ás vale antes do 2 ou depois do rei.",
             "**Trinca**: três ou mais cartas do mesmo valor. Na variante Fechado valem trincas de qualquer valor.",
-            "O coringa e o 2 servem de **curinga**, no máximo um por jogo. O 2 pode virar carta comum quando a sequência do naipe dele chega ao lugar.",
+            "O 2 e o curinga do baralho servem de **curinga**, no máximo um por jogo. Na mesa, ele tem contorno roxo, e a etiqueta diz a carta que ele substitui: **2 = 8♥**. O 2 pode virar carta comum quando a sequência do naipe dele chega ao lugar.",
             "**Canastra** é um jogo de sete ou mais cartas: **suja** (com curinga) vale 100, **limpa** vale 200, limpa de 13 vale **500** e de ás a ás, **1000**.",
             "No **lixo fechado** (o padrão), só se vê a carta de cima, e quem leva precisa usá-la na hora, em um jogo novo ou já baixado. No aberto, leva-se sem condição.",
             "Quem fica sem cartas pega o **morto** e continua. Se o monte acabar, um morto que ninguém pegou vira monte; sem ele, a rodada termina.",
             "**Bater** é ficar sem cartas depois do morto, tendo na mesa a canastra exigida. No padrão, limpa ou suja, sem precisar descartar a última. Até lá, fique com ao menos duas cartas.",
-            "Fim da rodada: somam-se as cartas baixadas (ás 15, 8 ao rei 10, 3 ao 7 valem 5, 2 vale 10, coringa 20), as canastras e 100 da batida. Descontam-se as cartas na mão e 100 se só o outro lado pegou o morto.",
-            "As variantes STBL e Aberto e as regras da casa mudam trincas, lixo, curingas e pontos.",
+            "Fim da rodada: somam-se as cartas baixadas (ás 15, 8 ao rei 10, 3 ao 7 valem 5, 2 vale 10, curinga do baralho 20), as canastras e 100 da batida. Descontam-se as cartas na mão e 100 se só o outro lado pegou o morto.",
+            "Estes são os valores do Fechado. As outras variantes e as **regras da casa**, em Novo jogo, mudam trincas, lixo, curingas, batida, morto e pontos. **Guardar como minhas regras** põe o seu jeito de jogar na lista de variantes.",
         ],
         controls: [
             "Clique no monte para comprar. Clique nas cartas da mão para selecionar.",
             "Clique no lixo para levá-lo com as cartas selecionadas; depois de comprar, clique nele (ou arraste uma carta) para descartar.",
             "**Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele.",
+            "**Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado.",
             "Teclado: **← →** movem o cursor, **Espaço** seleciona, **C** compra, **L** leva o lixo, **B** baixa, **D** descarta.",
             "**1 a 9** acrescentam a seleção ao jogo com esse número, **Esc** limpa e **Return** começa a próxima rodada.",
         ])
@@ -40,7 +41,7 @@ private struct BuracoScreen: View {
     @State private var session: GameSession<BuracoRules>
     @State private var chimes = Chimes()
     @State private var music = MusicPlayer(.porch)
-    @State private var showsHouseRules = false
+    @State private var houseRules: HouseRules?
 
     init(store: SaveStore) {
         _session = State(initialValue: GameSession(
@@ -64,7 +65,7 @@ private struct BuracoScreen: View {
                     .id(session.match?.seed)
             },
             optionsForm: { options in
-                BuracoOptionsForm(options: options, showsHouseRules: $showsHouseRules)
+                BuracoOptionsForm(options: options, houseRules: $houseRules)
             })
             .sounds(chimes, music: music, in: session, seat: Seat(0), cue: cue)
     }

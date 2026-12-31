@@ -74,7 +74,7 @@ struct BuracoJudge {
         next = (seat + 1) % options.seatCount
 
         for suit in 0..<4 { for rank in 1...13 { unseen[suit * 15 + rank] = 2 } }
-        var jokers = options.jokers == .none ? 0.0 : 4.0
+        var jokers = Double(options.jokerCount)
         func see(_ card: Card) {
             if let slot = Self.slot(card) { unseen[slot] = max(0, unseen[slot] - 1) } else { jokers -= 1 }
         }
@@ -115,7 +115,7 @@ struct BuracoJudge {
 
     /// Vezes que ainda restam para cada um, de 0 a 1; cai também quando o outro lado está para bater.
     private func timeLeft(_ state: BuracoRules.State) -> Double {
-        let cards = Double(state.stock.count + state.mortos.count * 11)
+        let cards = Double(state.stock.count + (options.mortoBecomesStock ? state.mortos.count * BuracoRules.mortoSize : 0))
         var time = min(1, cards / Double(options.seatCount) / 9)
         if state.canGoOut(team: 1 - team) {
             let closest = state.hands.indices.filter { options.team(of: $0) != team }.map { state.hands[$0].count }.min()!
@@ -131,6 +131,12 @@ struct BuracoJudge {
     /// Chance de um jogo com menos de sete cartas virar canastra.
     private func canastraChance(_ meld: Meld, hand: [Double], time: Double) -> Double {
         let need = 7 - meld.cards.count
+        // Só outros 2 entram em um jogo de 2: é preciso juntar sete dos oito, e a tabela não vale.
+        if meld.kind == .set(.two) {
+            var (inHand, hidden) = (0.0, 0.0)
+            for suit in 0..<4 { inHand += hand[suit * 15 + 2]; hidden += unseen[suit * 15 + 2] }
+            return Self.chance(ofAtLeast: need - Int(inHand), from: Int(hidden), each: 0.45 * time)
+        }
         var outs = 0.0
         switch meld.kind {
         case .sequence(let suit):
@@ -145,13 +151,31 @@ struct BuracoJudge {
         return weights.progress * Self.progress[meld.cards.count] * time * min(1.15, 0.25 + 0.75 * outs / Double(need) / 1.2)
     }
 
+    /// Chance de sair ao menos `count` de `total` cartas, cada uma com a mesma chance.
+    private static func chance(ofAtLeast count: Int, from total: Int, each: Double) -> Double {
+        guard count > 0 else { return 1 }
+        guard count <= total else { return 0 }
+        var ways = 1.0, sum = 0.0
+        for hits in 0...total {
+            if hits > 0 { ways *= Double(total - hits + 1) / Double(hits) }
+            if hits >= count { sum += ways * pow(each, Double(hits)) * pow(1 - each, Double(total - hits)) }
+        }
+        return sum
+    }
+
+    /// Quanto vale chegar à canastra com este jogo.
+    private func canastraWorth(_ meld: Meld) -> Double {
+        if meld.kind == .set(.two) { return 1000 }
+        return meld.isClean ? weights.clean * Double(options.cleanPoints) / 200 : Double(options.dirtyPoints)
+    }
+
     private func meldsValue(_ state: BuracoRules.State, hand: [Double], time: Double) -> Double {
         var total = 0.0, bestExit = 0.0
         for meld in state.melds[team] {
             total += Double(options.points(meld.cards) + meld.bonus(options))
             if !meld.isCanastra {
                 let chance = canastraChance(meld, hand: hand, time: time) * skill.foresight
-                total += chance * (meld.isClean ? weights.clean : 100)
+                total += chance * canastraWorth(meld)
                 if meld.isClean || options.goingOut == .any { bestExit = max(bestExit, chance) }
             } else if options.bigCanastras, meld.isClean, meld.isSequence {
                 let count = meld.cards.count
@@ -163,6 +187,11 @@ struct BuracoJudge {
                 default: 0
                 }
                 total += step * time * skill.foresight
+            } else if options.fullSetIsBig, meld.isClean, case .set(let rank) = meld.kind, meld.cards.count == 7 {
+                // Falta uma carta para os 1000.
+                var eighth = 0.0
+                for suit in 0..<4 { eighth += hand[suit * 15 + rank.rawValue] + unseen[suit * 15 + rank.rawValue] * 0.45 * time }
+                total += min(1, eighth) * Double(1000 - options.cleanPoints) * skill.foresight
             }
         }
         let hasExit = state.melds[team].contains { $0.allowsGoingOut(options) }
@@ -187,7 +216,7 @@ struct BuracoJudge {
         if state.canTakeMorto(team: team) {
             return weights.morto * exp(-count / weights.pace) * skill.foresight
         }
-        if state.canGoOut(team: team) { return 130 * exp(-count / 4) * skill.foresight }
+        if state.canGoOut(team: team) { return Double(30 + options.goingOutPoints) * exp(-count / 4) * skill.foresight }
         return count <= 2 ? -25 * skill.foresight : 0
     }
 
@@ -326,7 +355,7 @@ struct BuracoJudge {
             let points = Double(state.hands[other].count) * 8.5
             total += options.team(of: other) == team ? -points : points
         }
-        if options.mortoPenalty, !state.tookMorto[1 - team], state.tookMorto[team] { total += 100 }
+        if !state.tookMorto[1 - team], state.losesWithoutMorto(team: 1 - team) { total += 100 }
         return total
     }
 }

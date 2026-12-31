@@ -27,6 +27,9 @@ public struct Meld: Codable, Hashable, Sendable {
     ///   ele continua curinga para sempre.
     public static func arrange(_ cards: [Card], options: BuracoOptions, keeping: Card? = nil) -> Meld? {
         guard cards.count >= 3 else { return nil }
+        if options.twosFormSets, cards.allSatisfy({ $0.rank == .two }) {
+            return Meld(kind: .set(.two), cards: inSuitOrder(cards), low: 0, wild: nil)
+        }
         var naturals: [Card] = [], flexible: [Card] = []
         for card in cards {
             if card.isJoker || card.rank == .two { flexible.append(card) } else { naturals.append(card) }
@@ -40,10 +43,13 @@ public struct Meld: Codable, Hashable, Sendable {
         }
         if options.sets.allows(first.rank!), naturals.count >= 2, flexible.count <= 1,
            naturals.allSatisfy({ $0.rank == first.rank }) {
-            let ordered = naturals.sorted { ($0.suit!.rawValue, $0.id) < ($1.suit!.rawValue, $1.id) }
-            return Meld(kind: .set(first.rank!), cards: ordered + flexible, low: 0, wild: flexible.first)
+            return Meld(kind: .set(first.rank!), cards: inSuitOrder(naturals) + flexible, low: 0, wild: flexible.first)
         }
         return nil
+    }
+
+    private static func inSuitOrder(_ cards: [Card]) -> [Card] {
+        cards.sorted { ($0.suit!.rawValue, $0.id) < ($1.suit!.rawValue, $1.id) }
     }
 
     private static func sequence(_ naturals: [Card], _ flexible: [Card], suit: Suit, locked: Card?) -> Meld? {
@@ -122,12 +128,25 @@ public struct Meld: Codable, Hashable, Sendable {
     /// Bônus de canastra, sem os pontos das cartas.
     public func bonus(_ options: BuracoOptions) -> Int {
         guard isCanastra else { return 0 }
-        guard isClean else { return 100 }
+        if kind == .set(.two) { return 1000 }
+        guard isClean else { return options.dirtyPoints }
         if options.bigCanastras, isSequence {
             if cards.count == 14 { return 1000 }
             if cards.count == 13 { return 500 }
         }
-        return 200
+        if options.fullSetIsBig, !isSequence, cards.count == 8 { return 1000 }
+        return options.cleanPoints
+    }
+
+    /// Que carta o curinga substitui: o valor e, em uma sequência, o naipe. `nil` em um jogo limpo.
+    public var wildStandsFor: (rank: Rank, suit: Suit?)? {
+        guard let wild, let index = cards.firstIndex(of: wild) else { return nil }
+        switch kind {
+        case .set(let rank): return (rank, nil)
+        case .sequence(let suit):
+            let position = low + index
+            return (Rank(rawValue: position == 14 ? 1 : position)!, suit)
+        }
     }
 
     public func allowsGoingOut(_ options: BuracoOptions) -> Bool {

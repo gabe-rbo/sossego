@@ -35,15 +35,20 @@ extension State {
     }
 }
 
-/// As variantes prontas e uma mesa com todas as regras da casa trocadas, nos dois formatos.
+/// As variantes prontas e mesas com todas as regras da casa trocadas, nos dois formatos.
 let everyVariant: [Options] = {
     let house = Options(
-        sets: .acesAndKings, pileFitsMelds: false, goingOut: .clean, mustDiscardToGoOut: true,
-        twosCanTurnNatural: false, bigCanastras: false, jokers: .fifty, twoPoints: 20, goingOutPoints: 50,
-        mortoPenalty: false, vulnerable: true)
-    let bare = Options(sets: .aces, pile: .open, goingOut: .any, jokers: .none)
+        sets: .acesAndKings, twosCanTurnNatural: false, pileFitsMelds: false, goingOut: .clean,
+        mustDiscardToGoOut: true, mortoPenalty: .never, openingMinimum: 75, jokerPoints: 50, twoPoints: 20,
+        bigCanastras: false, goingOutPoints: 50)
+    let bare = Options(jokerCount: 0, sets: .aces, pile: .open)
+    let large = Options(
+        handSize: 15, jokerCount: 2, twosFormSets: true, mortoPenalty: .always, mortoBecomesStock: false,
+        openingMinimum: 120, openingAlways: true, jokerPoints: 30, acePoints: 20, dirtyPoints: 150,
+        cleanPoints: 300, fullSetIsBig: true, goingOutPoints: 200)
+    let small = Options(handSize: 9, jokerCount: 0, twosFormSets: true, pile: .open, twoPoints: 25)
     return Options.Table.allCases.flatMap { table in
-        ([.closed, .stbl, .open, house, bare] as [Options]).map {
+        ([.closed, .stbl, .open, .withoutJokers, house, bare, large, small] as [Options]).map {
             var options = $0
             options.table = table
             return options

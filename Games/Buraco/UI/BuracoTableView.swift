@@ -17,6 +17,8 @@ struct BuracoTableView: View {
     @State private var message: String?
     @State private var messageTask: Task<Void, Never>?
     @State private var isSheetHidden = false
+    /// O lado cujos jogos aparecem primeiro na janela de jogos, se ela está aberta.
+    @State private var inspected: Int?
     @AppStorage("buraco.sortByRank") private var sortsByRank = false
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,10 +39,17 @@ struct BuracoTableView: View {
                     state: state, layout: layout, showsNumbers: isFocused,
                     cursor: BuracoCursor(card: cursor, isVisible: isCursorVisible && isFocused,
                                          isSelected: cursor.map(selection.contains) ?? false),
-                    addToMeld: add(to:), draw: { perform(actions.draw()) }, tapPile: tapPile)
+                    tapMeld: tapMeld, draw: { perform(actions.draw()) }, tapPile: tapPile)
                 controls.placed(in: layout.controlsFrame)
                 status.placed(in: layout.statusFrame)
                 if state.phase == .over { scoreSheet }
+                if let inspected {
+                    ZStack {
+                        shade.onTapGesture(perform: closeMelds)
+                        BuracoMeldsSheet(state: state, first: inspected, size: proxy.size, close: closeMelds)
+                    }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                }
             }
         }
         .focusable()
@@ -51,7 +60,7 @@ struct BuracoTableView: View {
         .onChange(of: hand, handChanged)
         .onChange(of: state.turn) { show(nil) }
         // Desfazer ou recomeçar saem do placar: o próximo precisa aparecer de novo.
-        .onChange(of: state.phase) { if state.phase != .over { isSheetHidden = false } }
+        .onChange(of: state.phase) { if state.phase == .over { inspected = nil } else { isSheetHidden = false } }
         .onChange(of: state.handNumber) {
             selection = []
             cursor = nil
@@ -94,7 +103,7 @@ struct BuracoTableView: View {
             toggle(card)
         case .stock: perform(actions.draw())
         case .pile: tapPile()
-        case .meld(team: 0, let index): add(to: index)
+        case .meld(let team, let index): tapMeld(team, index)
         default: break
         }
     }
@@ -104,7 +113,7 @@ struct BuracoTableView: View {
         switch zone {
         case .stock: perform(actions.draw())
         case .pile: tapPile()
-        case .meld(let index): add(to: index)
+        case .meld(let index): tapMeld(0, index)
         case .newMeld: lay(chosen)
         case .free: break
         }
@@ -132,6 +141,22 @@ struct BuracoTableView: View {
     }
 
     private func add(to index: Int) { perform(actions.add(chosen, to: index)) }
+
+    /// Com cartas selecionadas, um jogo do jogador as recebe. Sem elas, e nos do adversário, o clique mostra os jogos de perto.
+    private func tapMeld(_ team: Int, _ index: Int) {
+        if team == 0, !chosen.isEmpty { add(to: index) } else { showMelds(of: team) }
+    }
+
+    private func showMelds(of team: Int) {
+        show(nil)
+        inspected = team
+    }
+
+    private func closeMelds() {
+        inspected = nil
+        isFocused = true
+    }
+
     private func lay(_ cards: [Card]) { perform(actions.lay(cards)) }
 
     private func perform(_ attempt: BuracoAttempt) {
@@ -158,6 +183,17 @@ struct BuracoTableView: View {
     // MARK: Teclado
 
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        // Com os jogos à mostra, nenhuma tecla joga.
+        if inspected != nil {
+            guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+            if press.key == .escape || press.characters.lowercased() == "v" { closeMelds() }
+            return .handled
+        }
+        if press.phase == .down, press.characters.lowercased() == "v", hasMelds, state.phase != .over || isSheetHidden,
+           press.modifiers.isDisjoint(with: [.command, .control, .option]) {
+            showMelds(of: 1)
+            return .handled
+        }
         if state.phase == .over {
             guard press.key == .return, !state.isMatchOver else { return .ignored }
             nextHand()
@@ -231,6 +267,7 @@ struct BuracoTableView: View {
                 if state.phase == .over {
                     if isSheetHidden {
                         Button("Ver o placar") { isSheetHidden = false }
+                        meldsButton
                         if !state.isMatchOver { Button("Próxima rodada", action: nextHand) }
                     }
                 } else {
@@ -255,6 +292,7 @@ struct BuracoTableView: View {
             .disabled(!isMyTurn || state.phase != .play
                 || !(selection.count == 1 || (selection.isEmpty && isCursorVisible)))
             .help("Descartar a carta selecionada (D)")
+        meldsButton
         Button {
             sortsByRank.toggle()
         } label: {
@@ -263,6 +301,14 @@ struct BuracoTableView: View {
         }
         .help(sortsByRank ? "Ordenada por valor. Ordenar por naipe" : "Ordenada por naipe. Ordenar por valor")
         .accessibilityLabel(sortsByRank ? "Ordenar a mão por naipe" : "Ordenar a mão por valor")
+    }
+
+    private var hasMelds: Bool { state.melds.contains { !$0.isEmpty } }
+
+    private var meldsButton: some View {
+        Button("Ver jogos") { showMelds(of: 1) }
+            .disabled(!hasMelds)
+            .help("Ver de perto os jogos dos dois lados (V)")
     }
 
     private var status: some View {
@@ -299,14 +345,18 @@ struct BuracoTableView: View {
         return { nextHand() }
     }
 
+    private var shade: some View {
+        Color.black.opacity(0.25)
+            .contentShape(Rectangle())
+            .accessibilityHidden(true)
+            // Cobre também a margem da moldura.
+            .padding(-20)
+    }
+
     @ViewBuilder private var scoreSheet: some View {
         if let result = state.results.last, !isSheetHidden {
             ZStack {
-                Color.black.opacity(0.25)
-                    .contentShape(Rectangle())
-                    .accessibilityHidden(true)
-                    // Cobre também a margem da moldura.
-                    .padding(-20)
+                shade
                 BuracoScoreSheet(
                     state: state, result: result, next: nextAction, hide: { isSheetHidden = true })
                     .padding(8)

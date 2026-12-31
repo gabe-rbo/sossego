@@ -7,7 +7,7 @@ import Testing
 @Suite struct ContractTests {
     /// Partidas ao acaso em todas as variantes: contrato, conservação das cartas e nenhum beco sem saída.
     @Test(arguments: everyVariant) func randomGames(options: Options) throws {
-        let deck = Set([Card].decks(2, jokersPerDeck: options.jokers == .none ? 0 : 2))
+        let deck = Set(options.deck)
         var finishedHands = 0
         for seed in 0..<25 as Range<UInt64> {
             let match = try checkRules(
@@ -65,6 +65,15 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
         #expect(match.canUndo) // A carta comprada pelo outro continua escondida.
         match.play(.discard(match.state.hands[1][0]), by: .computer)
         #expect(!match.canUndo)
+    }
+
+    @Test func theDealFollowsTheRules() throws {
+        for options in everyVariant {
+            let state = try BuracoRules.newGame(options: options, seed: 4)
+            #expect(state.hands.map(\.count) == Array(repeating: options.handSize, count: options.seatCount))
+            #expect(state.mortos.map(\.count) == [11, 11])
+            #expect(state.allCards.count { $0.isJoker } == options.jokerCount && state.allCards.count == 104 + options.jokerCount)
+        }
     }
 
     @Test func drawThenDiscardPassesTheTurn() throws {
@@ -176,6 +185,9 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
         let withMorto = try #require(State(options: .closed, hands: hands, stockCount: 0))
         let next = try #require(withMorto.after(.discard(card("4c"))))
         #expect(next.stock.count == 11 && next.mortos.count == 1 && next.phase == .draw)
+        // Sem essa regra, o morto fica onde está e a rodada acaba.
+        let strict = try #require(State(options: Options(mortoBecomesStock: false), hands: hands, stockCount: 0))
+        #expect(strict.after(.discard(card("4c")))?.phase == .over)
         let without = try #require(State(options: .closed, hands: hands, tookMorto: [true, true], stockCount: 0))
         let end = try #require(without.after(.discard(card("4c"))))
         #expect(end.phase == .over && end.results.last?.wentOut == nil)
@@ -213,12 +225,26 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
     }
 
     @Test func houseRulesChangeTheValues() throws {
-        let end = try final(Options(jokers: .fifty, twoPoints: 20, goingOutPoints: 50, mortoPenalty: false))
+        let end = try final(Options(mortoPenalty: .never, jokerPoints: 50, twoPoints: 20, goingOutPoints: 50))
         #expect(end.scores == [310, 30 - 85])
     }
 
-    @Test func noMortoPenaltyWhenNobodyTookOne() throws {
-        #expect(try final(.closed, tookMorto: [false, false], mortos: []).results.last?.teams.map(\.morto) == [0, 0])
+    @Test func everyValueCanBeSet() throws {
+        let end = try final(Options(
+            jokerPoints: 30, twoPoints: 15, acePoints: 10, cleanPoints: 300, goingOutPoints: 0))
+        #expect(parts(end, 0) == [60, 300, 0, 0, 0])
+        #expect(parts(end, 1) == [30, 0, 0, -100, -55])
+    }
+
+    @Test func theMortoPenaltyFollowsTheRule() throws {
+        func penalties(_ rule: Options.MortoPenalty, _ tookMorto: [Bool], _ mortos: [[Card]]? = nil) throws -> [Int]? {
+            try final(Options(mortoPenalty: rule), tookMorto: tookMorto, mortos: mortos).results.last?.teams.map(\.morto)
+        }
+        // Com os dois mortos já no monte, ninguém os pegou.
+        #expect(try Options.MortoPenalty.allCases.map { try penalties($0, [false, false], []) }
+            == [[0, 0], [0, 0], [-100, -100]])
+        #expect(try Options.MortoPenalty.allCases.map { try penalties($0, [true, false]) }
+            == [[0, 0], [0, -100], [0, -100]])
     }
 
     @Test func theMatchGoesOnUntilTheTargetWithoutATie() throws {
@@ -242,12 +268,19 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
     @Test func aVulnerableSideOpensWithSeventyFive() throws {
         func state(_ score: Int, _ isOn: Bool = true) throws -> State {
             try #require(State(
-                options: Options(vulnerable: isOn), hands: [cards("9h 10h Jh Qh Kd Ks Kc As Ad Ac 3c 6s"), cards("3d 5s")],
+                options: Options(openingMinimum: isOn ? 75 : 0), hands: [cards("9h 10h Jh Qh Kd Ks Kc As Ad Ac 3c 6s"), cards("3d 5s")],
                 scores: [score, 0]))
         }
         #expect(try state(700).after(lay("9h 10h Jh")) != nil)
         #expect(try state(750, false).after(lay("9h 10h Jh")) != nil)
         #expect(try state(750).after(lay("9h 10h Jh")) == nil)
+        // Desde o começo, também em rodada única: 40 pontos bastam para 40 e não para 50.
+        for minimum in [40, 50] {
+            let early = try #require(State(
+                options: Options(target: .singleHand, openingMinimum: minimum, openingAlways: true),
+                hands: [cards("9h 10h Jh Qh 3c 6s"), cards("3d 5s")]))
+            #expect((early.after(lay("9h 10h Jh Qh")) != nil) == (minimum == 40))
+        }
         // Dois jogos de uma vez somam: 40 dos quatro de copas e 45 dos ases.
         let selected = cards("9h 10h Jh Qh As Ad Ac")
         let plays = try #require(BuracoRules.plays(for: selected, in: state(750)))

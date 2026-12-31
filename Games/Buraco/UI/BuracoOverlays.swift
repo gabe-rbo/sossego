@@ -46,13 +46,13 @@ struct BuracoAreas: View {
         var parts = [names.melds(of: team)]
         if points > 0 { parts.append("\(tally(points)) na mesa") }
         if state.tookMorto[team] { parts.append("pegou o morto") }
-        if state.needsOpening(team: team) { parts.append("primeira baixada: 75") }
+        if state.needsOpening(team: team) { parts.append("primeira baixada: \(state.options.openingMinimum)") }
         return parts.joined(separator: " · ")
     }
 }
 
 /// Uma etiqueta opaca sobre as cartas.
-private struct Pill: View {
+struct Pill: View {
     let text: String
     var symbol: String?
     var size: CGFloat = 10
@@ -71,13 +71,24 @@ private struct Pill: View {
     }
 }
 
+/// O contorno do curinga de um jogo.
+struct WildRing: View {
+    let radius: CGFloat
+    /// Visível no papel claro das cartas nos dois modos, e diferente da seleção e do cursor.
+    static let color = Color(light: 0x7A4FB0, dark: 0x7A4FB0)
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Self.color, lineWidth: 2)
+    }
+}
+
 /// Etiquetas, contagens, nomes e o cursor. Nada aqui recebe cliques: a mesa é quem os trata.
 struct BuracoOverlays: View {
     let state: BuracoRules.State
     let layout: BuracoLayout
     let showsNumbers: Bool
     let cursor: BuracoCursor
-    let addToMeld: (Int) -> Void
+    let tapMeld: (_ team: Int, _ index: Int) -> Void
     let draw: () -> Void
     let tapPile: () -> Void
 
@@ -85,7 +96,7 @@ struct BuracoOverlays: View {
     private static let cursorColor = Color(light: 0xC2620A, dark: 0xF08C1E)
 
     private var names: BuracoNames { BuracoNames(state.options) }
-    private var pill: CGFloat { max(10, min(13, layout.metrics.width * 0.2)) }
+    private var pill: CGFloat { BuracoLayout.pillSize(layout.metrics) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -99,22 +110,31 @@ struct BuracoOverlays: View {
     }
 
     private func meld(_ box: BuracoLayout.MeldBox) -> some View {
-        let badge = box.meld.badge(state.options)
+        let labels = box.meld.labels(isStacked: BuracoLayout.stacksPills(layout.metrics), options: state.options)
         let number = box.team == 0 && showsNumbers && box.index < 9
         let label = "\(box.team == 0 ? "Jogo \(box.index + 1)" : "Jogo adversário"): "
             + box.meld.spokenDescription(state.options)
         return Color.clear
-            .overlay(alignment: .bottomLeading) {
-                if let badge {
-                    Pill(text: "\(badge.text) · \(box.meld.cards.count)", symbol: badge.symbol, size: pill)
-                        .padding(2)
+            .overlay(alignment: .topLeading) {
+                if let wild = box.wildFrame {
+                    WildRing(radius: layout.metrics.cornerRadius)
+                        .placed(in: wild.offsetBy(dx: -box.frame.minX, dy: -box.frame.minY))
                 }
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 1) {
+                    ForEach(labels.indices, id: \.self) { index in
+                        Pill(text: labels[index].text, symbol: labels[index].symbol, size: pill)
+                    }
+                }
+                .fixedSize()
+                .padding(2)
             }
             .overlay(alignment: .topTrailing) {
                 if number {
                     Text("\(box.index + 1)")
                         .font(.system(size: pill, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Theme.cell)
                         .frame(width: pill * 1.5, height: pill * 1.5)
                         .background(Theme.selection, in: .circle)
                         .offset(x: 3, y: -3)
@@ -123,8 +143,8 @@ struct BuracoOverlays: View {
             .placed(in: box.frame)
             .accessibilityElement()
             .accessibilityLabel(label)
-            .accessibilityAddTraits(box.team == 0 ? .isButton : [])
-            .accessibilityAction { if box.team == 0 { addToMeld(box.index) } }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { tapMeld(box.team, box.index) }
     }
 
     private func badge(_ badge: BuracoLayout.Badge) -> some View {

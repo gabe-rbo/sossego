@@ -72,6 +72,11 @@ enum MeldFinder {
             }
             for filler in wild(for: nil, avoiding: group) { add(group + [filler]) }
         }
+        // Todos os 2, ou só três deles. O exigido, se é um 2, é o primeiro da lista.
+        if options.twosFormSets, twos.count >= 3 {
+            add(twos)
+            if twos.count > 3 { add(Array(twos.prefix(3))) }
+        }
         return found
     }
 }

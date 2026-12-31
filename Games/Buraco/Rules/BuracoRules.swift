@@ -29,9 +29,10 @@ public enum BuracoRules: MultiplayerRules {
         case nextHand
     }
 
+    /// Regras novas não mudam o sentido das partidas antigas: veja `BuracoOptionsCoding`.
     public static let rulesVersion = 1
     public static let defaultOptions = Options.closed
-    static let handSize = 11
+    static let mortoSize = 11
 
     // MARK: Dar as cartas
 
@@ -44,14 +45,14 @@ public enum BuracoRules: MultiplayerRules {
     }
 
     private static func deal(_ state: inout State) {
-        var deck = state.random.shuffled([Card].decks(2, jokersPerDeck: state.options.jokers == .none ? 0 : 2))
-        func take() -> [Card] {
-            defer { deck.removeLast(handSize) }
-            return Array(deck.suffix(handSize))
+        var deck = state.random.shuffled(state.options.deck)
+        func take(_ count: Int) -> [Card] {
+            defer { deck.removeLast(count) }
+            return Array(deck.suffix(count))
         }
         let seats = state.options.seatCount
-        state.hands = (0..<seats).map { _ in take() }
-        state.mortos = [take(), take()]
+        state.hands = (0..<seats).map { _ in take(state.options.handSize) }
+        state.mortos = [take(mortoSize), take(mortoSize)]
         state.stock = deck
         state.pile = []
         state.melds = [[], []]
@@ -114,7 +115,7 @@ public enum BuracoRules: MultiplayerRules {
     private static func lay(_ plays: [Play], _ state: inout State) -> Bool {
         let team = state.team, seat = state.turn
         if state.needsOpening(team: team) {
-            guard state.options.points(plays.flatMap(\.cards)) >= BuracoOptions.openingMinimum else { return false }
+            guard state.options.points(plays.flatMap(\.cards)) >= state.options.openingMinimum else { return false }
         }
         for play in plays {
             guard !play.cards.isEmpty else { return false }
@@ -182,8 +183,8 @@ public enum BuracoRules: MultiplayerRules {
         }
         state.blocked = nil
         if state.stock.isEmpty {
-            // Um morto que ninguém pegou vira monte. Sem ele, a rodada acaba aqui.
-            guard let morto = state.mortos.popLast() else {
+            // Um morto que ninguém pegou vira monte. Sem ele, ou sem essa regra, a rodada acaba aqui.
+            guard state.options.mortoBecomesStock, let morto = state.mortos.popLast() else {
                 finishHand(&state, wentOut: nil)
                 return true
             }

@@ -1,4 +1,4 @@
-import BuracoRules
+@testable import BuracoRules
 import CardCore
 import SuiteCore
 import Testing
@@ -6,6 +6,7 @@ import Testing
 /// Força bruta independente: tenta cada carta como curinga e cada posição inicial.
 private func bruteForce(_ cards: [Card], options: Options) -> (valid: Bool, clean: Bool) {
     guard cards.count >= 3 else { return (false, false) }
+    if options.twosFormSets, cards.allSatisfy({ $0.rank == .two }) { return (true, true) }
     func fits(_ group: [Card], wildCount: Int) -> Bool {
         // Trinca: sem contar o curinga, todas do mesmo valor permitido.
         if group.count >= 2, group.allSatisfy({ !$0.isJoker && $0.rank == group[0].rank }), let rank = group[0].rank {
@@ -49,7 +50,7 @@ private func bruteForce(_ cards: [Card], options: Options) -> (valid: Bool, clea
         let deck = [Card].decks(2, jokersPerDeck: 2)
         var valid = 0
         for sets in Options.SetRule.allCases {
-            let options = Options(sets: sets)
+            let options = Options(sets: sets, twosFormSets: sets == .none || sets == .any)
             for _ in 0..<60_000 {
                 // Poucos naipes e valores vizinhos, para que muitas amostras formem jogo.
                 let suit = Suit.allCases[random.int(below: 4)]
@@ -123,6 +124,33 @@ private func bruteForce(_ cards: [Card], options: Options) -> (valid: Bool, clea
         }
     }
 
+    @Test func twosFormTheirOwnSetOnlyWhenTheRuleIsOn() throws {
+        let twos = cards("2h 2c 2d")
+        #expect(Meld.arrange(twos, options: .closed) == nil)
+        let options = Options(sets: .none, twosFormSets: true)
+        let meld = try #require(Meld.arrange(twos, options: options))
+        #expect(meld.isClean && meld.bonus(options) == 0 && meld.adding(cards("3h"), options: options) == nil)
+        #expect(meld.adding(cards("*"), options: options) == nil)
+        let canastra = try #require(meld.adding(cards("2s 2h' 2c' 2d'"), options: options))
+        #expect(canastra.isClean && canastra.bonus(options) == 1000 && canastra.allowsGoingOut(options))
+        #expect(MeldFinder.newMelds(in: cards("2h 5c 2c Kd 2d 2s"), options: options).contains { $0.count == 4 })
+    }
+
+    /// O que a tela mostra ao lado do curinga.
+    @Test func tellsWhichCardTheWildStandsFor() {
+        func stands(_ text: String) -> String? {
+            let wild = Meld.arrange(cards(text), options: .closed)?.wildStandsFor
+            return wild.map { $0.rank.symbol + ($0.suit.map { " \($0.name)" } ?? "") }
+        }
+        #expect(stands("5h 6h 2c 8h") == "7 copas")
+        #expect(stands("5h 6h *") == "7 copas")
+        #expect(stands("Qh Kh 2h") == "A copas")
+        #expect(stands("Kh Ah *") == "Q copas")
+        #expect(stands("2h 3h * 5h") == "4 copas")
+        #expect(stands("9h 9c 2h") == "9")
+        #expect(stands("2h 3h 4h") == nil)
+    }
+
     @Test func setsFollowTheRule() {
         func allowed(_ text: String, _ rule: Options.SetRule) -> Bool {
             Meld.arrange(cards(text), options: Options(sets: rule)) != nil
@@ -144,6 +172,11 @@ private func bruteForce(_ cards: [Card], options: Options) -> (valid: Bool, clea
         let thirteen = "Ah 2h 3h 4h 5h 6h 7h 8h 9h 10h Jh Qh Kh"
         #expect(bonus(thirteen) == 500)
         #expect(bonus(thirteen, Options(bigCanastras: false)) == 200)
+        #expect(bonus("3h 4h 5h 6h 7h 8h 9h", Options(cleanPoints: 300)) == 300)
+        #expect(bonus("3h 4h 5h 6h 7h 8h 2c", Options(dirtyPoints: 150, cleanPoints: 300)) == 150)
+        let eight = "9h 9c 9d 9s 9h' 9c' 9d' 9s'"
+        #expect([false, true].map { bonus(eight, Options(fullSetIsBig: $0)) } == [200, 1000])
+        #expect(bonus("9h 9c 9d 9s 9h' 9c' 9d' 2c", Options(fullSetIsBig: true)) == 100)
         #expect(bonus("Ah * 3h 4h 5h 6h 7h 8h 9h 10h Jh Qh Kh") == 100)
     }
 }

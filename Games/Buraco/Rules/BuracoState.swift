@@ -82,7 +82,16 @@ extension BuracoRules {
             (tookMorto[team] || mortos.isEmpty) && melds[team].contains { $0.allowsGoingOut(options) }
         }
 
-        /// A primeira baixada deste lado ainda precisa somar 75 pontos.
+        /// Se terminar agora sem o morto custa pontos a este lado.
+        func losesWithoutMorto(team: Int) -> Bool {
+            switch options.mortoPenalty {
+            case .never: false
+            case .ifOtherTook: tookMorto[1 - team]
+            case .always: true
+            }
+        }
+
+        /// A primeira baixada deste lado ainda precisa somar o mínimo da mesa.
         public func needsOpening(team: Int) -> Bool {
             melds[team].isEmpty && options.needsOpening(score: scores[team])
         }
@@ -101,7 +110,7 @@ extension BuracoRules {
                     result.canastras += meld.bonus(options)
                 }
                 if let wentOut, options.team(of: wentOut) == team { result.goingOut = options.goingOutPoints }
-                if options.mortoPenalty, !tookMorto[team], tookMorto[1 - team] { result.morto = -100 }
+                if !tookMorto[team], losesWithoutMorto(team: team) { result.morto = -100 }
                 for seat in hands.indices where options.team(of: seat) == team {
                     result.inHand -= options.points(hands[seat])
                 }

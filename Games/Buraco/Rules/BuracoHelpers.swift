@@ -125,12 +125,12 @@ extension BuracoRules {
         let ranked = others.map { (cards: $0, points: state.options.points($0)) }.sorted { $0.points > $1.points }
         return firsts.compactMap { first in
             var plays = [Play(first)], used = Set(first), points = state.options.points(first)
-            for group in ranked where points < BuracoOptions.openingMinimum && used.isDisjoint(with: group.cards) {
+            for group in ranked where points < state.options.openingMinimum && used.isDisjoint(with: group.cards) {
                 plays.append(Play(group.cards))
                 used.formUnion(group.cards)
                 points += group.points
             }
-            return points >= BuracoOptions.openingMinimum ? plays : nil
+            return points >= state.options.openingMinimum ? plays : nil
         }
     }
 }
