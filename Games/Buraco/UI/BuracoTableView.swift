@@ -62,6 +62,7 @@ struct BuracoTableView: View {
         // Desfazer ou recomeçar saem do placar: o próximo precisa aparecer de novo.
         .onChange(of: state.phase) { if state.phase == .over { inspected = nil } else { isSheetHidden = false } }
         .onChange(of: state.handNumber) {
+            inspected = nil
             selection = []
             cursor = nil
             show(nil)
@@ -144,7 +145,15 @@ struct BuracoTableView: View {
 
     /// Com cartas selecionadas, um jogo do jogador as recebe. Sem elas, e nos do adversário, o clique mostra os jogos de perto.
     private func tapMeld(_ team: Int, _ index: Int) {
-        if team == 0, !chosen.isEmpty { add(to: index) } else { showMelds(of: team) }
+        if team == 0, !chosen.isEmpty || takesPile(onto: index) { add(to: index) } else { showMelds(of: team) }
+    }
+
+    /// Se a carta de cima do lixo cabe nesse jogo e também em outro lugar: aí é o clique no jogo que escolhe.
+    private func takesPile(onto index: Int) -> Bool {
+        // A vez vem antes: as jogadas possíveis olham a mão de quem joga.
+        guard isMyTurn, state.phase == .draw, BuracoRules.pileMoves(in: state).count > 1,
+              case .move = actions.add([], to: index) else { return false }
+        return true
     }
 
     private func showMelds(of team: Int) {

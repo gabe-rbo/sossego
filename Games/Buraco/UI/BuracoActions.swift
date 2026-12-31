@@ -45,7 +45,8 @@ struct BuracoActions {
             case 1:
                 return .move(moves[0])
             default:
-                return .refused("Há mais de um jeito: selecione as cartas que vão com \(top.name).")
+                let fitsMeld = moves.contains { if case .takePile(let plays) = $0 { plays.contains { $0.onto != nil } } else { false } }
+                return .refused("Há mais de um jeito: selecione as cartas que vão com \(top.name)\(fitsMeld ? " ou clique em um jogo" : "").")
             }
         }
         if let move = BuracoRules.pileMove(with: cards, onto: onto, in: state) { return .move(move) }
