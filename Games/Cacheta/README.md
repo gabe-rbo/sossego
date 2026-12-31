@@ -20,7 +20,7 @@ Nove cartas, três jogos para montar e um curinga novo a cada rodada.
 - Clique no monte ou no lixo para comprar, ou arraste a carta até a mão.
 - Clique em uma carta para levantá-la e de novo para descartar, ou arraste até o lixo.
 - O botão à direita arruma a mão por naipe, por valor ou com os jogos prontos primeiro.
-- Teclado: **M** compra do monte, **L** pega do lixo, **← →** e **Espaço** escolhem a carta, **Return** descarta ou começa a próxima rodada, **B** bate e **P** deixa passar.
+- Teclado: **M** compra do monte, **L** pega do lixo, **← →** e **Espaço** escolhem a carta, **Return** descarta ou começa a próxima rodada, **B** bate e **P** deixa passar. Com direito a correr, **F** fica e **C** corre.
 
 ## Opções
 
@@ -29,11 +29,17 @@ Nove cartas, três jogos para montar e um curinga novo a cada rodada.
 | Nível | Iniciante a Mestre | Casual |
 | Jogadores | 2, 3, 4 | 4 |
 | Cada um começa com | 5 pontos, 7 pontos, 10 pontos | 10 pontos |
-| Variante | Cacheta; Curinga de todo naipe; Pife, sem curinga | Cacheta |
-| Curinga | Só da cor da vira, De qualquer naipe, Sem curinga | Só da cor da vira |
+| Variante | Cacheta; Curinga de todo naipe; Pife, sem curinga; Coringa do baralho; Com direito a correr | Cacheta |
+| Curinga | Só da cor da vira, De qualquer naipe, Sempre o 2, Sem curinga | Só da cor da vira |
+| Coringas do baralho | ligado ou desligado | desligado |
+| Trinca pode repetir naipe | ligado ou desligado | desligado |
+| Dá para correr | ligado ou desligado | desligado |
 | Bater fora da vez | ligado ou desligado | ligado |
-| Bater com dez cartas vale 2 | ligado ou desligado | ligado |
+| Bater com dez cartas vale 1 a mais | ligado ou desligado | ligado |
 | Curinga descartado vira carta comum | ligado ou desligado | ligado |
+
+- **Coringas do baralho:** entram quatro coringas impressos, que são sempre curingas, mesmo depois de passar pelo lixo.
+- **Dá para correr:** antes da rodada, cada um decide se fica ou corre. Correr custa 1 ponto, e perder jogando passa a custar 2 (3, se a batida for com dez cartas). Quem tem só 1 ponto fica. Se todos menos um correrem, a rodada acaba ali.
 
 ## Computador
 

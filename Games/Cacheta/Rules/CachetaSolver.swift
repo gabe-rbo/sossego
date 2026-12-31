@@ -16,10 +16,14 @@ struct CachetaSolver {
         /// Carta comum: naipe e valor. Serve de índice de 0 a 51.
         var type: Int { suit * 13 + rank - 1 }
 
+        static let jokerSuit = 4
+        var isJoker: Bool { suit == Self.jokerSuit }
+
         init(suit: Int, rank: Int, isWild: Bool) { (self.suit, self.rank, self.isWild) = (suit, rank, isWild) }
 
+        /// O coringa impresso fica no índice 52 e não vale como carta comum.
         init(_ card: Card, isWild: Bool) {
-            self.init(suit: card.suit!.rawValue, rank: card.rank!.rawValue, isWild: isWild)
+            self.init(suit: card.suit?.rawValue ?? Self.jokerSuit, rank: card.rank?.rawValue ?? 1, isWild: isWild)
         }
     }
 
@@ -29,26 +33,27 @@ struct CachetaSolver {
     /// Para cada conjunto de cartas, os tamanhos de jogo que ele pode começar: bit 0 é o 3, bit 1 o 4 e bit 2 o 5.
     private let sizes: [UInt8]
 
-    init(_ cards: [Slot]) {
+    /// `repeatsSuits`: a trinca aceita duas cartas do mesmo naipe.
+    init(_ cards: [Slot], repeatsSuits: Bool = false) {
         count = cards.count
         let total = 1 << count
         sizes = [UInt8](unsafeUninitializedCapacity: total) { buffer, initialized in
-            Self.fill(buffer, cards)
+            Self.fill(buffer, cards, repeatsSuits)
             initialized = total
         }
     }
 
     /// Quantas cartas faltam trocar para bater com nove. Zero: já bate.
-    static func distance(_ cards: [Slot]) -> Int {
+    static func distance(_ cards: [Slot], repeatsSuits: Bool = false) -> Int {
         withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 1 << cards.count) { buffer in
-            fill(buffer, cards)
+            fill(buffer, cards, repeatsSuits)
             return distance(buffer, count: cards.count)
         }
     }
 
     // MARK: Conjuntos que combinam
 
-    private static func fill(_ sizes: UnsafeMutableBufferPointer<UInt8>, _ cards: [Slot]) {
+    private static func fill(_ sizes: UnsafeMutableBufferPointer<UInt8>, _ cards: [Slot], _ repeatsSuits: Bool) {
         precondition(cards.count <= 10)
         let total = 1 << cards.count
         let wilds = cards.indices.reduce(0) { cards[$1].isWild ? $0 | 1 << $1 : $0 }
@@ -64,7 +69,7 @@ struct CachetaSolver {
                     }
                     let rest = mask & (mask - 1)
                     plain[mask] = 0
-                    if plain[rest] != 0 {
+                    if plain[rest] != 0, !cards[mask.trailingZeroBitCount].isJoker {
                         // Valores nos bits de 1 a 14, com o ás nas duas pontas, e naipes a partir do 16.
                         let card = cards[mask.trailingZeroBitCount]
                         let rank: UInt32 = card.rank == 1 ? 1 << 1 | 1 << 14 : 1 << UInt32(card.rank)
@@ -73,8 +78,14 @@ struct CachetaSolver {
                         if rest == 0 {
                             plain[mask] = 0b111
                         } else if before & 0xFFFF == rank {
-                            if before & suit == 0 { plain[mask] = held <= 3 ? 0b11 : 0b10 }
-                        } else if before & 0xF0000 == suit, before & rank == 0 {
+                            if repeatsSuits {
+                                plain[mask] = held <= 3 ? 0b111 : held == 4 ? 0b110 : 0b100
+                            } else if before & suit == 0 {
+                                plain[mask] = held <= 3 ? 0b11 : 0b10
+                            }
+                        } else if before & 0xF0000 == suit, before & rank == 0,
+                                  // Duas cartas iguais, que a trinca aceita, não cabem em uma sequência.
+                                  (contents[mask] & 0x3FFE).nonzeroBitCount == held {
                             plain[mask] = runSizes(contents[mask] & 0xFFFF)
                         }
                     }
@@ -195,11 +206,11 @@ public struct CachetaWin: Codable, Equatable, Sendable {
     public var usesTen: Bool { spare == nil }
 
     /// A melhor batida com estas dez cartas: as dez, se der; senão nove. `isWild` diz quais ainda são curingas.
-    static func find(_ cards: [Card], isWild: (Card) -> Bool) -> CachetaWin? {
+    static func find(_ cards: [Card], repeatsSuits: Bool = false, isWild: (Card) -> Bool) -> CachetaWin? {
         guard cards.count == 10 else { return nil }
         let slots = cards.map { CachetaSolver.Slot($0, isWild: isWild($0)) }
-        guard CachetaSolver.distance(slots) == 0 else { return nil }
-        let solver = CachetaSolver(slots)
+        guard CachetaSolver.distance(slots, repeatsSuits: repeatsSuits) == 0 else { return nil }
+        let solver = CachetaSolver(slots, repeatsSuits: repeatsSuits)
         let full = (1 << 10) - 1
         func melds(_ mask: Int, _ targets: [[Int]]) -> [[Card]]? {
             targets.lazy.compactMap { solver.partition(mask, into: $0) }.first.map { groups in
@@ -222,7 +233,7 @@ public struct CachetaWin: Codable, Equatable, Sendable {
         // Primeiro sem usar curinga; depois com cada um deles no papel.
         for wild in [nil] + cards.filter(\.isWild).map({ Optional($0.card) }) {
             let naturals = plain.filter { $0 != wild }
-            if Set(naturals.map(\.rank)).count == 1, Set(naturals.map(\.suit)).count == naturals.count {
+            if Set(naturals.map(\.rank)).count == 1 {
                 return naturals.sorted { $0.suit!.rawValue < $1.suit!.rawValue } + (wild.map { [$0] } ?? [])
             }
             guard Set(naturals.map(\.suit)).count == 1, Set(naturals.map(\.rank)).count == naturals.count else { continue }

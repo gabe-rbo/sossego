@@ -18,13 +18,14 @@ public enum CachetaModule: GameModule {
             "Se a carta que alguém descartou completa sua mão, você pode **bater fora da vez**. Havendo mais de um, vale a ordem da mesa.",
             "Quem bate tira **1 ponto** de cada um dos outros, ou **2** se encaixou as dez cartas, sem sobrar nenhuma. Se o monte acabar, ninguém perde ponto.",
             "Todos começam com 10 pontos. Quem zera sai, e ganha **o último que sobrar**. Se você sair, a partida termina ali.",
-            "Número de jogadores, pontos, tipo de curinga e as outras regras em que as mesas divergem estão nas opções de novo jogo.",
+            "Com **direito a correr**, quem não gostou da mão pode sair antes da rodada e perder só 1 ponto. Quem fica e não bate perde 2, ou 3 se a batida for com dez cartas. Com um ponto só, não dá para correr.",
+            "Número de jogadores, pontos, tipo de curinga, coringas do baralho, trinca com naipe repetido e as outras regras em que as mesas divergem estão nas opções de novo jogo.",
         ],
         controls: [
             "Clique no monte ou no lixo para comprar, ou arraste a carta até a mão.",
             "Clique em uma carta para levantá-la e de novo para descartar, ou arraste até o lixo.",
             "O botão à direita arruma a mão por naipe, por valor ou com os jogos prontos primeiro.",
-            "Teclado: **M** compra do monte, **L** pega do lixo, **← →** e **Espaço** escolhem a carta, **Return** descarta ou começa a próxima rodada, **B** bate e **P** deixa passar.",
+            "Teclado: **M** compra do monte, **L** pega do lixo, **← →** e **Espaço** escolhem a carta, **Return** descarta ou começa a próxima rodada, **B** bate, **P** deixa passar, **F** fica e **C** corre.",
         ])
 
     public static func makeScreen(store: SaveStore) -> some View { CachetaScreen(store: store) }

@@ -56,7 +56,7 @@ struct CachetaLayout {
             addPiles(state, middle: size.width / 2, y: middleY)
         }
 
-        let shown = state.phase == .over && state.result?.winner == 0 ? [] : state.hand(in: order)
+        let shown = state.phase == .over && state.result?.winner == 0 && state.result?.win != nil ? [] : state.hand(in: order)
         handStep = min(width + 6, (size.width - width) / 9)
         let left = (size.width - width - handStep * CGFloat(max(0, shown.count - 1))) / 2
         for (index, card) in shown.enumerated() {
@@ -70,7 +70,7 @@ struct CachetaLayout {
 
     private mutating func addOpponent(_ seat: Int, state: CachetaRules.State, size: CGSize, tableTop: CGFloat, tableBottom: CGFloat) {
         let (width, height) = (metrics.width, metrics.height), badge = Self.badgeSize
-        let cards = state.phase == .over && state.result?.winner == seat ? [] : state.hands[seat]
+        let cards = state.ran[seat] || state.phase == .over && state.result?.winner == seat && state.result?.win != nil ? [] : state.hands[seat]
         let side = CachetaNames.side(seat, players: state.seatCount)
         if side == 2 {
             let step = metrics.closedStep * 1.2

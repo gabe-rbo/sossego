@@ -124,6 +124,8 @@ struct CachetaTableView: View {
             case "m": draw(.drawStock)
             case "l": draw(.takeDiscard)
             case "b": if canKnock { _ = play(.knock) }
+            case "f": if isMine, state.phase == .decide { _ = play(.stay) }
+            case "c": if isMine, state.phase == .decide { _ = play(.run) }
             case "p": if isMine, state.phase == .claim { _ = play(.pass) }
             default: return .ignored
             }
@@ -155,6 +157,11 @@ struct CachetaTableView: View {
         GlassEffectContainer(spacing: 8) {
             HStack(spacing: 8) {
                 switch state.phase {
+                case .decide where isMine:
+                    Button("Ficar") { _ = play(.stay) }
+                        .buttonStyle(.glassProminent)
+                        .help("Ficar na rodada (F)")
+                    Button("Correr") { _ = play(.run) }.help("Correr e perder 1 ponto (C)")
                 case .over where !state.isMatchOver:
                     Button("Próxima rodada") { _ = play(.nextHand) }
                         .buttonStyle(.glassProminent)

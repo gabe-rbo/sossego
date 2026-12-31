@@ -77,7 +77,7 @@ struct CachetaOverlays: View {
     /// "Curinga 9♣ 9♠", ou só "Curinga 9" quando vale todo naipe.
     private var wildCaption: String {
         let wilds = [Card].decks().filter { state.options.isWild($0, vira: state.vira) }
-        if state.options.wild == .anySuit { return "Curinga \(wilds[0].rank!.symbol)" }
+        if [.anySuit, .deuces].contains(state.options.wild) { return "Curinga \(wilds[0].rank!.symbol)" }
         return wilds.isEmpty ? "Vira" : "Curinga " + wilds.map(\.description).joined(separator: " ")
     }
 
@@ -103,7 +103,9 @@ struct CachetaOverlays: View {
             }
             HStack(spacing: 6) {
                 Text(isAlive ? points(state.lives[seat]) : "Fora").foregroundStyle(Theme.quietInk)
-                if state.phase == .over, let result = state.result, result.cost > 0, !isWinner, !state.hands[seat].isEmpty {
+                if state.ran[seat] {
+                    Text("Correu").foregroundStyle(Theme.errorInk)
+                } else if state.phase == .over, let result = state.result, result.cost > 0, !isWinner, !state.hands[seat].isEmpty {
                     Text("−\(result.cost)").foregroundStyle(Theme.errorInk)
                 }
             }
@@ -124,6 +126,7 @@ struct CachetaOverlays: View {
         .placed(in: layout.badges[seat], alignment: [.leading, .leading, .center, .trailing][side])
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(state.names.seat(seat)): \(isAlive ? points(state.lives[seat]) : "fora da partida"), "
+            + (state.ran[seat] ? "correu, " : "")
             + "\(quantity(state.hands[seat].count, "carta", "cartas"))")
     }
 }

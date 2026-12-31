@@ -10,7 +10,7 @@ import Testing
             CachetaRules.self, options: everyVariant[variant], seed: UInt64(variant), rotates: true, maxMoves: 500,
             imagine: { state, seat, random in
                 var other = state
-                let me = seat.index, winner = state.phase == .over ? state.result?.winner : nil
+                let me = seat.index, winner = state.phase == .over && state.result?.win != nil ? state.result?.winner : nil
                 let others = state.hands.indices.filter { $0 != me && $0 != winner }
                 // Embaralha o que ele não viu: as mãos dos outros, menos o que pegaram do lixo, e o monte.
                 var pool = random.shuffled(state.stock + others.flatMap { seat in

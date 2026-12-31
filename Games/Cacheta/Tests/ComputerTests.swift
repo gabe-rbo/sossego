@@ -57,6 +57,64 @@ enum Arena {
         #expect(result.rate > 2 * result.error, "\(strong) x \(weak): \(result.rate) ± \(result.error)")
     }
 
+    /// Correr das mãos ruins rende mais do que ficar sempre, com dois, três e quatro à mesa.
+    @Test(arguments: [2, 3, 4]) func runningFromBadHandsPays(players: Int) async throws {
+        var stubborn = CachetaSkill.of(.forte)
+        stubborn.runs = false
+        let (wise, other) = (CachetaComputer(level: .forte), CachetaComputer(skill: stubborn))
+        let options = Options(players: players, allowsRunning: true)
+        // Pontos que quem sabe correr perde a menos, por rodada, do que a média dos outros.
+        let gains = try await withThrowingTaskGroup(of: [Double].self) { group in
+            for lane in 0..<4 {
+                group.addTask {
+                    try stride(from: lane, to: 1200, by: 4).map { seed in
+                        var total = 0.0
+                        for place in 0..<players {
+                            let end = try Arena.play(options: options, seed: UInt64(seed)) { $0 == place ? wise : other }
+                            let mine = Double(end.lives[place]), all = Double(end.lives.reduce(0, +))
+                            total += mine - (all - mine) / Double(players - 1)
+                        }
+                        return total / Double(players)
+                    }
+                }
+            }
+            return try await group.reduce(into: []) { $0 += $1 }
+        }
+        let mean = gains.reduce(0, +) / Double(gains.count)
+        let error = (gains.reduce(0) { $0 + ($1 - mean) * ($1 - mean) }).squareRoot() / Double(gains.count)
+        print("CORRER \(players) jogadores: \(mean) ± \(error)")
+        // A dois quase toda mão merece ficar, e as duas maneiras se igualam.
+        #expect(players == 2 ? mean > -2 * error - 0.001 : mean > 2 * error, "\(mean) ± \(error)")
+    }
+
+    /// A tabela de quem decide se corre: com que frequência ganha quem começa a tantas cartas de bater.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MEDIR"] != nil), arguments: [2, 3, 4])
+    func measuresTheWinChance(players: Int) async throws {
+        let counts = await withTaskGroup(of: [[Int]].self) { group in
+            for lane in 0..<4 {
+                group.addTask {
+                    var counts = Array(repeating: [0, 0], count: 10)
+                    for seed in stride(from: lane, to: 1200, by: 4) {
+                        guard let end = try? Arena.play(options: Options(players: players), seed: UInt64(seed), player: { _ in CachetaComputer(level: .forte) }),
+                              let start = try? CachetaRules.newGame(options: Options(players: players), seed: UInt64(seed)) else { continue }
+                        for seat in 0..<players {
+                            let distance = CachetaSolver.distance(start.hands[seat].map { .init($0, isWild: start.isWild($0)) })
+                            counts[distance][0] += 1
+                            if end.result?.winner == seat { counts[distance][1] += 1 }
+                        }
+                    }
+                    return counts
+                }
+            }
+            return await group.reduce(into: Array(repeating: [0, 0], count: 10)) { total, lane in
+                for index in lane.indices { for part in 0..<2 { total[index][part] += lane[index][part] } }
+            }
+        }
+        for (distance, count) in counts.enumerated() where count[0] > 0 {
+            print("CHANCE \(players) jogadores, a \(distance): \(Double(count[1]) / Double(count[0])) em \(count[0])")
+        }
+    }
+
     @Test(arguments: everyVariant) func finishesEveryVariant(options: Options) throws {
         for (index, level) in ComputerLevel.allCases.enumerated() {
             #expect(try Arena.play(options: options, seed: UInt64(index)) { _ in CachetaComputer(level: level) }.phase == .over)

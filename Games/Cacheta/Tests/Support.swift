@@ -48,6 +48,8 @@ extension State {
 }
 
 let everyVariant: [Options] = [2, 3, 4].flatMap { players in
+    [Options(players: players, lives: .five, wild: .none, jokers: true, repeatsSuits: true, allowsRunning: true),
+     Options(players: players, lives: .five, wild: .deuces, tenCardsCostTwo: false, jokers: true, allowsRunning: true)] +
     Options.Wild.allCases.flatMap { wild in
         [true, false].map { flag in
             Options(players: players, lives: .five, wild: wild, claimsOutOfTurn: flag, tenCardsCostTwo: flag,

@@ -7,22 +7,23 @@ import Testing
 enum Judge {
     typealias Slot = CachetaSolver.Slot
 
-    static func isMeld(_ cards: [Slot]) -> Bool {
+    static func isMeld(_ cards: [Slot], repeats: Bool = false) -> Bool {
         guard cards.count >= 3 else { return false }
-        if isNatural(cards) { return true }
+        if isNatural(cards, repeats) { return true }
         // Troca um curinga por cada uma das 52 cartas.
         for index in cards.indices where cards[index].isWild {
             for type in 0..<52 {
                 var copy = cards
                 copy[index] = Slot(suit: type / 13, rank: type % 13 + 1, isWild: false)
-                if isNatural(copy) { return true }
+                if isNatural(copy, repeats) { return true }
             }
         }
         return false
     }
 
-    private static func isNatural(_ cards: [Slot]) -> Bool {
-        if Set(cards.map(\.rank)).count == 1 { return Set(cards.map(\.suit)).count == cards.count }
+    private static func isNatural(_ cards: [Slot], _ repeats: Bool) -> Bool {
+        guard !cards.contains(where: \.isJoker) else { return false }
+        if Set(cards.map(\.rank)).count == 1 { return repeats || Set(cards.map(\.suit)).count == cards.count }
         guard Set(cards.map(\.suit)).count == 1 else { return false }
         return [1, 14].contains { ace in
             let ranks = cards.map { $0.rank == 1 ? ace : $0.rank }.sorted()
@@ -30,12 +31,13 @@ enum Judge {
         }
     }
 
-    static func melds(_ cards: [Slot]) -> Bool {
+    static func melds(_ cards: [Slot], repeats: Bool = false) -> Bool {
         guard let first = cards.first else { return true }
         let rest = Array(cards.dropFirst())
         for mask in 0..<(1 << rest.count) where mask.nonzeroBitCount >= 2 {
             let chosen = rest.indices.filter { mask >> $0 & 1 == 1 }
-            if isMeld([first] + chosen.map { rest[$0] }), melds(rest.indices.filter { mask >> $0 & 1 == 0 }.map { rest[$0] }) {
+            if isMeld([first] + chosen.map { rest[$0] }, repeats: repeats),
+               melds(rest.indices.filter { mask >> $0 & 1 == 0 }.map { rest[$0] }, repeats: repeats) {
                 return true
             }
         }
@@ -67,22 +69,30 @@ enum Judge {
         var random = SeededGenerator(seed: lane)
         var wins = 0, tens = 0
         for round in 0..<400 {
-            let hand = Self.hand(&random, swaps: round % 4, count: 10)
+            var hand = Self.hand(&random, swaps: round % 4, count: 10)
+            let repeats = round % 5 == 1
+            if repeats, let twin = hand.firstIndex(where: { !hand.contains(Card($0.rank!, $0.suit!, deck: 1 - $0.deck)) }) {
+                hand[(twin + 1) % 10] = Card(hand[twin].rank!, hand[twin].suit!, deck: 1 - hand[twin].deck)
+            }
+            // Às vezes entra um coringa impresso.
+            if round % 7 == 2 { hand[random.int(below: 10)] = .joker(0) }
             let vira = random.element(of: [Card].decks())!
-            let options = Options(wild: Options.Wild.allCases[round % 3])
+            let options = Options(wild: Options.Wild.allCases[round % 4])
             let slots = hand.map { CachetaSolver.Slot($0, isWild: options.isWild($0, vira: vira)) }
-            let ten = Judge.melds(slots)
-            let nine = slots.indices.contains { index in Judge.melds(slots.enumerated().filter { $0.offset != index }.map(\.element)) }
-            let win = CachetaWin.find(hand) { options.isWild($0, vira: vira) }
+            let ten = Judge.melds(slots, repeats: repeats)
+            let nine = slots.indices.contains { index in
+                Judge.melds(slots.enumerated().filter { $0.offset != index }.map(\.element), repeats: repeats)
+            }
+            let win = CachetaWin.find(hand, repeatsSuits: repeats) { options.isWild($0, vira: vira) }
             #expect((win != nil) == (ten || nine), "\(hand) vira \(vira)")
             #expect((win?.usesTen ?? false) == ten, "\(hand) vira \(vira)")
-            #expect((CachetaSolver.distance(slots) == 0) == nine)
+            #expect((CachetaSolver.distance(slots, repeatsSuits: repeats) == 0) == nine)
             if let win {
                 wins += 1
                 tens += win.usesTen ? 1 : 0
                 #expect(Set(win.melds.flatMap { $0 } + (win.spare.map { [$0] } ?? [])) == Set(hand))
                 for meld in win.melds {
-                    #expect(Judge.isMeld(meld.map { .init($0, isWild: options.isWild($0, vira: vira)) }), "\(meld)")
+                    #expect(Judge.isMeld(meld.map { .init($0, isWild: options.isWild($0, vira: vira)) }, repeats: repeats), "\(meld)")
                 }
             }
         }

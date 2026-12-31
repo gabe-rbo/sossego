@@ -19,7 +19,8 @@ private let messy = "2h 5s 8h Js 3d 6c 9s Qd Kc"
                 }
                 return random.element(of: CachetaRules.legalMoves(in: state))
             }, invariant: { state in
-                #expect(state.allCards.count == 104 && Set(state.allCards) == Set([Card].decks(2)))
+                #expect(state.allCards.count == options.deck.count && Set(state.allCards) == Set(options.deck))
+                #expect(!state.vira.isJoker)
                 for seat in 0..<state.seatCount where state.phase != .over && state.isAlive(seat) {
                     #expect(state.hands[seat].count == (state.phase == .discard && seat == state.turn ? 10 : 9))
                 }
@@ -43,6 +44,8 @@ private let messy = "2h 5s 8h Js 3d 6c 9s Qd Kc"
         #expect(wilds("Kh", .sameColor) == cards("Ad Ah"))
         #expect(wilds("Kh", .anySuit) == cards("Ac Ad Ah As"))
         #expect(wilds("Kh", .none).isEmpty)
+        #expect(wilds("Kh", .deuces) == cards("2c 2d 2h 2s"))
+        #expect(Options(wild: .none, jokers: true).isWild(.joker(0), vira: cards("Kh")[0]))
     }
 
     @Test func drawingAndDiscarding() throws {
@@ -96,6 +99,54 @@ private let messy = "2h 5s 8h Js 3d 6c 9s Qd Kc"
         let loose = Options(discardedWildIsPlain: false)
         let kept = try #require(try State.table(hands, vira: "9c", top: "10s", options: loose).after(.drawStock, .discard(ten)))
         #expect(kept.claimants == [1] && kept.after(.knock)?.result?.winner == 1)
+    }
+
+    @Test func trinesMayRepeatSuits() throws {
+        let hands = ["2c 3c 4c 7d 8d 9d Jh Js 5s", messy]
+        let start = try State.table(hands, top: "Js")
+        #expect(start.after(.drawStock, .knock) == nil)
+        let loose = try State.table(hands, top: "Js", options: Options(repeatsSuits: true))
+        #expect(loose.after(.drawStock, .knock)?.result?.winner == 0)
+    }
+
+    @Test func aPrintedJokerIsAlwaysWild() throws {
+        var start = try State.table([messy, "2c 3c 4c 7d 8d 9d Jh Js 5s"], options: Options(wild: .none, jokers: true))
+        start.stock = start.stock.filter { !$0.isJoker } + [.joker(1, deck: 1), .joker(0, deck: 1), .joker(1), .joker(0)]
+        let offered = try #require(start.after(.drawStock, .discard(.joker(0))))
+        #expect(offered.claimants == [1] && offered.plain.isEmpty)
+        #expect(offered.after(.knock)?.result?.win?.melds.contains { $0.contains(.joker(0)) } == true)
+    }
+
+    @Test func runningCostsOneAndStayingCostsTwo() throws {
+        var start = try CachetaRules.newGame(options: Options(players: 3, allowsRunning: true), seed: 1)
+        #expect(start.phase == .decide && start.after(.drawStock) == nil)
+        let first = start.turn, second = (first + 1) % 3, third = (first + 2) % 3
+        #expect(CachetaRules.seatToMove(in: start) == Seat(first))
+        // Todos ficam: quem abre a rodada é quem abriria sem a regra.
+        let all = try #require(start.after(.stay, .stay, .stay))
+        #expect(all.phase == .draw && all.turn == first && all.lives == [10, 10, 10])
+        // Correu o primeiro: abre o seguinte, e a vez passa por cima dele.
+        var two = try #require(start.after(.run, .stay, .stay))
+        #expect(two.phase == .draw && two.turn == second && two.lives[first] == 9)
+        two = try #require(two.after(.drawStock, .discard(two.hands[second][0])))
+        #expect(two.turn == third || two.phase == .claim)
+        // Sobrou um: a rodada acaba sem ninguém mais perder.
+        let alone = try #require(start.after(.run, .run))
+        #expect(alone.phase == .over && alone.result == .init(winner: third, win: nil, cost: 0))
+        #expect(alone.lives[third] == 10 && alone.after(.nextHand)?.starter == second)
+        // Quem tem um ponto não corre.
+        start.lives = [1, 1, 1]
+        start.deal()
+        #expect(start.phase == .draw)
+    }
+
+    @Test func knockingAfterRunning() throws {
+        var state = try State.table([ready, messy, messy], top: "6s", options: Options(allowsRunning: true))
+        (state.phase, state.deciders, state.ran, state.lives) = (.draw, [], [false, true, false], [10, 9, 10])
+        #expect(state.after(.drawStock, .knock)?.lives == [10, 9, 8])
+        var ten = try State.table([ready, messy, messy], top: "5c", options: Options(allowsRunning: true))
+        (ten.phase, ten.deciders) = (.draw, [])
+        #expect(ten.after(.drawStock, .knock)?.lives == [10, 7, 7])
     }
 
     @Test func theEmptyStockEndsTheHandWithoutLosers() throws {

@@ -17,8 +17,11 @@ struct CachetaOptionsForm: View {
         Picker("Curinga", selection: $options.wild) {
             ForEach(CachetaOptions.Wild.allCases, id: \.self) { Text($0.name).tag($0) }
         }
+        Toggle("Coringas do baralho", isOn: $options.jokers)
+        Toggle("Trinca pode repetir naipe", isOn: $options.repeatsSuits)
+        Toggle("Dá para correr: custa 1, e perder custa 2", isOn: $options.allowsRunning)
         Toggle("Bater fora da vez", isOn: $options.claimsOutOfTurn)
-        Toggle("Bater com dez cartas vale 2", isOn: $options.tenCardsCostTwo)
+        Toggle("Bater com dez cartas vale 1 a mais", isOn: $options.tenCardsCostTwo)
         Toggle("Curinga descartado vira carta comum", isOn: $options.discardedWildIsPlain)
             .disabled(options.wild == .none)
     }
