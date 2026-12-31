@@ -58,9 +58,10 @@ public enum CachetaRules: MultiplayerRules {
             get { runners ?? lives.map { _ in false } }
             set { runners = newValue.contains(true) ? newValue : nil }
         }
-        // Ficam de fora quando ninguém pode correr, como nos arquivos da versão 0.1.0.
-        private var waiting: [Int]?
-        private var runners: [Bool]?
+        // Ficam de fora quando ninguém pode correr, como nos arquivos da versão 0.1.0. Não podem ser `private`: no
+        // Xcode 26 isso esconderia o construtor automático.
+        var waiting: [Int]?
+        var runners: [Bool]?
         public internal(set) var starter: Int
         public internal(set) var lives: [Int]
         public internal(set) var handNumber = 1
