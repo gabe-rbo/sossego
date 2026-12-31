@@ -121,10 +121,14 @@ enum NascenteStyle {
 
     /// A casa de uma vila. Estrela é a capital, e o anel é a muralha.
     static func drawVillage(_ context: GraphicsContext, _ village: Village, at center: CGPoint, unit: CGFloat, isOccupied: Bool) {
+        drawVillage(context, owner: village.owner, level: village.level, isCapital: village.isCapital, hasWall: village.hasWall, at: center, unit: unit, isOccupied: isOccupied)
+    }
+
+    static func drawVillage(_ context: GraphicsContext, owner: Int, level: Int, isCapital: Bool = false, hasWall: Bool = false, at center: CGPoint, unit: CGFloat, isOccupied: Bool = false) {
         // Com uma tropa dentro, a casa sobe para o canto e a tropa fica no outro.
-        let color = people(village.owner), wide = (isOccupied ? 0.46 : 0.58) * unit, tall = wide / 0.58
+        let color = people(owner), wide = (isOccupied ? 0.46 : 0.58) * unit, tall = wide / 0.58
         let middle = center.x - (isOccupied ? 0.3 : 0) * unit, y = center.y - (isOccupied ? 0.24 : 0.08) * unit
-        if village.hasWall {
+        if hasWall {
             context.stroke(Path(ellipseIn: CGRect(x: center.x - unit * 0.78, y: center.y - unit * 0.78, width: unit * 1.56, height: unit * 1.56)), with: .color(rock), style: StrokeStyle(lineWidth: unit * 0.17, dash: [unit * 0.22, unit * 0.09]))
         }
         var house = Path()
@@ -135,10 +139,10 @@ enum NascenteStyle {
         house.closeSubpath()
         context.fill(house, with: .color(color))
         context.stroke(house, with: .color(onPeople), lineWidth: 0.8)
-        if village.isCapital { drawSymbol(context, "star.fill", at: CGPoint(x: middle, y: y + 0.12 * tall), size: 0.42 * tall, color: onPeople) }
-        for index in 0..<village.level {
+        if isCapital { drawSymbol(context, "star.fill", at: CGPoint(x: middle, y: y + 0.12 * tall), size: 0.42 * tall, color: onPeople) }
+        for index in 0..<level {
             // Em uma linha embaixo da casa ou, com a tropa ali, em duas colunas ao lado dela.
-            let x = isOccupied ? center.x - (0.66 - 0.25 * CGFloat(index / 3)) * unit : center.x + (CGFloat(index) - CGFloat(village.level - 1) / 2) * 0.27 * unit
+            let x = isOccupied ? center.x - (0.66 - 0.25 * CGFloat(index / 3)) * unit : center.x + (CGFloat(index) - CGFloat(level - 1) / 2) * 0.27 * unit
             let y = isOccupied ? center.y + (0.12 + 0.25 * CGFloat(index % 3)) * unit : center.y + 0.6 * unit
             context.fill(Path(ellipseIn: CGRect(x: x - 0.105 * unit, y: y, width: 0.21 * unit, height: 0.21 * unit)), with: .color(color))
         }
