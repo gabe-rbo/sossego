@@ -13,8 +13,12 @@ import Testing
         listener.onFailure = { print("anúncio:", $0) }
         var server: NetworkLink?
         listener.onLink = { link in
-            server = link
-            link.onMessage = { received.append($0); link.send(Data("oi, \($0.count)".utf8)) }
+            // Um computador com dois endereços entra por ambos e desiste de um: só a conexão que fala é a dele.
+            link.onMessage = {
+                server = link
+                received.append($0)
+                link.send(Data("oi, \($0.count)".utf8))
+            }
         }
         // Com o Mac sobrecarregado, o anúncio demora.
         _ = await listener.waitUntilAnnounced()
