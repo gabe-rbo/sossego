@@ -212,10 +212,12 @@ struct VeredasPanel: View {
             case .meadow: "Campo: 3 pontos no fim por mata fechada que encosta nele. A bandeirinha não volta."
             }
         }
+        if draft.landing != nil, draft.claims.isEmpty { return "Se quiser, pouse o beija-flor aqui: no botão acima ou com a tecla B." }
         if state.table.flags[state.turn] == 0 { return "Você está sem bandeirinhas na mão." }
         return draft.claims.isEmpty
             ? "Tudo aqui já tem dono: confirme sem bandeirinha."
-            : "Se quiser, ponha uma bandeirinha em um dos números."
+            : "Se quiser, ponha uma bandeirinha em um dos números"
+                + (draft.landing == nil ? "." : ", ou pouse o beija-flor (B).")
     }
 
     private var remaining: some View {

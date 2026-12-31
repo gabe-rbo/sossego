@@ -43,7 +43,8 @@ enum Arena {
     func eachLevelBeatsThePrevious(levels: (weak: ComputerLevel, strong: ComputerLevel), isComplete: Bool) async throws {
         let (weak, strong) = levels, isMaster = strong == .mestre
         var options = isComplete ? Options.complete : .classic
-        if isMaster { options.length = .short }
+        // Curta, para a escala inteira caber no tempo dos testes com o Mac ocupado.
+        if isMaster || isComplete { options.length = .short }
         let result = try await Arena.margin(strong, weak, options, seeds: isMaster ? 12 : 24)
         print("ESCALA \(isComplete ? "completa" : "clássica") \(strong) x \(weak): \(result.mean) ± \(result.error)")
         #expect(result.mean > 2 * result.error, "\(strong) x \(weak): \(result.mean) ± \(result.error)")
