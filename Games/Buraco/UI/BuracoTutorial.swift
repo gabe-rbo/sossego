@@ -23,7 +23,7 @@ extension BuracoModule {
                 "Aumente os seus jogos até chegar a sete. Sem curinga, a canastra é limpa e vale mais. Com curinga, ela é suja.") { CanastraScene() },
             TutorialPage(
                 "Leve o lixo",
-                "Em vez de comprar do monte, você pode levar o lixo inteiro. No lixo fechado, só dá para levar se a carta de cima servir na hora em um jogo seu.") { PileScene() },
+                "Em vez de comprar, você pode levar o lixo inteiro. No lixo fechado, a carta de cima tem de servir na hora em um jogo seu. Algumas mesas pedem outra carta da sua mão junto com ela.") { PileScene() },
             TutorialPage(
                 "Pegue o morto",
                 "Acabaram as cartas da sua mão? Você ganha outra mão inteira, o morto, e continua jogando. Pegue logo: quem fica sem ele pode perder pontos.") { MortoScene() },

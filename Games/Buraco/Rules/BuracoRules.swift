@@ -102,7 +102,8 @@ public enum BuracoRules: MultiplayerRules {
             return true
         case .closed:
             guard let first = plays.first, first.cards.contains(top),
-                  first.onto == nil || state.options.pileFitsMelds else { return false }
+                  first.onto == nil || state.options.pileFitsMelds,
+                  first.onto == nil || first.cards.count > 1 || !state.options.pileNeedsHandCard else { return false }
             // Só depois de usar a de cima é que o resto do lixo vai para a mão.
             state.hands[seat].append(top)
             guard lay(plays, &state) else { return false }

@@ -112,6 +112,60 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
         }
     }
 
+    /// A carta de cima e ao menos mais uma da mão, no mesmo jogo.
+    @Test func topCardMayNeedAnotherFromTheHand() throws {
+        func table(_ needs: Bool, _ hand: String, _ pile: String) throws -> State {
+            try #require(State(
+                options: Options(pileNeedsHandCard: needs), hands: [cards(hand), cards("4c 5s 9d")],
+                melds: [[cards("4h 5h 6h"), cards("Kc Kd Ks")], []], pile: cards(pile), phase: .draw))
+        }
+        let state = try table(true, "8h 9s Jc Kh 3h", "4d 7h")
+        #expect(state.after(.takePile([Play(cards("7h"), onto: 0)])) == nil)
+        // A outra carta não pode ir para um jogo diferente nem em outra baixada.
+        #expect(state.after(.takePile([Play(cards("7h"), onto: 0), Play(cards("8h"), onto: 0)])) == nil)
+        #expect(state.after(.takePile([Play(cards("7h"), onto: 0), Play(cards("Kh"), onto: 1)])) == nil)
+        for other in ["8h", "3h"] {
+            let taken = try #require(state.after(.takePile([Play(cards("7h \(other)"), onto: 0)])))
+            #expect(taken.melds[0][0].cards.count == 5 && taken.hands[0].contains(card("4d")))
+        }
+        #expect(BuracoRules.pileMoves(in: state) == [.takePile([Play(cards("8h 7h"), onto: 0)]), .takePile([Play(cards("3h 7h"), onto: 0)])])
+        // Um jogo novo já usa duas da mão.
+        let fresh = try table(true, "8c 9c Jc Qd 3d", "4d 7c")
+        #expect(fresh.after(.takePile([Play(cards("7c 8c 9c"))])) != nil)
+        // Sem outra que sirva, não dá para levar; sem a regra, a de cima basta.
+        #expect(BuracoRules.pileMoves(in: try table(true, "9s Jc Qd 3d", "4d 7h")).isEmpty)
+        #expect(BuracoRules.pileMoves(in: try table(false, "9s Jc Qd 3d", "4d 7h")) == [.takePile([Play(cards("7h"), onto: 0)])])
+        // O 7 da mão abre o caminho para o 8, nas duas mesas.
+        for needs in [true, false] {
+            #expect(BuracoRules.pileMoves(in: try table(needs, "7h 9s Jc Qd", "4d 8h")) == [.takePile([Play(cards("7h 8h"), onto: 0)])])
+        }
+    }
+
+    /// Em partidas inteiras, o aviso de que dá para levar o lixo concorda com experimentar todas as cartas da mão, até três.
+    @Test(arguments: everyVariant.filter { $0.pile == .closed }) func pileMovesMissNothing(options: Options) throws {
+        var found = 0
+        for seed in 0..<3 as Range<UInt64> {
+            _ = try Arena.playHand(options: options, seed: seed, player: { _ in BuracoComputer(level: .casual) }) { state, _ in
+                guard state.phase == .draw, let top = state.pile.last, !state.needsOpening(team: state.team) else { return }
+                let hand = state.hands[state.turn], targets = [nil] + state.melds[state.team].indices.map(Int?.some)
+                func works(_ chosen: [Card]) -> Bool {
+                    targets.contains { state.after(.takePile([Play(chosen + [top], onto: $0)])) != nil }
+                }
+                var isPossible = works([])
+                for a in hand.indices where !isPossible {
+                    isPossible = works([hand[a]])
+                    for b in hand.indices.dropFirst(a + 1) where !isPossible {
+                        isPossible = works([hand[a], hand[b]])
+                            || hand.indices.dropFirst(b + 1).contains { works([hand[a], hand[b], hand[$0]]) }
+                    }
+                }
+                #expect(BuracoRules.pileMoves(in: state).isEmpty == !isPossible, "\(hand.map(\.name)) + \(top.name)")
+                if isPossible { found += 1 }
+            }
+        }
+        #expect(found > 0)
+    }
+
     @Test func openPileIsFreeButASingleCardCannotGoStraightBack() throws {
         let state = try #require(State(
             options: .open, hands: [cards(long), cards("3d 5s 8c")], pile: cards("7h"), phase: .draw))

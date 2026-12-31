@@ -12,7 +12,7 @@ O jogo de canastras, em dupla ou um contra um, com as variantes Fechado, STBL, A
 - **Trinca**: três ou mais cartas do mesmo valor. Na variante Fechado valem trincas de qualquer valor.
 - O 2 e o curinga do baralho servem de **curinga**, no máximo um por jogo. Na mesa, ele tem contorno roxo, e a etiqueta diz a carta que ele substitui: **2 = 8♥**. O 2 pode virar carta comum quando a sequência do naipe dele chega ao lugar.
 - **Canastra** é um jogo de sete ou mais cartas: **suja** (com curinga) vale 100, **limpa** vale 200, limpa de 13 vale **500** e de ás a ás, **1000**.
-- No **lixo fechado** (o padrão), só se vê a carta de cima, e quem leva precisa usá-la na hora, em um jogo novo ou já baixado. No aberto, leva-se sem condição.
+- No **lixo fechado** (o padrão), só se vê a carta de cima, e quem leva precisa usá-la na hora, em um jogo novo ou já baixado. Em **Só o 2 de curinga**, ela só entra em um jogo já baixado junto com outra carta da mão. No aberto, leva-se sem condição.
 - Quem fica sem cartas pega o **morto** e continua. Se o monte acabar, um morto que ninguém pegou vira monte; sem ele, a rodada termina.
 - **Bater** é ficar sem cartas depois do morto, tendo na mesa a canastra exigida. No padrão, limpa ou suja, sem precisar descartar a última. Até lá, fique com ao menos duas cartas.
 - Fim da rodada: somam-se as cartas baixadas (ás 15, 8 ao rei 10, 3 ao 7 valem 5, 2 vale 10, curinga do baralho 20), as canastras e 100 da batida. Descontam-se as cartas na mão e 100 se só o outro lado pegou o morto.
@@ -27,7 +27,7 @@ O jogo de canastras, em dupla ou um contra um, com as variantes Fechado, STBL, A
 | Aberto | o 2 e os quatro do baralho | não valem | aberto | só limpa |
 | Só o 2 de curinga | só o 2, que vale 15 | só de ases | fechado | só limpa |
 
-Em **Só o 2 de curinga**, a primeira baixada precisa somar 75 da metade da partida em diante, e não há canastras de 500 e 1000.
+Em **Só o 2 de curinga**, a carta de cima do lixo só entra em um jogo já baixado junto com pelo menos mais uma da mão, a primeira baixada precisa somar 75 da metade da partida em diante, e não há canastras de 500 e 1000.
 
 ## Regras da casa
 
@@ -42,6 +42,7 @@ Em **Novo jogo**, nos botões **Jogos…**, **Batida…** e **Pontos…**. Mudar
 | Trincas | Não valem, Só de ases, De ases e de reis, De qualquer valor | De qualquer valor |
 | Lixo | Fechado, Aberto | Fechado |
 | A carta do lixo entra em jogo baixado | só faz diferença com o lixo fechado | ligado |
+| Nesse caso, só junto com outra da mão | a carta de cima e pelo menos mais uma da mão, no mesmo jogo | desligado |
 
 | Batida | Escolhas | Padrão |
 | --- | --- | --- |

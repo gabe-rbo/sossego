@@ -49,15 +49,28 @@ import Testing
         }
         func old(_ options: Options) -> Old? { try? JSONDecoder().decode(Old.self, from: JSONEncoder().encode(options)) }
         for options in [Options.closed, .stbl, .open] { #expect(old(options)?.jokers == .twenty) }
-        let known = try #require(old(.withoutJokers))
+        var twosOnly = Options.withoutJokers
+        twosOnly.pileNeedsHandCard = false
+        let known = try #require(old(twosOnly))
         #expect(known.jokers == .none && known.twoPoints == 15 && known.vulnerable && known.mortoPenalty)
         #expect(old(Options(mortoPenalty: .never, jokerPoints: 50))?.mortoPenalty == false)
         for options in [
             Options(target: .medium), Options(handSize: 13), Options(jokerCount: 2), Options(twosFormSets: true),
+            Options(pileNeedsHandCard: true), .withoutJokers,
             Options(mortoPenalty: .always), Options(mortoBecomesStock: false), Options(openingMinimum: 90),
             Options(openingMinimum: 75, openingAlways: true), Options(jokerPoints: 15), Options(acePoints: 20),
             Options(dirtyPoints: 150), Options(cleanPoints: 300), Options(fullSetIsBig: true),
         ] { #expect(old(options) == nil) }
+    }
+
+    /// Uma partida gravada antes da regra do lixo continua aceitando a carta de cima sozinha.
+    @Test func matchesBeforeThePileRuleKeepTheirs() throws {
+        let text = String(decoding: try JSONEncoder().encode(Options.withoutJokers), as: UTF8.self)
+        let earlier = text.replacingOccurrences(of: "\"pileNeedsHandCard\":true,", with: "")
+            .replacingOccurrences(of: ",\"pileNeedsHandCard\":true", with: "")
+        #expect(!earlier.contains("pileNeedsHandCard"))
+        let read = try JSONDecoder().decode(Options.self, from: Data(earlier.utf8))
+        #expect(!read.pileNeedsHandCard && read.jokerCount == 0 && read.twoPoints == 15)
     }
 
     @Test func refusesImpossibleRules() throws {

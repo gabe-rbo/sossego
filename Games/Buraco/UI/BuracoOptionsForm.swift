@@ -92,6 +92,8 @@ struct BuracoOptionsForm: View {
         }
         Toggle("A carta do lixo entra em jogo baixado", isOn: $options.pileFitsMelds)
             .disabled(options.pile == .open)
+        Toggle("Nesse caso, só junto com outra da mão", isOn: $options.pileNeedsHandCard)
+            .disabled(options.pile == .open || !options.pileFitsMelds)
     }
 
     @ViewBuilder private var goingOutRules: some View {

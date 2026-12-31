@@ -37,16 +37,20 @@ struct BuracoActions {
         guard state.phase == .draw else { return .refused("O lixo só pode ser levado antes de comprar.") }
         guard let top = state.pile.last else { return .refused("O lixo está vazio.") }
         if state.options.pile == .open { return attempt(.takePile([]), else: "Não dá para levar o lixo agora.") }
-        if cards.isEmpty, onto == nil {
-            let moves = BuracoRules.pileMoves(in: state)
-            switch moves.count {
-            case 0:
-                return .refused("Precisa usar a carta de cima (\(top.name)): selecione as cartas que vão com ela.")
-            case 1:
-                return .move(moves[0])
-            default:
-                let fitsMeld = moves.contains { if case .takePile(let plays) = $0 { plays.contains { $0.onto != nil } } else { false } }
-                return .refused("Há mais de um jeito: selecione as cartas que vão com \(top.name)\(fitsMeld ? " ou clique em um jogo" : "").")
+        if cards.isEmpty {
+            let all = BuracoRules.pileMoves(in: state)
+            let moves = onto == nil ? all : all.filter { target(of: $0) == onto }
+            if moves.count == 1 { return .move(moves[0]) }
+            if moves.count > 1 {
+                // O clique em um jogo só resolve quando há um jeito só de levar o lixo para ele.
+                let targets = Dictionary(grouping: moves.compactMap(target), by: { $0 })
+                let isSettledByClick = onto == nil && targets.values.contains { $0.count == 1 }
+                return .refused("Há mais de um jeito: selecione as cartas que vão com \(top.name)\(isSettledByClick ? " ou clique em um jogo" : "").")
+            }
+            if onto == nil {
+                return .refused(state.options.pileNeedsHandCard
+                    ? "A carta de cima (\(top.name)) precisa ir com outra da sua mão, no mesmo jogo."
+                    : "Precisa usar a carta de cima (\(top.name)): selecione as cartas que vão com ela.")
             }
         }
         if let move = BuracoRules.pileMove(with: cards, onto: onto, in: state) { return .move(move) }
@@ -58,7 +62,20 @@ struct BuracoActions {
         if !state.options.pileFitsMelds, plays.first?.onto != nil {
             return .refused("Nesta mesa a carta de cima só pode abrir um jogo novo.")
         }
+        if state.options.pileNeedsHandCard, cards.isEmpty, let onto, state.melds[0][onto].adding([top], options: state.options) != nil {
+            return .refused("A carta de cima (\(top.name)) precisa ir com outra da sua mão, no mesmo jogo.")
+        }
         return .refused(explain(plays, using: used, available: hand.count + 1, gaining: state.pile.count - 1))
+    }
+
+    /// O jogo já baixado que recebe a carta de cima, se a jogada leva o lixo para um.
+    private func target(of move: BuracoRules.Move) -> Int? {
+        if case .takePile(let plays) = move { plays.first?.onto } else { nil }
+    }
+
+    /// Se há como levar o lixo para o jogo `index`, com uma ou mais escolhas de cartas.
+    func canTakePile(onto index: Int) -> Bool {
+        refusalOutOfTurn == nil && state.phase == .draw && BuracoRules.pileMoves(in: state).contains { target(of: $0) == index }
     }
 
     /// Baixa as cartas escolhidas do jeito que der: jogo novo, aumento ou vários jogos.

@@ -151,9 +151,8 @@ struct BuracoTableView: View {
     /// Se a carta de cima do lixo cabe nesse jogo e também em outro lugar: aí é o clique no jogo que escolhe.
     private func takesPile(onto index: Int) -> Bool {
         // A vez vem antes: as jogadas possíveis olham a mão de quem joga.
-        guard isMyTurn, state.phase == .draw, BuracoRules.pileMoves(in: state).count > 1,
-              case .move = actions.add([], to: index) else { return false }
-        return true
+        isMyTurn && state.phase == .draw && state.options.pile == .closed
+            && BuracoRules.pileMoves(in: state).count > 1 && actions.canTakePile(onto: index)
     }
 
     private func showMelds(of team: Int) {
@@ -344,7 +343,9 @@ struct BuracoTableView: View {
             ? "Sua vez: compre do monte. Você também pode levar o lixo."
             : state.options.pile == .open
                 ? "Sua vez: compre do monte ou leve o lixo."
-                : "Sua vez: compre do monte, ou use a carta de cima para levar o lixo."
+                : state.options.pileNeedsHandCard
+                    ? "Sua vez: compre do monte, ou leve o lixo usando a carta de cima com outra da mão."
+                    : "Sua vez: compre do monte, ou use a carta de cima para levar o lixo."
     }
 
     // MARK: Placar

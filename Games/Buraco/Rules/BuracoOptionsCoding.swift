@@ -9,6 +9,7 @@ import SuiteCore
 extension BuracoOptions: Codable {
     private enum CodingKeys: String, CodingKey {
         case table, level, target, handSize, jokerCount, sets, twosFormSets, twosCanTurnNatural, pile, pileFitsMelds
+        case pileNeedsHandCard
         case goingOut, mustDiscardToGoOut, mortoRule, mortoBecomesStock, openingMinimum, openingAlways
         case jokerPoints, twoPoints, acePoints, dirtyPoints, cleanPoints, bigCanastras, fullSetIsBig, goingOutPoints
         // Só da versão antiga.
@@ -50,6 +51,7 @@ extension BuracoOptions: Codable {
         }
         try read(.handSize, into: &handSize)
         try read(.twosFormSets, into: &twosFormSets)
+        try read(.pileNeedsHandCard, into: &pileNeedsHandCard)
         try read(.mortoBecomesStock, into: &mortoBecomesStock)
         try read(.openingAlways, into: &openingAlways)
         try read(.acePoints, into: &acePoints)
@@ -74,6 +76,7 @@ extension BuracoOptions: Codable {
         try box.encode(twosCanTurnNatural, forKey: .twosCanTurnNatural)
         try box.encode(pile, forKey: .pile)
         try box.encode(pileFitsMelds, forKey: .pileFitsMelds)
+        try box.encode(pileNeedsHandCard, forKey: .pileNeedsHandCard)
         try box.encode(goingOut, forKey: .goingOut)
         try box.encode(mustDiscardToGoOut, forKey: .mustDiscardToGoOut)
         try box.encode(mortoPenalty, forKey: .mortoRule)
@@ -96,7 +99,7 @@ extension BuracoOptions: Codable {
 
     /// Os coringas como a versão antiga os escrevia, ou `nil` se ela não sabe jogar com estas regras.
     private var oldJokers: OldJokers? {
-        guard handSize == 11, !twosFormSets, mortoPenalty != .always, mortoBecomesStock, !openingAlways,
+        guard handSize == 11, !twosFormSets, !pileNeedsHandCard, mortoPenalty != .always, mortoBecomesStock, !openingAlways,
               openingMinimum == 0 || openingMinimum == 75, acePoints == 15, dirtyPoints == 100, cleanPoints == 200,
               !fullSetIsBig else { return nil }
         if jokerCount == 0 { return OldJokers.none }

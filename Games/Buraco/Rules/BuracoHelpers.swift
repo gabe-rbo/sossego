@@ -61,7 +61,9 @@ extension BuracoRules {
         guard state.phase == .draw, let top = state.pile.last else { return [] }
         if state.options.pile == .open { return [.takePile([])] }
         var moves: [Move] = []
-        moves += state.melds[state.team].indices.map { .takePile([Play([top], onto: $0)]) }
+        if state.options.pileFitsMelds {
+            for index in state.melds[state.team].indices { moves += pilePlays(onto: index, top: top, in: state).map { .takePile([$0]) } }
+        }
         let cards = state.hands[state.turn] + [top]
         let groups = MeldFinder.newMelds(in: cards, options: state.options, using: top)
         if state.needsOpening(team: state.team) {
@@ -71,6 +73,19 @@ extension BuracoRules {
             moves += groups.map { .takePile([Play($0)]) }
         }
         return moves.filter { applying($0, to: state) != nil }
+    }
+
+    /// Como a carta de cima entra em um jogo já baixado: sozinha, ou com uma da mão se a mesa exige ou se é ela que
+    /// completa o caminho (o 8 em um jogo que vai até o 6, com o 7 na mão).
+    private static func pilePlays(onto index: Int, top: Card, in state: State) -> [Play] {
+        let meld = state.melds[state.team][index]
+        if !state.options.pileNeedsHandCard, meld.adding([top], options: state.options) != nil { return [Play([top], onto: index)] }
+        var seen = Set<Int>()
+        return state.hands[state.turn].compactMap { card in
+            guard seen.insert(card.isJoker ? -1 : card.id % 54).inserted,
+                  meld.adding([card, top], options: state.options) != nil else { return nil }
+            return Play([card, top], onto: index)
+        }
     }
 }
 

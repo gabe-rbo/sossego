@@ -86,6 +86,9 @@ public struct BuracoOptions: Hashable, Sendable {
     public var pile: Pile
     /// No lixo fechado, a carta de cima também pode ir para um jogo já baixado.
     public var pileFitsMelds: Bool
+    /// Para entrar em um jogo já baixado, a carta de cima precisa ir com ao menos mais uma da mão, no mesmo jogo. Em um
+    /// jogo novo isso acontece sempre.
+    public var pileNeedsHandCard: Bool
 
     public var goingOut: GoingOut
     /// Bater exige descartar a última carta. Não vale para pegar o morto.
@@ -115,6 +118,7 @@ public struct BuracoOptions: Hashable, Sendable {
         table: Table = .duel, level: ComputerLevel = .casual, target: Target = .short,
         handSize: Int = 11, jokerCount: Int = 4, sets: SetRule = .any, twosFormSets: Bool = false,
         twosCanTurnNatural: Bool = true, pile: Pile = .closed, pileFitsMelds: Bool = true,
+        pileNeedsHandCard: Bool = false,
         goingOut: GoingOut = .any, mustDiscardToGoOut: Bool = false, mortoPenalty: MortoPenalty = .ifOtherTook,
         mortoBecomesStock: Bool = true, openingMinimum: Int = 0, openingAlways: Bool = false,
         jokerPoints: Int = 20, twoPoints: Int = 10, acePoints: Int = 15, dirtyPoints: Int = 100,
@@ -130,6 +134,7 @@ public struct BuracoOptions: Hashable, Sendable {
         self.twosCanTurnNatural = twosCanTurnNatural
         self.pile = pile
         self.pileFitsMelds = pileFitsMelds
+        self.pileNeedsHandCard = pileNeedsHandCard
         self.goingOut = goingOut
         self.mustDiscardToGoOut = mustDiscardToGoOut
         self.mortoPenalty = mortoPenalty
@@ -163,9 +168,11 @@ public struct BuracoOptions: Hashable, Sendable {
     /// "Sem trinca, bate limpa".
     public static let stbl = BuracoOptions(sets: .none, goingOut: .clean)
     public static let open = BuracoOptions(sets: .none, pile: .open, goingOut: .clean)
-    /// Lixo fechado só com os 2 de curinga, trinca de ases e batida com limpa.
+    /// Lixo fechado só com os 2 de curinga, trinca de ases e batida com limpa. A carta de cima do lixo sempre vai com
+    /// outra da mão.
     public static let withoutJokers = BuracoOptions(
-        jokerCount: 0, sets: .aces, goingOut: .clean, openingMinimum: 75, twoPoints: 15, bigCanastras: false)
+        jokerCount: 0, sets: .aces, pileNeedsHandCard: true, goingOut: .clean, openingMinimum: 75, twoPoints: 15,
+        bigCanastras: false)
 
     public static let presets: [(name: String, options: BuracoOptions)] = [
         ("Fechado", .closed), ("STBL", .stbl), ("Aberto", .open), ("Só o 2 de curinga", .withoutJokers),

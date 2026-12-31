@@ -279,7 +279,7 @@ struct BuracoJudge {
         var chance = 0.0, gain = Double(options.points(card)) + 10
         for meld in opponents {
             guard let grown = meld.adding([card], options: options) else { continue }
-            chance = options.pileFitsMelds || options.pile == .open ? 1 : max(chance, 0.4)
+            chance = max(chance, chanceOfTaking(card, into: meld))
             gain = max(gain, Double(options.points(card) + grown.bonus(options) - meld.bonus(options)) + 14)
         }
         if chance < 1 { chance = max(chance, min(1, formChance(card) * weights.formChance)) }
@@ -287,6 +287,24 @@ struct BuracoJudge {
         if wild { gain += 35 }
         let pileWorth = options.pile == .closed ? min(110, Double(state.pile.count) * weights.pileWorth) * time : 0
         return skill.caution * chance * (gain + pileWorth)
+    }
+
+    /// Chance de o próximo jogador poder levar o lixo com esta carta, que cabe neste jogo dele.
+    private func chanceOfTaking(_ card: Card, into meld: Meld) -> Double {
+        if options.pile == .open { return 1 }
+        guard options.pileFitsMelds else { return 0.4 }
+        guard options.pileNeedsHandCard else { return 1 }
+        // Precisa ter também outra carta que caiba no mesmo jogo.
+        var miss = 1.0
+        if meld.adding([card, .joker(0, deck: 0)], options: options) != nil { miss *= 1 - heldWild * 0.35 }
+        for suit in Suit.allCases {
+            for rank in Rank.allCases where rank != .two && held[suit.rawValue * 15 + rank.rawValue] > 0 {
+                if meld.adding([card, Card(rank, suit)], options: options) != nil {
+                    miss *= 1 - held[suit.rawValue * 15 + rank.rawValue]
+                }
+            }
+        }
+        return 1 - miss
     }
 
     /// Chance de o próximo jogador formar um jogo novo com a carta e duas da mão.
