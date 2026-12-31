@@ -1,12 +1,13 @@
 # Sossego
 
-**85 jogos leves para Mac e Windows, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem internet,
-sem conta, sem anúncio e de graça.
+**85 jogos leves para Mac e Windows, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem conta,
+sem anúncio, de graça, e todos os jogos funcionam sem internet.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
 - **Computador em cinco níveis**, de Iniciante a Mestre, que nunca espia as suas cartas.
 - **Regras do seu jeito:** variantes prontas e regras da casa nos jogos em que cada mesa joga de um modo.
 - **Quebra-cabeças honestos:** os de lógica se resolvem sem chute.
+- **Avisa quando há versão nova**, mostra as novidades e, se você quiser, se atualiza sozinho.
 - **Em sala:** 34 jogos funcionam entre Macs no mesmo Wi-Fi.
 
 ## Instalar

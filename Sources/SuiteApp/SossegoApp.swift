@@ -15,6 +15,9 @@ struct SossegoApp: App {
         .defaultSize(width: 1080, height: 740)
         .commands {
             SidebarCommands()
+            CommandGroup(after: .appInfo) {
+                Button("Buscar atualizações…", systemImage: "arrow.triangle.2.circlepath") { UpdateCenter.shared.ask() }
+            }
             GameMenu()
         }
     }

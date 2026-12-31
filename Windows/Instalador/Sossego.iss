@@ -46,8 +46,34 @@ Name: "{userdesktop}\Sossego"; Filename: "{app}\Sossego.exe"; Tasks: mesa
 
 [Run]
 Filename: "{app}\Sossego.exe"; Description: "Abrir o Sossego"; Flags: postinstall nowait skipifsilent
+; O próprio app pediu a atualização: ela é silenciosa, e ele volta sozinho no fim.
+Filename: "{app}\Sossego.exe"; Flags: nowait; Check: PediuParaReabrir
 
 [Code]
+function OpenProcess(Acesso: DWORD; Herda: BOOL; Processo: DWORD): THandle; external 'OpenProcess@kernel32.dll stdcall';
+function WaitForSingleObject(Objeto: THandle; Milissegundos: DWORD): DWORD; external 'WaitForSingleObject@kernel32.dll stdcall';
+function CloseHandle(Objeto: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
+
+function PediuParaReabrir: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:REABRIR|0}') = '1');
+end;
+
+{ Espera o app que pediu a atualização gravar as partidas e fechar. }
+function InitializeSetup: Boolean;
+var
+  Processo: Integer;
+  Aberto: THandle;
+begin
+  Result := True;
+  Processo := StrToIntDef(ExpandConstant('{param:ESPERAR|0}'), 0);
+  if Processo = 0 then Exit;
+  Aberto := OpenProcess($00100000, False, Processo);
+  if Aberto = 0 then Exit;
+  WaitForSingleObject(Aberto, 30000);
+  CloseHandle(Aberto);
+end;
+
 { A biblioteca de janelas da Microsoft vem junto e se instala em silêncio. }
 procedure CurStepChanged(CurStep: TSetupStep);
 var

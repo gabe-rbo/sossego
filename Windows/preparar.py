@@ -8,6 +8,8 @@
 O SwiftPM não aceita fontes de fora do pacote, e a versão do Mac não pode mudar por causa desta. Por isso as fontes
 são copiadas, e só na cópia os `import` da Apple viram os equivalentes do PortUI.
 """
+import os
+import plistlib
 import re
 import shutil
 import sys
@@ -153,10 +155,20 @@ def write(path: Path, text: str) -> None:
         path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def version() -> str:
+    """A versão pedida na montagem ou, sem pedido, a do Mac. O programa a compara com as publicadas."""
+    text = os.environ.get("VERSAO")
+    if not text:
+        text = plistlib.loads((ROOT / "Resources" / "Info.plist").read_bytes())["CFBundleShortVersionString"]
+    if not re.fullmatch(r"\d+\.\d+(\.\d+)?", text):
+        sys.exit(f"Versão inválida: {text}")
+    return text
+
+
 def catalog(games: list[str]) -> str:
     imports = "".join(f"import {name}UI\n" for name in games)
     modules = "".join(f"    AnyGameModule({name}Module.self),\n" for name in games)
-    return f"// Escrito por preparar.py.\n{imports}import SuiteUI\n\n@MainActor let catalog: [AnyGameModule] = [\n{modules}]\n"
+    return f"// Escrito por preparar.py.\n{imports}import SuiteUI\n\n@MainActor let catalog: [AnyGameModule] = [\n{modules}]\nlet appVersion = \"{version()}\"\n"
 
 
 def main() -> None:

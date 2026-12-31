@@ -74,7 +74,7 @@ let roomTests: [Target] = [
 ] : [])
 
 let interface: [Target] = [
-    .target(name: "SuiteUI", dependencies: ["SuiteCore", "RoomCore", "PortUI"], path: "Shared/SuiteUI"),
+    .target(name: "SuiteUI", dependencies: ["SuiteCore", "RoomCore", "PortUI", "WinNet"], path: "Shared/SuiteUI"),
     .target(name: "CardUI", dependencies: ["SuiteCore", "CardCore", "SuiteUI", "PortUI"], path: "Shared/CardUI"),
     // O que as telas usam do SwiftUI e o SwiftCrossUI não tem.
     .target(name: "PortUI", dependencies: [

@@ -12,7 +12,7 @@ No Windows quase tudo é igual: use **Ctrl** no lugar de ⌘. As partidas ficam 
   setas ou um arrasto. Para ver de novo, clique em **Como jogar** (⌘?) e em **Ver o tutorial**.
 - **Novo jogo** (⌘N) abre as opções: tamanho, dificuldade, variante, adversário. O app se lembra das últimas que você usou.
 - **Recomeçar** (⌘R) volta ao início da mesma partida. Se houver algo a perder, ele pergunta antes.
-- Tudo é salvo sozinho, em `~/Library/Application Support/Sossego`. Não há conta, internet nem anúncio.
+- Tudo é salvo sozinho, em `~/Library/Application Support/Sossego`. Não há conta nem anúncio, e nenhum jogo precisa de internet.
 
 | Atalho | O que faz |
 | --- | --- |
@@ -37,6 +37,19 @@ ser sorteado.
 
 Dois botões na barra de ferramentas, um para os **efeitos** e um para a **música**. Os efeitos começam ligados e baixos;
 a música, só se você pedir. A escolha vale para todos os jogos.
+
+## Atualizações
+
+Uma vez por dia, o app pergunta ao GitHub se há versão nova. Se houver, um aviso na biblioteca conta as novidades:
+
+- **Baixar e instalar:** o app baixa a versão nova, confere o arquivo, fecha e abre de novo. As partidas e as opções ficam.
+- **Agora não:** o aviso volta em três dias, ou antes, se sair outra versão.
+- **Pular esta versão:** só a próxima avisa.
+
+O aviso nunca aparece no meio de uma partida ou de uma sala, e sem internet nada muda. Para procurar na hora, use o menu
+**Sossego > Buscar atualizações…**; no Windows, o botão ao lado do nome Sossego, na biblioteca. Ali também se desliga
+**Procurar sozinho, uma vez por dia**: desligado, o app só procura quando você pede. A pergunta não leva nada
+sobre você nem sobre as partidas; como em qualquer página, o GitHub vê o endereço de internet de onde ela veio.
 
 ## Jogar em sala
 

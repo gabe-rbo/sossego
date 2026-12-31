@@ -4,6 +4,8 @@
 #include <windows.h>
 #include <bcrypt.h>
 #include <windns.h>
+#include <winhttp.h>
+#include <shellapi.h>
 #include <cstdio>
 #include <memory>
 #include <mutex>
@@ -11,6 +13,8 @@
 #include <vector>
 #pragma comment(lib, "bcrypt.lib")
 #pragma comment(lib, "dnsapi.lib")
+#pragma comment(lib, "winhttp.lib")
+#pragma comment(lib, "shell32.lib")
 
 // MARK: Criptografia
 
@@ -233,4 +237,46 @@ void wn_announce_stop(WNAnnouncement *announcement) {
     // O pedido e o anúncio continuam em uso pelo Windows até a despedida sair; são pequenos e ficam.
     DnsServiceDeRegister(&announcement->request, nullptr);
 }
+// MARK: Internet
+
+struct HttpCloser { void operator()(void *handle) const { WinHttpCloseHandle(handle); } };
+using Http = std::unique_ptr<void, HttpCloser>;
+
+int32_t wn_download(const char *address, WNChunk chunk, void *context) {
+    const std::wstring url = wide(address);
+    URL_COMPONENTS parts = {sizeof(parts)};
+    parts.dwHostNameLength = parts.dwUrlPathLength = parts.dwExtraInfoLength = static_cast<DWORD>(-1);
+    if (!WinHttpCrackUrl(url.c_str(), 0, 0, &parts)) return -1;
+    const std::wstring host(parts.lpszHostName, parts.dwHostNameLength);
+    // O caminho e o que vem depois do "?" são vizinhos no mesmo texto.
+    const std::wstring path(parts.lpszUrlPath, parts.dwUrlPathLength + parts.dwExtraInfoLength);
+
+    Http session(WinHttpOpen(L"Sossego", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
+    if (!session) return -1;
+    WinHttpSetTimeouts(session.get(), 15000, 15000, 20000, 20000);
+    Http connection(WinHttpConnect(session.get(), host.c_str(), parts.nPort, 0));
+    if (!connection) return -1;
+    // Um endereço seguro nunca é desviado para um sem segurança: é o padrão do WinHTTP.
+    Http request(WinHttpOpenRequest(connection.get(), L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                    parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0));
+    if (!request || !WinHttpSendRequest(request.get(), WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0)
+        || !WinHttpReceiveResponse(request.get(), nullptr)) {
+        log("internet", GetLastError());
+        return -1;
+    }
+    DWORD status = 0, size = sizeof(status);
+    if (!WinHttpQueryHeaders(request.get(), WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
+                             &status, &size, WINHTTP_NO_HEADER_INDEX)) return -1;
+    if (status != 200) return static_cast<int32_t>(status);
+    std::vector<uint8_t> buffer(64 * 1024);
+    while (chunk(context, nullptr, 0)) {
+        DWORD count = 0;
+        if (!WinHttpReadData(request.get(), buffer.data(), static_cast<DWORD>(buffer.size()), &count)) return -1;
+        if (count == 0) return 200;
+        if (!chunk(context, buffer.data(), static_cast<int32_t>(count))) return -1;
+    }
+    return -1;
+}
+
+void wn_open(const char *address) { ShellExecuteW(nullptr, L"open", wide(address).c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
 #endif

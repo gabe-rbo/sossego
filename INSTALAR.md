@@ -1,5 +1,9 @@
 # Instalar o Sossego
 
+Depois de instalado, o app avisa quando há versão nova e se atualiza, se você quiser: veja
+[Atualizações](docs/COMO-USAR.md#atualizações). As primeiras cópias, baixadas até 31 de dezembro de 2026, podem não ter esse
+aviso: se não houver **Buscar atualizações** no app, instale de novo uma vez, por cima.
+
 ## No Mac
 
 Precisa de um Mac com **Apple Silicon** (M1 ou mais novo) e **macOS 26** ou mais novo. O download tem cerca de 16 MB, e o app ocupa 61 MB.
@@ -15,8 +19,8 @@ Abra o **Terminal** (procure por ele no Spotlight, ⌘ espaço), cole esta linha
 curl -fsSL https://raw.githubusercontent.com/gabe-rbo/sossego/main/instalar.sh | bash
 ```
 
-O [instalador](instalar.sh) confere se o Mac serve e se o arquivo chegou inteiro, e põe o app na pasta Aplicativos. Para
-atualizar, rode a mesma linha de novo: as partidas ficam.
+O [instalador](instalar.sh) confere se o Mac serve e se o arquivo chegou inteiro, e põe o app na pasta Aplicativos. As
+partidas ficam se você rodar a mesma linha de novo.
 
 Se a sua conta não for de administrador, instale só para você:
 
@@ -64,7 +68,7 @@ Aplicativos** está ligado. Se estiver, ele deve bloquear o Sossego: veja [Se al
    neste repositório, clique em **Mais informações** e em **Executar assim mesmo**.
 3. Avance até o fim. O Sossego fica no menu Iniciar e, se você quiser, na área de trabalho.
 
-Para atualizar, baixe e abra o instalador novo: as partidas ficam.
+Se você instalar de novo por cima, as partidas ficam.
 
 ### Se algo der errado
 

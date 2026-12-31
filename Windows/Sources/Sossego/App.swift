@@ -34,6 +34,7 @@ private struct LibraryView: View {
     @State private var inProgress: [String] = []
     @State private var isJoining = false
     private var room: RoomCenter { .shared }
+    private var updates: UpdateCenter { .shared }
 
     /// O jogo da sala em que este computador entrou, quando ela já começou.
     private var roomGame: String? {
@@ -63,6 +64,11 @@ private struct LibraryView: View {
                 open = roomGame
             }
             .whenChanged(of: open) { refresh() }
+            .whenChanged(of: canAnnounce, initial: true) { _, isTime in if isTime { updates.announce() } }
+            .task { await updates.watch(version: appVersion) }
+            .sheet(isPresented: Binding { updates.isShowing } set: { updates.isShowing = $0 }) {
+                UpdatePanel().interactiveDismissDisabled().takesKeys()
+            }
             .onAppear { refresh() }
             .sheet(isPresented: $isJoining) {
                 JoinRoomView(title: { game($0)?.info.title }) { isJoining = false }
@@ -92,6 +98,9 @@ private struct LibraryView: View {
     /// Enquanto se digita o código, o aviso aparece ali mesmo.
     private var hasNotice: Bool { !isJoining && room.notice?.isEmpty == false }
 
+    /// Uma versão nova espera a pessoa voltar à biblioteca: nunca interrompe uma partida nem outro aviso.
+    private var canAnnounce: Bool { updates.hasAnnouncement && open == nil && !room.isActive && !isJoining && !hasNotice }
+
     private func closeNotice() {
         room.notice = nil
         open = nil
@@ -106,6 +115,8 @@ private struct LibraryView: View {
         VStack(spacing: 10) {
             HStack(spacing: 12) {
                 Text("Sossego").font(.title2)
+                Button("Buscar atualizações", systemImage: "arrow.triangle.2.circlepath") { updates.ask() }
+                    .labelStyle(.iconOnly).help("Buscar atualizações")
                 Spacer()
                 SearchField("Buscar jogo", text: $search).frame(width: 220)
                 Button("Entrar em uma sala", systemImage: "person.2") { isJoining = true }

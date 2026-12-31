@@ -52,6 +52,16 @@ typedef struct WNAnnouncement WNAnnouncement;
 WNAnnouncement *wn_announce(const char *service, const char *name, uint16_t port, const char *version, const char *salt,
                             void (*finished)(void *context, int32_t isAnnounced), void *context);
 void wn_announce_stop(WNAnnouncement *announcement);
+
+// MARK: Internet, para procurar versões novas. Usa a segurança e o proxy do Windows.
+
+/// Recebe um pedaço do arquivo; devolver 0 desiste do resto. Sem bytes, só pergunta se deve continuar.
+typedef int32_t (*WNChunk)(void *context, const uint8_t *data, int32_t count);
+/// Baixa o endereço e só volta no fim, então chame fora da thread principal. Devolve a resposta do servidor, como 200, ou
+/// -1 se a conexão falhou ou quem recebe desistiu. Só uma resposta 200 chega a `chunk`.
+int32_t wn_download(const char *address, WNChunk chunk, void *context);
+/// Abre uma página no navegador da pessoa.
+void wn_open(const char *address);
 #endif
 
 #ifdef __cplusplus
