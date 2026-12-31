@@ -183,14 +183,17 @@ private func matesInTwo(_ position: ChessPosition, _ move: ChessMove) -> Bool {
         let observation = ChessObservation(position: try position(middlegame))
         let clock = ContinuousClock()
         let search = Task.detached {
-            var random = SeededGenerator(seed: 1)
-            return try ChessComputer(level: .mestre, limit: .time(.seconds(30))).analyze(observation, random: &random)
+            #expect(throws: CancellationError.self) {
+                var random = SeededGenerator(seed: 1)
+                _ = try ChessComputer(level: .mestre, limit: .time(.seconds(30))).analyze(observation, random: &random)
+            }
+            // Vista aqui dentro: com a máquina cheia, este teste pode esperar segundos pela vez de continuar.
+            return clock.now
         }
         try await Task.sleep(for: .milliseconds(150))
         let start = clock.now
         search.cancel()
-        await #expect(throws: CancellationError.self) { try await search.value }
-        #expect(clock.now - start < .milliseconds(500))
+        #expect(await search.value - start < .milliseconds(500))
     }
 
     @Test func respectsTheTimeLimit() throws {

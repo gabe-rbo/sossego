@@ -254,11 +254,14 @@ private func randomBoard(side: Int, stones: Int, random: inout SeededGenerator) 
     }
 
     @Test func cancelsQuickly() async throws {
-        let task = Task.detached { try search(.seconds(30)) }
+        // A hora é vista dentro da busca: com a máquina cheia, este teste pode esperar segundos pela vez de continuar.
+        let task = Task.detached {
+            #expect(throws: CancellationError.self) { try search(.seconds(30)) }
+            return ContinuousClock.now
+        }
         try await Task.sleep(for: .milliseconds(150))
         let start = ContinuousClock.now
         task.cancel()
-        await #expect(throws: CancellationError.self) { try await task.value }
-        #expect(ContinuousClock.now - start < .milliseconds(500))
+        #expect(await task.value - start < .milliseconds(500))
     }
 }
