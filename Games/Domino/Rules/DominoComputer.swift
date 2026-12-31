@@ -70,6 +70,11 @@ public struct DominoComputer: ComputerPlayer {
         let rest = table.hand.filter { $0 != play.tile }
         var score = Double(play.tile.pips) * 0.25 + (play.tile.isDouble ? 3 : 0)
         for number in Set(ends) { score += Double(rest.count { $0.has(number) }) * 1.5 }
+        if table.options.scoring == .ends {
+            var line = table.line
+            line.place(play.tile, play.end, seat: table.seat)
+            score += Double(line.endsPoints) * 0.6
+        }
         guard let guess else { return score }
         for seat in table.handCounts.indices where seat != table.seat {
             let isPartner = table.options.team(of: seat) == table.options.team(of: table.seat)
@@ -87,7 +92,7 @@ public struct DominoComputer: ComputerPlayer {
     ) throws -> Int {
         let guess = DominoGuess(table)
         let rules = DominoWorld.Rules(table.options)
-        let sign: Double = table.seat & 1 == 0 ? 1 : -1
+        let team = table.options.team(of: table.seat), rivals = Double(rules.teams - 1)
         var totals = [Double](repeating: 0, count: plays.count)
         let clock = ContinuousClock(), start = clock.now
         for round in 0..<worlds {
@@ -101,22 +106,18 @@ public struct DominoComputer: ComputerPlayer {
             hands[table.seat] = DominoWorld.mask(table.hand)
             let world = DominoWorld(
                 hands: hands, stock: stock, stockCount: deal.stock.count,
-                ends: (table.line.left ?? 0, table.line.right ?? 0), turn: table.seat, rules: rules)
+                ends: (table.line.left ?? 0, table.line.right ?? 0),
+                doubles: (table.line.placed.first?.tile.isDouble == true, table.line.placed.last?.tile.isDouble == true),
+                turn: table.seat, rules: rules)
             for (index, play) in plays.enumerated() {
-                totals[index] += sign * value(of: play, in: world, isOpening: table.line.isEmpty, &random)
+                var next = world
+                let points = next.play(.init(tile: play.tile.index, end: play.end), isOpening: table.line.isEmpty)
+                    ?? next.playout(&random)
+                // O que este lado marca a mais que a média dos outros.
+                let mine = Double(points[team])
+                totals[index] += mine - (Double(points.wrappedSum()) - mine) / rivals
             }
         }
         return totals.indices.max { totals[$0] < totals[$1] }!
-    }
-
-    /// O valor da rodada depois desta jogada, para os lugares pares.
-    private func value(
-        of play: (tile: DominoTile, end: DominoEnd), in world: DominoWorld, isOpening: Bool,
-        _ random: inout SeededGenerator
-    ) -> Double {
-        var next = world
-        // Na mesa vazia, a peça se encaixa nela mesma.
-        if isOpening { next.ends = (play.tile.low, play.tile.low) }
-        return Double(next.play(.init(tile: play.tile.index, end: play.end)) ?? next.playout(&random))
     }
 }

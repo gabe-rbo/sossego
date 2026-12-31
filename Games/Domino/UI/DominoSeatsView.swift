@@ -41,9 +41,13 @@ struct DominoSeatsView: View {
         .lineLimit(1)
         .minimumScaleFactor(0.92)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Placar: \(names.team(0)) \(state.scores[0]), \(names.team(1)) \(state.scores[1]). "
+        .accessibilityLabel("Placar: \(spokenScores). "
             + "Partida até \(state.options.target). Rodada \(state.roundNumber).")
         .placed(in: CGRect(x: 0, y: 0, width: Self.scoreWidth, height: screen.top.height), alignment: .topLeading)
+    }
+
+    private var spokenScores: String {
+        state.scores.indices.map { "\(names.team($0)) \(state.scores[$0])" }.joined(separator: ", ")
     }
 
     // MARK: Lugares
@@ -65,6 +69,11 @@ struct DominoSeatsView: View {
         return state.hands[seat].isEmpty ? "bateu" : "soma \(state.result?.pips[seat] ?? 0)"
     }
 
+    /// Os pontos de um adversário, quando cada um marca para si.
+    private func soloScore(_ seat: Int) -> String? {
+        state.options.table == .solo ? "\(state.scores[seat]) pts" : nil
+    }
+
     @ViewBuilder private func notice(_ seat: Int) -> some View {
         if !isOver, let text = state.notice(of: seat) {
             Text(text)
@@ -79,6 +88,7 @@ struct DominoSeatsView: View {
 
     private func label(_ seat: Int) -> String {
         var text = "\(names.seat(seat)), \(count(seat))"
+        if state.options.table == .solo { text += ", \(points(state.scores[seat]))" }
         if isOver {
             let tiles = state.hands[seat]
             if !tiles.isEmpty { text += ": " + tiles.map(\.spokenName).joined(separator: ", ") }
@@ -115,7 +125,8 @@ struct DominoSeatsView: View {
         return ZStack(alignment: .topLeading) {
             HStack(spacing: 6) {
                 seatBadge(seat)
-                Text(count(seat)).font(.system(size: 11)).foregroundStyle(Theme.quietInk)
+                Text([count(seat), soloScore(seat)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.system(size: 11)).foregroundStyle(Theme.quietInk)
                 notice(seat)
             }
             .fixedSize()
@@ -139,13 +150,20 @@ struct DominoSeatsView: View {
             seatBadge(seat)
                 .frame(width: frame.width + 20)
                 .position(x: frame.midX, y: frame.minY + 10)
-            Text(count(seat))
+            // As peças viradas já dizem quantas são: cada um por si, a linha é dos pontos.
+            Text(isOver ? count(seat) : soloScore(seat) ?? count(seat))
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.quietInk)
                 .fixedSize()
                 .position(x: frame.midX, y: frame.minY + 28)
             notice(seat)
                 .position(x: frame.midX, y: frame.minY + 47)
+            if isOver, let score = soloScore(seat) {
+                Text(score)
+                    .font(.system(size: 11, weight: .semibold))
+                    .fixedSize()
+                    .position(x: frame.midX, y: frame.minY + 47)
+            }
             ForEach(0..<total, id: \.self) { index in
                 piece(seat, index, isVertical: false, short: short)
                     .offset(x: frame.midX - short, y: frame.minY + header + CGFloat(index) * step)

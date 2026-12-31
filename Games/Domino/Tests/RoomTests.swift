@@ -6,7 +6,9 @@ import Testing
 @Suite struct DominoRoomTests {
     static let tables: [DominoOptions] = DominoOptions.Table.allCases.flatMap { table in
         DominoOptions.Stock.allCases.flatMap { stock in
-            DominoOptions.Opener.allCases.map { DominoOptions(table: table, stock: stock, opener: $0) }
+            DominoOptions.Opener.allCases.map {
+                DominoOptions(table: table, scoring: stock == .drawOne ? .ends : .strikes, stock: stock, opener: $0)
+            }
         }
     }
 
@@ -28,7 +30,8 @@ import Testing
             },
             choose: { state, random in random.element(of: state.legalMoves) },
             inspect: { table, seat, view in
-                #expect(view.hands[0] == table.hands[seat.index] && view.scores[0] == table.scores[seat.index % 2])
+                #expect(view.hands[0] == table.hands[seat.index] && view.scores[0] == table.scores[table.options.team(of: seat.index)])
+                #expect(view.result?.team.map { view.scores[$0] } == table.result?.team.map { table.scores[$0] })
                 #expect(Set(view.hands.joined()).count == view.hands.joined().count)
                 if table.phase == .over { #expect(view.hands == table.hands.rotated(from: seat.index)) }
             })

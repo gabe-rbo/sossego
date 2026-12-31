@@ -12,7 +12,7 @@ public enum DominoRules: MultiplayerRules {
         case nextRound
     }
 
-    public static let rulesVersion = 1
+    public static let rulesVersion = 2
     public static let defaultOptions = DominoOptions()
 
     public static func newGame(options: Options, seed: UInt64) throws -> DominoState {
@@ -72,6 +72,8 @@ public struct DominoEvent: Codable, Hashable, Sendable {
     public let action: Action
     /// Os números das pontas antes disto. Vazio na abertura.
     public let ends: [Int]
+    /// O que a peça marcou na hora, quando as pontas valem pontos.
+    public internal(set) var points = 0
 }
 
 public struct DominoResult: Codable, Hashable, Sendable {
@@ -125,32 +127,39 @@ public struct DominoState: Codable, Equatable, Sendable {
     public internal(set) var openingTile: DominoTile?
     /// A abertura foi obrigada pela maior carroça, o que diz algo sobre as mãos.
     public internal(set) var openedByRule = false
-    /// Pontos dos lugares pares e dos ímpares.
-    public internal(set) var scores = [0, 0]
+    /// Pontos de cada lado.
+    public internal(set) var scores: [Int]
     public internal(set) var result: DominoResult?
     var random: SeededGenerator
 
     init(options: DominoOptions, random: SeededGenerator) {
         self.options = options
         self.random = random
+        scores = Array(repeating: 0, count: options.table.teamCount)
         deal(opener: nil)
     }
 
     /// Uma rodada montada, para testes. A mesa já tem `line` e as mãos são estas.
     init(options: DominoOptions, hands: [[DominoTile]], stock: [DominoTile] = [], played: [(DominoTile, DominoEnd)],
-         turn: Int, scores: [Int] = [0, 0]) {
+         turn: Int, scores: [Int]? = nil) {
         self.init(options: options, random: SeededGenerator(seed: 1))
         self.hands = hands
         self.stock = stock
         self.turn = turn
-        self.scores = scores
+        if let scores { self.scores = scores }
         openingTile = nil
         openedByRule = false
         for (tile, end) in played { line.place(tile, end, seat: 0) }
     }
 
     public var stockCount: Int { stock.count }
-    public var winner: Int? { scores.firstIndex { $0 >= options.target } }
+    /// Decide-se no fim de uma rodada: quem chegou lá com mais pontos. Um empate na frente pede outra rodada.
+    public var winner: Int? {
+        let best = scores.max()!
+        guard phase == .over, best >= options.target else { return nil }
+        let leaders = scores.indices.filter { scores[$0] == best }
+        return leaders.count == 1 ? leaders[0] : nil
+    }
 
     public func canPlay(_ tile: DominoTile) -> Bool {
         phase == .play && (openingTile == nil || openingTile == tile) && line.fits(tile)
@@ -182,6 +191,11 @@ public struct DominoState: Codable, Equatable, Sendable {
             next.hands[turn].removeAll { $0 == tile }
             next.line.place(tile, end, seat: turn)
             next.openingTile = nil
+            if options.scoring == .ends {
+                let points = next.line.endsPoints
+                next.scores[options.team(of: turn)] += points
+                next.events[next.events.count - 1].points = points
+            }
             if next.hands[turn].isEmpty {
                 next.finish(strike(with: tile), team: options.team(of: turn), seat: turn)
             } else {
@@ -221,13 +235,14 @@ public struct DominoState: Codable, Equatable, Sendable {
 
     private mutating func block(by locker: Int) {
         let pips = hands.indices.map(pips)
-        let byTeam = (0...1).map { team in
+        let byTeam = scores.indices.map { team in
             let mine = pips.indices.filter { options.team(of: $0) == team }.map { pips[$0] }
             return options.blockedCount == .team ? mine.reduce(0, +) : mine.min()!
         }
-        var team: Int? = byTeam[0] == byTeam[1] ? nil : byTeam[0] < byTeam[1] ? 0 : 1
-        if team == nil, options.blockedTie == .lockerLoses { team = 1 - options.team(of: locker) }
-        finish(.blocked, team: team, seat: locker)
+        let least = byTeam.min()!
+        var tied = byTeam.indices.filter { byTeam[$0] == least }
+        if tied.count > 1, options.blockedTie == .lockerLoses { tied.removeAll { $0 == options.team(of: locker) } }
+        finish(.blocked, team: tied.count == 1 ? tied[0] : nil, seat: locker)
     }
 
     /// Deixa em `turn` quem abre a próxima rodada, se for a vez do vencedor.
@@ -237,6 +252,7 @@ public struct DominoState: Codable, Equatable, Sendable {
         if let team {
             points = options.scoring == .strikes ? kind.points
                 : pips.indices.filter { options.team(of: $0) != team }.reduce(0) { $0 + pips[$1] }
+            if options.scoring == .ends { points -= points % 5 }
             scores[team] += points
             turn = kind == .blocked
                 ? pips.indices.filter { options.team(of: $0) == team }.min { pips[$0] < pips[$1] }! : seat
@@ -249,11 +265,14 @@ public struct DominoState: Codable, Equatable, Sendable {
     }
 
     private mutating func deal(opener: Int?) {
-        var tiles = random.shuffled(DominoTile.all)
-        hands = (0..<options.seatCount).map { _ in
-            defer { tiles.removeLast(DominoOptions.handSize) }
-            return Array(tiles.suffix(DominoOptions.handSize))
-        }
+        var tiles: [DominoTile] = []
+        repeat {
+            tiles = random.shuffled(DominoTile.all)
+            hands = (0..<options.seatCount).map { _ in
+                defer { tiles.removeLast(DominoOptions.handSize) }
+                return Array(tiles.suffix(DominoOptions.handSize))
+            }
+        } while options.redeals && hands.contains { $0.count(where: \.isDouble) >= 5 }
         stock = tiles
         line = DominoLine()
         events = []

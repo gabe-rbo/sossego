@@ -13,14 +13,14 @@ struct DominoNames {
         if seat == 0 { return "Você" }
         if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "Computador" }
-        return ["Você", "À direita", "Parceiro", "À esquerda"][seat]
+        return ["Você", "À direita", table == .solo ? "À frente" : "Parceiro", "À esquerda"][seat]
     }
 
     func turn(of seat: Int) -> String {
         if seat == 0 { return "Sua vez" }
         if let name = RoomNames.name(seat) { return "Vez de \(name)" }
         if table == .duel { return "Vez do computador" }
-        return ["Sua vez", "Vez de quem está à direita", "Vez do parceiro", "Vez de quem está à esquerda"][seat]
+        return ["Sua vez", "Vez de quem está à direita", table == .solo ? "Vez de quem está à frente" : "Vez do parceiro", "Vez de quem está à esquerda"][seat]
     }
 
     /// Sujeito de uma frase.
@@ -28,18 +28,23 @@ struct DominoNames {
         if seat == 0 { return "Você" }
         if let name = RoomNames.name(seat) { return name }
         if table == .duel { return "O computador" }
-        return ["Você", "Quem está à direita", "Seu parceiro", "Quem está à esquerda"][seat]
+        return ["Você", "Quem está à direita", table == .solo ? "Quem está à frente" : "Seu parceiro", "Quem está à esquerda"][seat]
     }
 
     func team(_ team: Int) -> String {
+        if table == .solo { return seat(team) }
         if table == .duel { return team == 0 ? "Você" : RoomNames.opponent ?? "Computador" }
         return team == 0 ? "Nós" : "Eles"
     }
 
-    func scores(_ scores: [Int]) -> String { "\(team(0)) \(scores[0]) × \(scores[1]) \(team(1))" }
+    /// Cada um por si, os pontos dos outros ficam ao lado do nome deles.
+    func scores(_ scores: [Int]) -> String {
+        table == .solo ? "Você: \(points(scores[0]))" : "\(team(0)) \(scores[0]) × \(scores[1]) \(team(1))"
+    }
 
     /// "Vocês marcam 2 pontos".
     func scoring(_ team: Int, _ count: Int) -> String {
+        if table == .solo { return "\(subject(team)) marca \(points(count))" }
         if table == .duel { return team == 0 ? "Você marca \(points(count))" : "\(RoomNames.opponent ?? "O computador") marca \(points(count))" }
         return team == 0 ? "Vocês marcam \(points(count))" : "Eles marcam \(points(count))"
     }
@@ -77,7 +82,9 @@ extension DominoState {
             case .passed: return "Passou"
             case .drew: drawn += 1
             // Depois de comprar e jogar, o aviso da compra continua.
-            case .played: if index != last { return drawn > 0 ? "Comprou \(drawn)" : nil }
+            case .played:
+                if index != last { return drawn > 0 ? "Comprou \(drawn)" : nil }
+                if events[index].points > 0 { return "Marcou \(events[index].points)" }
             }
             index -= 1
         }
@@ -99,6 +106,8 @@ extension DominoState {
         let head = result.kind == .blocked ? result.kind.name
             : "\(names.subject(result.seat)) bateu: \(result.kind.name)"
         guard let team = result.team else { return "\(head) · empate, ninguém marca" }
+        // O nome de quem bateu já está na frase.
+        if options.table == .solo, result.kind != .blocked { return "\(head) · marca \(points(result.points))" }
         return "\(head) · \(names.scoring(team, result.points))"
     }
 }

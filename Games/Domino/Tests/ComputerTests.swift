@@ -20,7 +20,9 @@ private func playRound(
 @Suite struct ComputerTests {
     static let tables = [
         DominoOptions(), DominoOptions(table: .duel), DominoOptions(table: .duel, stock: .drawOne),
-        DominoOptions(table: .duel, scoring: .pips, stock: .pass),
+        DominoOptions(table: .duel, scoring: .pips, stock: .pass), DominoOptions(table: .solo),
+        DominoOptions(scoring: .ends), DominoOptions(table: .solo, scoring: .ends, blockedTie: .lockerLoses),
+        DominoOptions(table: .duel, scoring: .ends),
     ]
 
     /// O que se deduz dos passes nunca contradiz as mãos de verdade.
@@ -71,10 +73,9 @@ private func playRound(
         for seed in 0..<300 as Range<UInt64> {
             var random = SeededGenerator(seed: seed)
             var state = try DominoRules.newGame(options: options, seed: seed)
-            guard case .play(let first, _)? = state.legalMoves.first else { return }
             var world = DominoWorld(
                 hands: .init(repeating: 0), stock: .init(repeating: 0), stockCount: state.stockCount,
-                ends: (first.low, first.low), turn: state.turn, rules: .init(options))
+                ends: (0, 0), turn: state.turn, rules: .init(options))
             for (seat, hand) in state.hands.enumerated() { world.hands[seat] = DominoWorld.mask(hand) }
             for (index, tile) in state.stock.enumerated() { world.stock[index] = UInt8(tile.index) }
             var ended: DominoWorld.Value?
@@ -82,7 +83,7 @@ private func playRound(
                 switch move {
                 case .play(let tile, let end):
                     if !state.line.isEmpty { #expect(world.drawIfNeeded() != 0) }
-                    ended = world.play(.init(tile: tile.index, end: end))
+                    ended = world.play(.init(tile: tile.index, end: end), isOpening: state.line.isEmpty)
                 case .pass:
                     #expect(world.drawIfNeeded() == 0)
                     world.turn = (world.turn + 1) % options.seatCount
@@ -90,10 +91,8 @@ private func playRound(
                 }
                 state = try #require(DominoRules.applying(move, to: state))
             }
-            let result = try #require(state.result)
-            let expected = result.team.map { $0 == 0 ? result.points : -result.points } ?? 0
             // Um jogo que tranca na última compra acaba sem outra jogada.
-            if let ended { #expect(Int(ended) == expected) }
+            if let ended { #expect(state.scores.indices.map { Int(ended[$0]) } == state.scores) }
         }
     }
 
@@ -123,16 +122,34 @@ private func playRound(
     @Test(arguments: zip(ComputerLevel.allCases.dropFirst(), ComputerLevel.allCases))
     func eachLevelBeatsThePrevious(_ stronger: ComputerLevel, _ weaker: ComputerLevel) throws {
         let deals: UInt64 = stronger == .mestre ? 200 : 1500
-        for options in [DominoOptions(), DominoOptions(table: .duel)] {
+        for options in [DominoOptions(), DominoOptions(table: .duel), DominoOptions(scoring: .ends)] {
             var points = 0
             for deal in 0..<deals {
                 for strongTeam in 0...1 {
                     let levels = (0..<4).map { $0 % 2 == strongTeam ? stronger : weaker }
-                    let result = try #require(try playRound(options, seed: deal, levels: levels).result)
-                    if let team = result.team { points += team == strongTeam ? result.points : -result.points }
+                    let scores = try playRound(options, seed: deal, levels: levels).scores
+                    points += scores[strongTeam] - scores[1 - strongTeam]
                 }
             }
-            print("torneio \(options.table.name): \(stronger.name) fez \(points) pontos a mais que \(weaker.name) em \(deals * 2) rodadas")
+            print("torneio \(options.table.name), \(options.scoring.name): \(stronger.name) fez \(points) pontos a mais que \(weaker.name) em \(deals * 2) rodadas")
+            #expect(points > 0)
+        }
+    }
+
+    /// Cada um por si, o mais forte sozinho contra três do nível de baixo, em cada um dos lugares.
+    @Test(arguments: zip(ComputerLevel.allCases.dropFirst(), ComputerLevel.allCases))
+    func eachLevelBeatsThreeOfThePrevious(_ stronger: ComputerLevel, _ weaker: ComputerLevel) throws {
+        let deals: UInt64 = stronger == .mestre ? 150 : 1200
+        for scoring in [DominoOptions.Scoring.strikes, .ends] {
+            var points = 0
+            for deal in 0..<deals {
+                for place in 0..<4 {
+                    let levels = (0..<4).map { $0 == place ? stronger : weaker }
+                    let scores = try playRound(.init(table: .solo, scoring: scoring), seed: deal, levels: levels).scores
+                    points += 4 * scores[place] - scores.reduce(0, +)
+                }
+            }
+            print("torneio cada um por si, \(scoring.name): \(stronger.name) fez \(points / 3) pontos a mais que \(weaker.name) em \(deals * 4) rodadas")
             #expect(points > 0)
         }
     }

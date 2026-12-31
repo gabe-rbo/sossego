@@ -10,6 +10,7 @@ struct DominoOptionsForm: View {
     private static let presets: [(name: String, options: DominoOptions)] = [
         ("Pela batida", DominoOptions()),
         ("Pela soma", DominoOptions(scoring: .pips, opener: .highestDouble, blockedCount: .team, blockedTie: .nobody)),
+        ("Pontas de cinco em cinco", DominoOptions(scoring: .ends, redeals: true)),
     ]
 
     var body: some View {
@@ -60,7 +61,7 @@ struct DominoHouseRules: View {
                 Picker("Sem peça que sirva", selection: $options.stock) {
                     ForEach(DominoOptions.Stock.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                .disabled(options.table == .pairs)
+                .disabled(options.table != .duel)
                 .help("Só há monte no um contra um.")
                 Picker("Abre a rodada seguinte", selection: $options.opener) {
                     ForEach(DominoOptions.Opener.allCases, id: \.self) { Text($0.name).tag($0) }
@@ -68,11 +69,12 @@ struct DominoHouseRules: View {
                 Picker("Jogo trancado", selection: $options.blockedCount) {
                     ForEach(DominoOptions.BlockedCount.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
-                .disabled(options.table == .duel)
+                .disabled(options.table != .pairs)
                 .help("Só vale em duplas.")
                 Picker("Empate no trancado", selection: $options.blockedTie) {
                     ForEach(DominoOptions.BlockedTie.allCases, id: \.self) { Text($0.name).tag($0) }
                 }
+                Toggle("Mão com cinco carroças: dá de novo", isOn: $options.redeals)
             }
             .formStyle(.columns)
             .fixedSize()

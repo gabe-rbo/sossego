@@ -62,6 +62,16 @@ public struct DominoLine: Codable, Hashable, Sendable {
     public var left: Int? { placed.first?.left }
     public var right: Int? { placed.last?.right }
 
+    /// A soma das pontas. Uma carroça na ponta conta os dois lados.
+    public var endsSum: Int {
+        guard let first = placed.first, let last = placed.last else { return 0 }
+        if placed.count == 1 { return first.tile.pips }
+        return first.left * (first.tile.isDouble ? 2 : 1) + last.right * (last.tile.isDouble ? 2 : 1)
+    }
+
+    /// Os pontos que estas pontas dão quando valem de cinco em cinco.
+    var endsPoints: Int { endsSum % 5 == 0 ? endsSum : 0 }
+
     public func number(at end: DominoEnd) -> Int? { end == .left ? left : right }
 
     /// Na mesa vazia vale qualquer peça, e só por um dos lados, para não haver duas jogadas iguais.

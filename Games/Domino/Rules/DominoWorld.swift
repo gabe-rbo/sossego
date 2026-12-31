@@ -2,8 +2,8 @@ import SuiteCore
 
 /// Uma rodada com todas as mãos conhecidas, em bits. O computador imagina várias destas, coerentes com o que viu.
 struct DominoWorld {
-    /// O valor de uma rodada para os lugares pares. O dos ímpares é o oposto.
-    typealias Value = Int32
+    /// Os pontos que cada lado fez até o fim da rodada.
+    typealias Value = SIMD4<Int32>
 
     /// Peças de cada lugar; a peça `i` de `DominoTile.all` é o bit `i`.
     var hands: SIMD4<UInt32>
@@ -12,22 +12,30 @@ struct DominoWorld {
     var stockCount: Int
     /// Números das pontas.
     var ends: (left: Int, right: Int)
+    /// Se há uma carroça em cada ponta, que conta os dois lados.
+    var doubles = (left: false, right: false)
+    /// O que já se marcou pelas pontas, desde a posição imaginada.
+    var gains = Value.zero
     var turn: Int
     let rules: Rules
 
     struct Rules {
         let seats: Int
+        let teams: Int
         let canDraw: Bool
         let drawsOne: Bool
         let usesPips: Bool
+        let usesEnds: Bool
         let countsByPlayer: Bool
         let lockerLoses: Bool
 
         init(_ options: DominoOptions) {
             seats = options.seatCount
+            teams = options.table.teamCount
             canDraw = options.canDraw
             drawsOne = options.stock == .drawOne
-            usesPips = options.scoring == .pips
+            usesPips = options.scoring != .strikes
+            usesEnds = options.scoring == .ends
             countsByPlayer = options.blockedCount == .player
             lockerLoses = options.blockedTie == .lockerLoses
         }
@@ -75,38 +83,69 @@ struct DominoWorld {
     }
 
     /// Joga e devolve o valor da rodada se ela acabou.
-    mutating func play(_ play: Play) -> Value? {
-        let tile = DominoTile.all[play.tile], (left, right) = ends
+    mutating func play(_ play: Play, isOpening: Bool = false) -> Value? {
+        let tile = DominoTile.all[play.tile]
+        // Na mesa vazia, a peça se encaixa nela mesma.
+        if isOpening {
+            ends = (tile.low, tile.low)
+            doubles.left = tile.isDouble
+        }
+        let (left, right) = ends
+        if rules.usesEnds { gains[turn % rules.teams] += isOpening ? Self.scored(tile.pips) : points(for: play) }
         hands[turn] &= ~(1 << UInt32(play.tile))
-        if play.end == .left { ends.left = tile.other(than: left) } else { ends.right = tile.other(than: right) }
+        if play.end == .left {
+            (ends.left, doubles.left) = (tile.other(than: left), tile.isDouble)
+        } else {
+            (ends.right, doubles.right) = (tile.other(than: right), tile.isDouble)
+        }
         if hands[turn] == 0 {
             let kind: DominoResult.Kind = tile.isDouble ? (left == right ? .crossed : .double)
                 : left != right && tile.has(left) && tile.has(right) ? .bothEnds : .simple
-            return value(of: turn & 1, kind)
+            return value(of: turn % rules.teams, kind)
         }
         let seat = turn
         turn = (turn + 1) % rules.seats
         return isStuck ? blocked(by: seat) : nil
     }
 
+    private static func scored(_ sum: Int) -> Int32 { sum % 5 == 0 ? Int32(sum) : 0 }
+
+    /// O que as pontas dão depois desta jogada.
+    @inline(__always) private func points(for play: Play) -> Int32 {
+        let tile = DominoTile.all[play.tile], isLeft = play.end == .left
+        let new = tile.other(than: isLeft ? ends.left : ends.right) * (tile.isDouble ? 2 : 1)
+        let still = isLeft ? ends.right * (doubles.right ? 2 : 1) : ends.left * (doubles.left ? 2 : 1)
+        return Self.scored(new + still)
+    }
+
     private func value(of team: Int, _ kind: DominoResult.Kind) -> Value {
         var points = Int32(kind.points)
         if rules.usesPips {
             points = 0
-            for seat in 0..<rules.seats where seat & 1 != team { points += Self.pips(hands[seat]) }
+            for seat in 0..<rules.seats where seat % rules.teams != team { points += Self.pips(hands[seat]) }
+            if rules.usesEnds { points -= points % 5 }
         }
-        return team == 0 ? points : -points
+        var total = gains
+        total[team] += points
+        return total
     }
 
     private func blocked(by locker: Int) -> Value {
-        var totals: (Int32, Int32)
-        if rules.countsByPlayer, rules.seats == 4 {
-            totals = (min(Self.pips(hands[0]), Self.pips(hands[2])), min(Self.pips(hands[1]), Self.pips(hands[3])))
-        } else {
-            totals = (Self.pips(hands[0]) + Self.pips(hands[2]), Self.pips(hands[1]) + Self.pips(hands[3]))
+        var totals = Value(repeating: rules.countsByPlayer ? .max : 0)
+        for seat in 0..<rules.seats {
+            let team = seat % rules.teams, pips = Self.pips(hands[seat])
+            totals[team] = rules.countsByPlayer ? min(totals[team], pips) : totals[team] + pips
         }
-        if totals.0 == totals.1 { return rules.lockerLoses ? value(of: 1 - locker & 1, .blocked) : 0 }
-        return value(of: totals.0 < totals.1 ? 0 : 1, .blocked)
+        var least = Int32.max, winner = -1, ties = 0
+        for team in 0..<rules.teams { least = min(least, totals[team]) }
+        for team in 0..<rules.teams where totals[team] == least { ties += 1 }
+        for team in 0..<rules.teams where totals[team] == least {
+            if ties > 1, rules.lockerLoses, team == locker % rules.teams { continue }
+            // Ainda empatado: ninguém marca.
+            if winner >= 0 { return gains }
+            winner = team
+        }
+        return value(of: winner, .blocked)
     }
 
     /// Chama `body` com cada jogada diferente.
@@ -149,7 +188,8 @@ struct DominoWorld {
                 let number = tile.other(than: play.end == .left ? ends.left : ends.right)
                 // Ficar com peças que servem nas novas pontas, soltar carroças e peças pesadas.
                 let kept = (hand & Self.suits[number]).nonzeroBitCount
-                let score = Int32(kept * 8 + (tile.isDouble ? 14 : 0) + tile.pips) + Int32(dice & 15)
+                var score = Int32(kept * 8 + (tile.isDouble ? 14 : 0) + tile.pips) + Int32(dice & 15)
+                if rules.usesEnds { score += 3 * here.points(for: play) }
                 dice >>= 4
                 if score > best.score { best = (score, play) }
             }

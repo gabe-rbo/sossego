@@ -39,10 +39,11 @@ extension DominoState {
         next.hands = hands.rotated(from: viewer)
         next.line.placed = line.placed.map { .init(tile: $0.tile, left: $0.left, seat: seat($0.seat)) }
         next.turn = seat(turn)
-        next.events = events.map { .init(seat: seat($0.seat), action: $0.action, ends: $0.ends) }
-        next.scores = scores.rotated(from: viewer % 2)
+        next.events = events.map { .init(seat: seat($0.seat), action: $0.action, ends: $0.ends, points: $0.points) }
+        let teams = scores.count
+        next.scores = scores.rotated(from: viewer % teams)
         next.result = result.map {
-            .init(kind: $0.kind, team: $0.team.map { ($0 + viewer) % 2 }, seat: seat($0.seat), points: $0.points,
+            .init(kind: $0.kind, team: $0.team.map { ($0 + teams - viewer % teams) % teams }, seat: seat($0.seat), points: $0.points,
                   pips: $0.pips.rotated(from: viewer))
         }
         return next

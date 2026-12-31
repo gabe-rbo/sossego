@@ -380,7 +380,7 @@ struct DominoTableView: View {
             guard let tile = state.openingTile else { return "Você abre a rodada com qualquer peça." }
             return "Você abre com a \(tile.isDouble ? "" : "peça ")\(tile.spokenName)."
         }
-        return "Sua vez."
+        return state.options.scoring == .ends ? "Sua vez. As pontas somam \(state.line.endsSum)." : "Sua vez."
     }
 
     private var bar: some View {

@@ -16,8 +16,10 @@ public enum DominoModule: GameModule {
             "Vence a rodada quem **bate**: põe a última peça. A batida simples vale **1**, a de carroça **2**, o **lá e lô** (a peça servia nas duas pontas) **3** e a **cruzada** (carroça que servia nas duas) **4**.",
             "**Jogo trancado:** se ninguém pode jogar nem comprar, marca **1** quem ficou com menos pontos nas peças.",
             "**Em duplas**, o parceiro senta à sua frente e os pontos são dos dois. Sem peça que sirva, passa a vez.",
+            "**Cada um por si**, a mesa também tem quatro, e quem vence a rodada marca sozinho.",
             "**Um contra um** tem monte: sem peça que sirva, compra até aparecer uma.",
             "A partida vai a **6 pontos**. Contando pela soma, quem vence a rodada marca as peças que sobraram com o outro lado, até 100. Duração, compra e desempates mudam em Novo jogo.",
+            "Nas **pontas de cinco em cinco**, marca na hora quem deixa as pontas somando 5, 10, 15 ou mais, sempre múltiplo de 5. A carroça na ponta conta os dois lados. Quem bate ainda marca as peças que sobraram com os outros, sem os pontos quebrados.",
         ],
         controls: [
             "Clique em uma peça para jogá-la, ou arraste até a ponta da fila. Se ela serve nas duas, clique na ponta.",
@@ -100,6 +102,12 @@ private struct DominoScreen: View {
     }
 
     private func result(_ state: DominoState, _: GameOutcome) -> GameResult {
+        if state.options.table == .solo {
+            let names = DominoNames(state.options), winner = state.winner ?? 0
+            let score = "Placar final: " + state.scores.indices.map { "\(names.seat($0)) \(state.scores[$0])" }.joined(separator: ", ") + "."
+            return GameResult(winner == 0 ? "Você venceu" : "\(names.subject(winner)) venceu", score,
+                              symbol: winner == 0 ? "crown.fill" : "flag.fill")
+        }
         let score = "Placar final: \(state.scores[0]) a \(state.scores[1])."
         let isPairs = state.options.table == .pairs
         return state.winner == 0

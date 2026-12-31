@@ -3,9 +3,18 @@ import SuiteCore
 /// Tudo o que se escolhe antes de jogar. Cada regra em que as mesas divergem é um campo.
 public struct DominoOptions: Codable, Hashable, Sendable {
     public enum Table: String, CaseIterable, Codable, Sendable {
-        case pairs, duel
+        /// `solo`: quatro lugares, e cada um marca para si.
+        case pairs, solo, duel
 
-        public var name: String { self == .duel ? "Um contra um" : "Em duplas" }
+        public var name: String {
+            switch self {
+            case .pairs: "Em duplas"
+            case .solo: "Quatro, cada um por si"
+            case .duel: "Um contra um"
+            }
+        }
+        /// Quantos lados marcam pontos.
+        public var teamCount: Int { self == .solo ? 4 : 2 }
         public var seatCount: Int { self == .duel ? 2 : 4 }
     }
 
@@ -14,8 +23,17 @@ public struct DominoOptions: Codable, Hashable, Sendable {
         case strikes
         /// A soma das peças que sobraram com os adversários.
         case pips
+        /// As pontas da mesa, quando somam um múltiplo de cinco. Quem bate ainda marca o que sobrou com os outros, de
+        /// cinco em cinco.
+        case ends
 
-        public var name: String { self == .strikes ? "Pela batida" : "Pela soma das peças" }
+        public var name: String {
+            switch self {
+            case .strikes: "Pela batida"
+            case .pips: "Pela soma das peças"
+            case .ends: "Pontas de cinco em cinco"
+            }
+        }
     }
 
     public enum Length: String, CaseIterable, Codable, Sendable {
@@ -65,11 +83,13 @@ public struct DominoOptions: Codable, Hashable, Sendable {
     public var opener: Opener
     public var blockedCount: BlockedCount
     public var blockedTie: BlockedTie
+    /// Alguém com cinco carroças ou mais: devolvem-se todas as peças e dá-se de novo.
+    public var redeals: Bool
 
     public init(
         table: Table = .pairs, level: ComputerLevel = .casual, scoring: Scoring = .strikes, length: Length = .normal,
         stock: Stock = .drawUntilFits, opener: Opener = .winner, blockedCount: BlockedCount = .team,
-        blockedTie: BlockedTie = .nobody
+        blockedTie: BlockedTie = .nobody, redeals: Bool = false
     ) {
         self.table = table
         self.level = level
@@ -79,12 +99,13 @@ public struct DominoOptions: Codable, Hashable, Sendable {
         self.opener = opener
         self.blockedCount = blockedCount
         self.blockedTie = blockedTie
+        self.redeals = redeals
     }
 
     public static let handSize = 7
     public var seatCount: Int { table.seatCount }
-    /// Os lados são os lugares pares e os ímpares, tanto em duplas como um contra um.
-    public func team(of seat: Int) -> Int { seat % 2 }
+    /// Em duplas e um contra um, os lados são os lugares pares e os ímpares.
+    public func team(of seat: Int) -> Int { seat % table.teamCount }
 
     /// Pontos para vencer a partida.
     public var target: Int { Self.target(scoring, length) }
@@ -94,9 +115,9 @@ public struct DominoOptions: Codable, Hashable, Sendable {
         case (.strikes, .short): 3
         case (.strikes, .normal): 6
         case (.strikes, .long): 10
-        case (.pips, .short): 50
-        case (.pips, .normal): 100
-        case (.pips, .long): 200
+        case (_, .short): 50
+        case (_, .normal): 100
+        case (_, .long): 200
         }
     }
 
