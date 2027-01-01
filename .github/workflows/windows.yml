@@ -324,6 +324,70 @@ jobs:
             Fotografar "tabuleiro-$jogo"
             Terminar $app "mouse em $jogo"
           }
+          # A primeira baixada do buraco, que pede um mínimo: monta três jogos, um a um, e só então confirma.
+          function Cartas($texto) { foreach ($c in $texto.Split(' ')) {
+            $valor = 'A 2 3 4 5 6 7 8 9 10 J Q K'.Split(' ').IndexOf($c.Substring(0, $c.Length - 1)); 13 * 'cdhs'.IndexOf($c[-1]) + $valor
+          } }
+          function GuardarBuraco($fase) {
+            $regras = [ordered]@{ table = 'pairs'; level = 'casual'; target = 3000; handSize = 11; jokerCount = 0; sets = 'aces'; twosFormSets = $false; twosCanTurnNatural = $true
+              pile = 'closed'; pileFitsMelds = $true; pileNeedsHandCard = $true; goingOut = 'clean'; mustDiscardToGoOut = $false; mortoRule = 'ifOtherTook'; mortoBecomesStock = $true
+              openingMinimum = 75; openingAlways = $true; jokerPoints = 20; twoPoints = 15; acePoints = 15; dirtyPoints = 100; cleanPoints = 200; bigCanastras = $false; fullSetIsBig = $false; goingOutPoints = 100 }
+            $mao = @(Cartas 'Jc Qc Kc 3d 4d 6d 2h 10h 8s 9s 10s')
+            $lixo = @(Cartas '5c 7d 9h')
+            $resto = @(0..51) + @(54..105) | Where-Object { $mao -notcontains $_ -and $lixo -notcontains $_ }
+            if ($fase -eq 'play') { $mao += $lixo[2]; $lixo = $lixo[0..1] }
+            $vez = @{ takenFromPile = 0; laid = 0; tookMorto = $false }
+            $mesa = @{ options = $regras; random = @{ s0 = 1; s1 = 2; s2 = 3; s3 = 4 }; handNumber = 1; starter = 0; turn = 0; scores = @(0, 0); results = @(); phase = $fase
+              hands = @($mao, $resto[0..10], $resto[11..21], $resto[22..32]); mortos = @($resto[33..43], $resto[44..54]); stock = $resto[55..($resto.Count - 1)]; pile = $lixo
+              melds = @(@(), @()); tookMorto = @($false, $false); known = @(@(), @(), @(), @()); turns = @($vez, $vez, $vez, $vez) }
+            $partida = @{ game = 'buraco'; rulesVersion = 1; format = 1; content = @{ options = $regras; seed = 1; initial = $mesa; entries = @(); cursor = 0 } }
+            foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) {
+              New-Item -ItemType Directory -Force "$pasta\Sossego\Partidas" | Out-Null
+              $partida | ConvertTo-Json -Depth 12 -Compress | Set-Content "$pasta\Sossego\Partidas\buraco.json"
+            }
+          }
+          # As jogadas que o programa gravou.
+          function JogadasDoBuraco {
+            Start-Sleep 2
+            $arquivos = $env:APPDATA, $env:LOCALAPPDATA | ForEach-Object { "$_\Sossego\Partidas\buraco.json" } | Where-Object { Test-Path $_ }
+            $textos = @($arquivos | ForEach-Object { (Get-Content -Raw $_ | ConvertFrom-Json -Depth 20).content.entries } | Where-Object { $_ })
+            return , $textos
+          }
+          function Conferir($certo, $oQue) {
+            "buraco, ${oQue}: $(if ($certo) { 'certo' } else { 'ERRADO' })" | Tee-Object -Append C:\fotos\estado.txt
+            if (-not $certo) { $script:falhas++ }
+          }
+          function Teclar($teclas) { [System.Windows.Forms.SendKeys]::SendWait($teclas); Start-Sleep -Milliseconds 1200 }
+          if ($jogos -contains 'buraco') {
+            $env:SOSSEGO_JOGO = 'buraco'
+            foreach ($fase in 'draw', 'play') {
+              GuardarBuraco $fase
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\buraco-$fase-erros.txt"
+              Start-Sleep 6
+              Fotografar "buraco-$fase-0"
+              # Com o lixo, o 9 de copas vem dele; depois de comprar, já está na mão.
+              if ($fase -eq 'draw') { Teclar '{RIGHT}{RIGHT 6} {RIGHT} l' } else { Teclar '{RIGHT}{RIGHT 6} {RIGHT} {RIGHT} b' }
+              Fotografar "buraco-$fase-1"
+              Teclar '{LEFT 9}{RIGHT 6} {RIGHT} {RIGHT} b'
+              Teclar '{ENTER}'
+              Fotografar "buraco-$fase-2"
+              Conferir ((JogadasDoBuraco).Count -eq 0) "$fase, nada baixado antes do mínimo"
+              # O segundo jogo volta para a mão e é montado outra vez.
+              Teclar '2'
+              Fotografar "buraco-$fase-3"
+              Teclar '{LEFT 9}{RIGHT 6} {RIGHT} {RIGHT} b'
+              Teclar '{LEFT 9} {RIGHT} {RIGHT} b'
+              Fotografar "buraco-$fase-4"
+              Conferir ((JogadasDoBuraco).Count -eq 0) "$fase, nada baixado antes de confirmar"
+              Teclar '{ENTER}'
+              $feitas = JogadasDoBuraco
+              Fotografar "buraco-$fase-5"
+              $jogada = if ($fase -eq 'draw') { $feitas[0].move.takePile } else { $feitas[0].move.lay }
+              Conferir ($feitas.Count -eq 1 -and $jogada._0.Count -eq 3) "$fase, os três jogos baixados juntos"
+              Terminar $app "buraco, $fase"
+            }
+            foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) { Remove-Item "$pasta\Sossego\Partidas\buraco.json" -ErrorAction SilentlyContinue }
+          }
           $env:SOSSEGO_TUTORIAL = $tutorial
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
           Add-Type -Namespace Tela -Name Escala -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint acao, int passo, IntPtr nada, uint aviso);'
