@@ -386,6 +386,29 @@ jobs:
               Conferir ($feitas.Count -eq 1 -and $jogada._0.Count -eq 3) "$fase, os três jogos baixados juntos"
               Terminar $app "buraco, $fase"
             }
+            # O mesmo só com o mouse: a carta de cima do lixo, as da mão, o + e os botões.
+            GuardarBuraco 'draw'
+            $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError C:\fotos\buraco-mouse-erros.txt
+            Start-Sleep 6
+            # A mão fica no meio da mesa: com menos cartas, ela começa mais à direita.
+            function Carta($quantas, $i) { Apertar $app (209 + 31.3 * (11 - $quantas) + 62.6 * $i) 683 }
+            Apertar $app 945 163
+            Fotografar 'buraco-mouse-1'
+            Carta 11 6; Carta 11 7; Apertar $app 67 483
+            Carta 9 6; Carta 9 7; Carta 9 8
+            Fotografar 'buraco-mouse-2'
+            Apertar $app 253 483
+            Carta 6 0; Carta 6 1; Carta 6 2; Apertar $app 440 483
+            # Um clique no terceiro jogo o devolve à mão.
+            Apertar $app 410 483
+            Fotografar 'buraco-mouse-3'
+            Carta 6 0; Carta 6 1; Carta 6 2; Apertar $app 440 483
+            Conferir ((JogadasDoBuraco).Count -eq 0) 'mouse, nada baixado antes de confirmar'
+            Apertar $app 478 576
+            $feitas = JogadasDoBuraco
+            Fotografar 'buraco-mouse-4'
+            Conferir ($feitas.Count -eq 1 -and $feitas[0].move.takePile._0.Count -eq 3) 'mouse, os três jogos baixados juntos'
+            Terminar $app 'buraco, mouse'
             foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) { Remove-Item "$pasta\Sossego\Partidas\buraco.json" -ErrorAction SilentlyContinue }
           }
           $env:SOSSEGO_TUTORIAL = $tutorial
