@@ -347,14 +347,14 @@ jobs:
             }
           }
           # As jogadas que o programa gravou.
-          function JogadasDoBuraco {
+          function Jogadas($jogo) {
             Start-Sleep 2
-            $arquivos = $env:APPDATA, $env:LOCALAPPDATA | ForEach-Object { "$_\Sossego\Partidas\buraco.json" } | Where-Object { Test-Path $_ }
+            $arquivos = $env:APPDATA, $env:LOCALAPPDATA | ForEach-Object { "$_\Sossego\Partidas\$jogo.json" } | Where-Object { Test-Path $_ }
             $textos = @($arquivos | ForEach-Object { (Get-Content -Raw $_ | ConvertFrom-Json -Depth 20).content.entries } | Where-Object { $_ })
             return , $textos
           }
           function Conferir($certo, $oQue) {
-            "buraco, ${oQue}: $(if ($certo) { 'certo' } else { 'ERRADO' })" | Tee-Object -Append C:\fotos\estado.txt
+            "$env:SOSSEGO_JOGO, ${oQue}: $(if ($certo) { 'certo' } else { 'ERRADO' })" | Tee-Object -Append C:\fotos\estado.txt
             if (-not $certo) { $script:falhas++ }
           }
           function Teclar($teclas) { [System.Windows.Forms.SendKeys]::SendWait($teclas); Start-Sleep -Milliseconds 1200 }
@@ -371,16 +371,16 @@ jobs:
               Teclar '{LEFT 9}{RIGHT 6} {RIGHT} {RIGHT} b'
               Teclar '{ENTER}'
               Fotografar "buraco-$fase-2"
-              Conferir ((JogadasDoBuraco).Count -eq 0) "$fase, nada baixado antes do mínimo"
+              Conferir ((Jogadas 'buraco').Count -eq 0) "$fase, nada baixado antes do mínimo"
               # O segundo jogo volta para a mão e é montado outra vez.
               Teclar '2'
               Fotografar "buraco-$fase-3"
               Teclar '{LEFT 9}{RIGHT 6} {RIGHT} {RIGHT} b'
               Teclar '{LEFT 9} {RIGHT} {RIGHT} b'
               Fotografar "buraco-$fase-4"
-              Conferir ((JogadasDoBuraco).Count -eq 0) "$fase, nada baixado antes de confirmar"
+              Conferir ((Jogadas 'buraco').Count -eq 0) "$fase, nada baixado antes de confirmar"
               Teclar '{ENTER}'
-              $feitas = JogadasDoBuraco
+              $feitas = Jogadas 'buraco'
               Fotografar "buraco-$fase-5"
               $jogada = if ($fase -eq 'draw') { $feitas[0].move.takePile } else { $feitas[0].move.lay }
               Conferir ($feitas.Count -eq 1 -and $jogada._0.Count -eq 3) "$fase, os três jogos baixados juntos"
@@ -403,13 +403,29 @@ jobs:
             Apertar $app 410 483
             Fotografar 'buraco-mouse-3'
             Carta 6 0; Carta 6 1; Carta 6 2; Apertar $app 440 483
-            Conferir ((JogadasDoBuraco).Count -eq 0) 'mouse, nada baixado antes de confirmar'
+            Conferir ((Jogadas 'buraco').Count -eq 0) 'mouse, nada baixado antes de confirmar'
             Apertar $app 478 576
-            $feitas = JogadasDoBuraco
+            $feitas = Jogadas 'buraco'
             Fotografar 'buraco-mouse-4'
             Conferir ($feitas.Count -eq 1 -and $feitas[0].move.takePile._0.Count -eq 3) 'mouse, os três jogos baixados juntos'
             Terminar $app 'buraco, mouse'
             foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) { Remove-Item "$pasta\Sossego\Partidas\buraco.json" -ErrorAction SilentlyContinue }
+          }
+          # Uma dobra do Vinco com o mouse e outra, em partida nova, com o teclado. O desenho é sorteado, mas a folha começa no meio da mesa.
+          if ($jogos -contains 'vinco') {
+            $env:SOSSEGO_JOGO = 'vinco'
+            foreach ($modo in 'mouse', 'teclado') {
+              foreach ($pasta in $env:APPDATA, $env:LOCALAPPDATA) { Remove-Item "$pasta\Sossego\Partidas\vinco.json" -ErrorAction SilentlyContinue }
+              $app = Start-Process "$bin\Sossego.exe" -PassThru -RedirectStandardError "C:\fotos\vinco-$modo-erros.txt"
+              Start-Sleep 6
+              if ($modo -eq 'mouse') { Apertar $app 420 420 600 420 'vinco-mouse' } else { Teclar '{RIGHT}'; Fotografar 'vinco-teclado-reta'; Teclar ' ' }
+              $feitas = Jogadas 'vinco'
+              Fotografar "vinco-$modo-dobrado"
+              Conferir ($feitas.Count -eq 1 -and $feitas[0].move.fold) "$modo, uma dobra feita"
+              Teclar 'h'
+              Fotografar "vinco-$modo-dica"
+              Terminar $app "vinco, $modo"
+            }
           }
           $env:SOSSEGO_TUTORIAL = $tutorial
           # Outra vez com a escala em 150%, comum em notebooks: é onde um texto pode deixar de caber.
