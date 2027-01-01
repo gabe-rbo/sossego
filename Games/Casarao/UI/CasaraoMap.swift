@@ -31,7 +31,7 @@ struct CasaraoMap: View {
             }
             doors.allowsHitTesting(false).accessibilityHidden(true)
             ForEach(0..<6, id: \.self) { suspect in
-                let center = spot(of: suspect), size = unit * 0.92
+                let center = spot(of: suspect), size = unit * (isCrowded(state.places[suspect]) ? 0.74 : 0.92)
                 Pawn(suspect: suspect, size: size, isMine: state.pawns[0] == suspect)
                     .opacity(isPlayed(suspect) ? 1 : 0.62)
                     .offset(x: center.x - size / 2, y: center.y - size / 2)
@@ -52,6 +52,12 @@ struct CasaraoMap: View {
                height: CGFloat(corners.last.row - corners.first.row + 1) * unit)
     }
 
+    /// Com muita gente no cômodo as peças diminuem, para não cobrirem o nome dele.
+    private func isCrowded(_ place: Place) -> Bool {
+        guard let room = place.room else { return false }
+        return state.places.count { $0 == place } > Int((rect(House.corners[room]).width / unit).rounded()) - 1
+    }
+
     /// Onde desenhar a peça: no ladrilho, ou no lugar de cada um no pé do cômodo.
     private func spot(of suspect: Int) -> CGPoint {
         let place = state.places[suspect]
@@ -61,11 +67,12 @@ struct CasaraoMap: View {
             let shift = (CGFloat(index) - CGFloat(together.count - 1) / 2) * unit * 0.28
             return CGPoint(x: (CGFloat(point.column) + 0.5) * unit + shift, y: (CGFloat(point.row) + 0.5) * unit)
         case .room(let room):
-            let frame = rect(House.corners[room]), columns = min(together.count, Int(frame.width / unit) - 1)
+            let frame = rect(House.corners[room]), isCrowded = isCrowded(place), step = unit * (isCrowded ? 0.76 : 1)
+            let columns = min(together.count, Int((frame.width / unit).rounded()) - (isCrowded ? 0 : 1))
             let row = index / columns, column = index % columns
             let inRow = min(columns, together.count - row * columns)
-            return CGPoint(x: frame.midX + (CGFloat(column) - CGFloat(inRow - 1) / 2) * unit,
-                           y: frame.maxY - unit * (0.62 + CGFloat(row) * 0.95))
+            return CGPoint(x: frame.midX + (CGFloat(column) - CGFloat(inRow - 1) / 2) * step,
+                           y: frame.maxY - unit * (isCrowded ? 0.43 : 0.62) - CGFloat(row) * step)
         }
     }
 

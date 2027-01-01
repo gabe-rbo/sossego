@@ -314,7 +314,9 @@ struct BuracoLayout {
     private static func opened(_ tight: Fit, state: BuracoRules.State, size: CGSize) -> Fit? {
         guard state.melds.joined().contains(where: \.isCanastra) else { return nil }
         var width = tight.metrics.width
-        while width >= max(smallest, tight.metrics.width * 0.88) {
+        // Com cartas grandes, ver a canastra inteira vale mais que o tamanho.
+        let floor = max(smallest, min(92, tight.metrics.width * 0.88))
+        while width >= floor {
             for step in steps where step <= tight.spacing.open {
                 let spacing = Spacing(open: step, canastra: step)
                 if let fit = fit(state: state, size: size, width: width, spacing: spacing, isLast: false) { return fit }

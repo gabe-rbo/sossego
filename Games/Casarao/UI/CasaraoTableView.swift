@@ -47,23 +47,35 @@ struct CasaraoTableView: View {
         cursor = nil
     }
 
+    /// A coluna ao lado do mapa.
+    private static let stageWidth: CGFloat = 250
+
     private func table(_ size: CGSize) -> some View {
         let narrow = isNarrow(size), side: CGFloat = narrow ? 0 : 126 + 24 * CGFloat(state.players)
         let width = size.width - (narrow ? 0 : side + 14)
-        let unit = min(width / CGFloat(House.size.columns), (size.height - (narrow ? 210 : 226)) / CGFloat(House.size.rows)).rounded(.down)
+        let (columns, rows) = (CGFloat(House.size.columns), CGFloat(House.size.rows))
+        let under = min(width / columns, (size.height - (narrow ? 210 : 226)) / rows).rounded(.down)
+        // Em janela larga, o que se diz e se escolhe vai para o lado do mapa quando assim ele fica maior.
+        let beside = narrow ? 0 : min((width - Self.stageWidth - 14) / columns, (size.height - 76) / rows).rounded(.down)
+        let isBeside = beside > under, unit = max(12, under, beside)
         return HStack(spacing: 14) {
             VStack(spacing: 6) {
                 seats(isTight: width / CGFloat(state.players) < 100)
                 if narrow, showsNotebook {
                     CasaraoNotebook(state: state, seed: seed, height: size.height - 74).frame(maxWidth: 400)
                 } else {
-                    CasaraoMap(state: state, unit: max(12, unit), reach: canPlay && !isAccusing ? state.destinations() : [], cursor: cursor, go: go)
+                    HStack(spacing: 14) {
+                        CasaraoMap(state: state, unit: unit, reach: canPlay && !isAccusing ? state.destinations() : [], cursor: cursor, go: go)
+                        if isBeside { stage(narrow, isBeside: true).frame(width: Self.stageWidth) }
+                    }
                     Spacer(minLength: 0)
-                    stage(narrow)
-                    Spacer(minLength: 0)
+                    if !isBeside {
+                        stage(narrow, isBeside: false)
+                        Spacer(minLength: 0)
+                    }
                 }
                 // A acusação tem uma linha a mais, e as cartas já estão riscadas no caderno.
-                if !isAccusing || (narrow && showsNotebook) { hand(width: width, narrow: narrow) }
+                if !isAccusing || isBeside || (narrow && showsNotebook) { hand(width: width, narrow: narrow) }
             }
             .frame(maxWidth: .infinity)
             if !narrow { CasaraoNotebook(state: state, seed: seed, height: size.height).frame(width: side) }
@@ -154,9 +166,9 @@ struct CasaraoTableView: View {
     /// Fora de uma sala, o computador espera a pessoa que errou decidir o que quer ver.
     private var isWaitingOut: Bool { isOut && !isFinishing && !RoomCenter.shared.isActive }
 
-    private func stage(_ narrow: Bool) -> some View {
-        VStack(spacing: narrow ? 6 : 9) {
-            HStack(spacing: 10) {
+    private func stage(_ narrow: Bool, isBeside: Bool) -> some View {
+        VStack(spacing: narrow ? 6 : isBeside ? 14 : 9) {
+            line(isBeside, spacing: 10) {
                 Text(sentence).font((narrow ? Font.headline : .title3).weight(.medium)).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 if canPlay, state.phase == .walk, state.options.walking == .dice, !isAccusing { Dice(values: state.dice) }
@@ -164,13 +176,13 @@ struct CasaraoTableView: View {
             if !isAccusing, state.phase != .ask || !canPlay {
                 VStack(spacing: 1) {
                     ForEach(Array(news.enumerated()), id: \.offset) { _, event in
-                        Text(state.text(event)).foregroundStyle(Theme.quietInk).lineLimit(2)
+                        Text(state.text(event)).foregroundStyle(Theme.quietInk).lineLimit(isBeside ? 4 : 2)
                     }
                 }
                 .font(.callout)
                 .multilineTextAlignment(.center)
             }
-            choices(narrow)
+            choices(narrow, isBeside)
         }
         .frame(maxWidth: .infinity)
     }
@@ -195,20 +207,20 @@ struct CasaraoTableView: View {
         }
     }
 
-    @ViewBuilder private func choices(_ narrow: Bool) -> some View {
+    @ViewBuilder private func choices(_ narrow: Bool, _ isBeside: Bool) -> some View {
         if isWaitingOut {
-            HStack(spacing: 8) {
+            line(isBeside, spacing: 8) {
                 Button { end(slowly: false) } label: { choice("Pular para o fim", narrow ? nil : "return") }.buttonStyle(.glassProminent)
                 Button { end(slowly: true) } label: { choice("Ver o resto", narrow ? nil : "V") }.buttonStyle(.glass)
             }
         } else if canPlay {
             if isAccusing {
-                VStack(spacing: 4) {
-                    row(.suspect, narrow)
-                    row(.tool, narrow)
-                    row(.room, narrow)
+                VStack(spacing: isBeside ? 10 : 4) {
+                    row(.suspect, narrow, isBeside)
+                    row(.tool, narrow, isBeside)
+                    row(.room, narrow, isBeside)
                 }
-                HStack(spacing: 8) {
+                line(isBeside, spacing: 8) {
                     Button { confirm() } label: { choice("Acusar", narrow ? nil : "return") }.buttonStyle(.mainAction).disabled(theory == nil)
                     Button { reset() } label: { choice("Voltar", narrow ? nil : "esc") }.buttonStyle(.glass)
                     if narrow { Button { showsNotebook = true } label: { choice("Caderno", nil) }.buttonStyle(.glass) }
@@ -216,31 +228,31 @@ struct CasaraoTableView: View {
             } else {
                 switch state.phase {
                 case .walk:
-                    HStack(spacing: 8) {
+                    line(isBeside, spacing: 8) {
                         Button { play(.stay) } label: { choice(state.canAskHere ? "Ficar e perguntar" : "Ficar parado", narrow ? nil : "espaço") }
                             .buttonStyle(.glass)
                         accuseButton(narrow)
                     }
                 case .ask:
-                    VStack(spacing: 4) {
-                        row(.suspect, narrow)
-                        row(.tool, narrow)
+                    VStack(spacing: isBeside ? 10 : 4) {
+                        row(.suspect, narrow, isBeside)
+                        row(.tool, narrow, isBeside)
                     }
-                    HStack(spacing: 8) {
+                    line(isBeside, spacing: 8) {
                         Button { confirm() } label: { choice("Perguntar", narrow ? nil : "return") }.buttonStyle(.mainAction)
                             .disabled(picks[.suspect] == nil || picks[.tool] == nil)
                         Button { play(.end) } label: { choice("Não perguntar", narrow ? nil : "N") }.buttonStyle(.glass)
                         accuseButton(narrow)
                     }
                 case .answer:
-                    HStack(spacing: 8) {
+                    line(isBeside, spacing: 8) {
                         ForEach(Array(state.answers(of: 0).enumerated()), id: \.element) { index, clue in
                             Button { play(.show(clue)) } label: { ClueCard(clue: clue, width: 118, key: "\(index + 1)") }.buttonStyle(.plain)
                                 .accessibilityLabel("Mostrar \(clue.name)")
                         }
                     }
                 case .close:
-                    HStack(spacing: 8) {
+                    line(isBeside, spacing: 8) {
                         Button { play(.end) } label: { choice("Passar a vez", narrow ? nil : "espaço") }.buttonStyle(.glassProminent)
                         accuseButton(narrow)
                     }
@@ -248,6 +260,13 @@ struct CasaraoTableView: View {
                 }
             }
         }
+    }
+
+    /// Lado a lado embaixo do mapa; um embaixo do outro na coluna ao lado dele.
+    @ViewBuilder private func line(
+        _ isBeside: Bool, spacing: CGFloat, @ViewBuilder content: () -> some View
+    ) -> some View {
+        if isBeside { VStack(spacing: spacing, content: content) } else { HStack(spacing: spacing, content: content) }
     }
 
     private func accuseButton(_ narrow: Bool) -> some View {
@@ -262,9 +281,18 @@ struct CasaraoTableView: View {
     }
 
     /// Uma linha de pistas para escolher. Só a primeira linha sem escolha mostra as teclas.
-    private func row(_ kind: Clue.Kind, _ narrow: Bool) -> some View {
+    private func row(_ kind: Clue.Kind, _ narrow: Bool, _ isBeside: Bool) -> some View {
+        let clues = Clue.of(kind), length = isBeside ? 3 : clues.count
+        return VStack(spacing: 4) {
+            ForEach(Array(stride(from: 0, to: clues.count, by: length)), id: \.self) { start in
+                part(Array(clues[start..<min(start + length, clues.count)]), kind, narrow)
+            }
+        }
+    }
+
+    private func part(_ clues: [Clue], _ kind: Clue.Kind, _ narrow: Bool) -> some View {
         HStack(spacing: 4) {
-            ForEach(Clue.of(kind), id: \.self) { clue in
+            ForEach(clues, id: \.self) { clue in
                 let isOn = picks[kind] == clue, isNext = nextKind == kind
                 Button {
                     picks[kind] = clue

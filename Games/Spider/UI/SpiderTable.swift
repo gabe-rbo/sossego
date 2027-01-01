@@ -242,8 +242,17 @@ struct SpiderLayout {
         self.state = state
         let columns = CGFloat(SpiderRules.columnCount)
         let gapRatio: CGFloat = 0.12
-        metrics = CardMetrics(width: min(
-            available.width / (columns + (columns - 1) * gapRatio), available.height / 5.6))
+        var width = min(available.width / (columns + (columns - 1) * gapRatio), available.height / 5.6)
+        // Uma coluna muito comprida pede cartas menores, para o índice de cada uma continuar legível.
+        func isCrowded(_ metrics: CardMetrics) -> Bool {
+            let room = available.height - 2 * metrics.height - metrics.width * gapRatio * 2.4
+            return state.columns.contains {
+                $0.faceUp.count > 1
+                    && metrics.steps(faceDown: $0.faceDown.count, faceUp: $0.faceUp.count, room: room).open < 12
+            }
+        }
+        while width > 58, isCrowded(CardMetrics(width: width)) { width -= 2 }
+        metrics = CardMetrics(width: width)
         let gap = metrics.width * gapRatio
         let left = (available.width - columns * metrics.width - (columns - 1) * gap) / 2
         func x(_ column: Int) -> CGFloat { left + CGFloat(column) * (metrics.width + gap) }

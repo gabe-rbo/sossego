@@ -17,26 +17,37 @@ struct SlantBoardView: View {
     var body: some View {
         let painter = SlantPainter(state: state, analysis: analysis, hint: hint)
 
-        GridBoard(
-            size: state.board.size,
-            label: label,
-            onPointer: point,
-            onKey: key,
-            draw: painter.drawGround,
-            overlay: { metrics in
-                // O Canvas passa das bordas para os círculos de fora aparecerem inteiros. O preenchimento
-                // negativo aumenta o desenho sem mudar o espaço que ele ocupa no `GridBoard`.
-                let margin = SlantPainter.margin(cell: metrics.cell)
-                Canvas { context, _ in
-                    context.translateBy(x: margin, y: margin)
-                    painter.drawMarks(&context, metrics)
-                }
-                .padding(-margin)
-                .accessibilityHidden(true)
-            })
-            // Folga para o que passa das bordas do tabuleiro.
-            .padding(18)
-            .onChange(of: state) { pressed = nil }
+        GeometryReader { proxy in
+            let inset = Self.inset(size: state.board.size, in: proxy.size)
+            GridBoard(
+                size: state.board.size,
+                label: label,
+                onPointer: point,
+                onKey: key,
+                draw: painter.drawGround,
+                overlay: { metrics in
+                    // O Canvas passa das bordas para os círculos de fora aparecerem inteiros. O preenchimento
+                    // negativo aumenta o desenho sem mudar o espaço que ele ocupa no `GridBoard`.
+                    let margin = SlantPainter.margin(cell: metrics.cell)
+                    Canvas { context, _ in
+                        context.translateBy(x: margin, y: margin)
+                        painter.drawMarks(&context, metrics)
+                    }
+                    .padding(-margin)
+                    .accessibilityHidden(true)
+                })
+                .padding(inset)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .onChange(of: state) { pressed = nil }
+    }
+
+    /// Folga para os círculos das bordas, que crescem com a casa.
+    private static func inset(size: GridSize, in available: CGSize) -> CGFloat {
+        let overhang: CGFloat = 0.4
+        let side = min(
+            available.width / (CGFloat(size.columns) + 2 * overhang), available.height / (CGFloat(size.rows) + 2 * overhang))
+        return max(18, (min(side, GridMetrics.largestCell) * overhang).rounded(.up))
     }
 
     // MARK: Ponteiro
