@@ -48,6 +48,7 @@ labirinto, cujos originais têm donos que defendem também a aparência do jogo.
 | Desembaraçar (Untangle) | Lógica |
 | Resta um (Pegs) | Lógica |
 | Maré de cores (Flood) | Lógica |
+| Vinco, inspirado em Paperama | Lógica |
 | Klondike | Paciências |
 | FreeCell ★ | Paciências |
 | Spider ★ | Paciências |

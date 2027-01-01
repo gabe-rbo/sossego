@@ -1,6 +1,6 @@
 # Sossego
 
-**85 jogos leves para Mac e Windows, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem conta,
+**86 jogos leves para Mac e Windows, em um app só.** Lógica, paciências, cartas, tabuleiro, ação e até um RPG. Nativo, sem conta,
 sem anúncio, de graça, e todos os jogos funcionam sem internet.
 
 - **Abre na hora e salva sozinho.** Pare no meio e continue outro dia.
@@ -68,6 +68,7 @@ Cada jogo tem um README com regras, controles, opções e níveis. 📶 marca os
 | [Sudoku](Games/Sudoku/README.md) | Cada número uma vez em cada linha, coluna e bloco. |
 | [Torres](Games/Towers/README.md) | Mostre o número certo de torres de cada lado da cidade. |
 | [Trilhos](Games/Tracks/README.md) | Uma linha de trem só, da entrada à saída. |
+| [Vinco](Games/Vinco/README.md) | Dobre a folha até ela caber no tracejado. |
 
 ### Paciências
 
