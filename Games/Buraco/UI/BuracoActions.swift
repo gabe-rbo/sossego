@@ -50,8 +50,7 @@ struct BuracoActions {
                     return .choose("Há mais de um jeito: selecione as cartas que vão com \(top.name)\(target == .new ? "" : " nesse jogo").")
                 }
             } else if !moves.isEmpty {
-                // Com um lugar só e nenhuma carta da mão, não há o que escolher.
-                if moves.count == 1, case .takePile(let plays) = moves[0], plays.flatMap(\.cards) == [top] { return .move(moves[0]) }
+                // Mesmo com um jeito só: sem nada escolhido, a carta nunca vai sozinha para um jogo.
                 return .choose(nil)
             } else {
                 return .refused(state.options.pileNeedsHandCard
