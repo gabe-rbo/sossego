@@ -38,22 +38,49 @@ extension BuracoRules {
         return solve((1 << cards.count) - 1)
     }
 
-    /// A jogada de levar o lixo com as cartas escolhidas na mão, ou `nil` se elas não a justificam.
-    /// `onto` força um jogo da mesa; sem ele, procura o melhor uso.
-    public static func pileMove(with cards: [Card], onto: Int? = nil, in state: State) -> Move? {
-        guard state.phase == .draw, let top = state.pile.last else { return nil }
-        func legal(_ move: Move) -> Move? { applying(move, to: state) == nil ? nil : move }
-        if state.options.pile == .open { return legal(.takePile([])) }
-        let all = cards + [top]
-        if let onto { return legal(.takePile([Play(all, onto: onto)])) }
-        if Meld.arrange(all, options: state.options) != nil, let move = legal(.takePile([Play(all)])) { return move }
-        for index in state.melds[state.team].indices {
-            if let move = legal(.takePile([Play(all, onto: index)])) { return move }
+    /// Onde cartas escolhidas podem entrar na mesa.
+    public enum Target: Hashable, Sendable {
+        /// Um jogo novo, ou vários de uma vez.
+        case new
+        /// Um jogo já baixado do próprio lado.
+        case meld(Int)
+    }
+
+    /// Um lugar que aceita as cartas e a jogada que as põe ali.
+    public struct Destination: Equatable, Sendable {
+        public let target: Target
+        public let move: Move
+    }
+
+    /// Todos os lugares em que as cartas escolhidas podem entrar agora, só com jogadas legais. Antes de comprar,
+    /// com o lixo fechado, a carta de cima vai junto. Com mais de um lugar, quem escolhe é o jogador.
+    public static func destinations(for cards: [Card], in state: State) -> [Destination] {
+        let all: [Card]
+        switch state.phase {
+        case .over: return []
+        case .play: all = cards
+        case .draw:
+            guard state.options.pile == .closed, let top = state.pile.last else { return [] }
+            all = cards + [top]
         }
-        guard var groups = partition(all, options: state.options),
-              let first = groups.firstIndex(where: { $0.contains(top) }) else { return nil }
-        groups.swapAt(0, first)
-        return legal(.takePile(groups.map { Play($0) }))
+        guard !all.isEmpty else { return [] }
+        func destination(_ target: Target, _ plays: [Play]) -> Destination? {
+            let move: Move = state.phase == .draw ? .takePile(plays) : .lay(plays)
+            return applying(move, to: state) == nil ? nil : Destination(target: target, move: move)
+        }
+        let new = newMelds(for: all, in: state).flatMap { destination(.new, $0) }
+        return [new].compactMap { $0 }
+            + state.melds[state.team].indices.compactMap { destination(.meld($0), [Play(all, onto: $0)]) }
+    }
+
+    /// Como baixar exatamente estas cartas só em jogos novos. Ao levar o lixo, o da carta de cima vem primeiro.
+    public static func newMelds(for cards: [Card], in state: State) -> [Play]? {
+        if Meld.arrange(cards, options: state.options) != nil { return [Play(cards)] }
+        guard var groups = partition(cards, options: state.options) else { return nil }
+        if state.phase == .draw, let top = state.pile.last, let first = groups.firstIndex(where: { $0.contains(top) }) {
+            groups.swapAt(0, first)
+        }
+        return groups.map { Play($0) }
     }
 
     /// Todas as formas de levar o lixo com poucas cartas da mão: serve para avisar que dá e para sugerir.

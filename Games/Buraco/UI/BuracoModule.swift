@@ -26,11 +26,12 @@ public enum BuracoModule: GameModule {
         ],
         controls: [
             "Clique no monte para comprar. Clique nas cartas da mão para selecionar.",
-            "Clique no lixo para levá-lo com as cartas selecionadas; depois de comprar, clique nele (ou arraste uma carta) para descartar.",
-            "**Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele.",
-            "**Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado. Se a carta de cima do lixo serve em mais de um lugar, clicar em um jogo seu leva o lixo para ele; se mais de uma carta da mão puder ir junto, selecione antes qual.",
+            "Clique no lixo para levá-lo. No lixo fechado, selecione as cartas da mão que vão com a de cima, antes ou depois do clique, e clique no jogo que recebe. Outro clique no lixo, sem nada selecionado, desiste.",
+            "Depois de comprar, clique no lixo (ou arraste uma carta até ele) para descartar.",
+            "**Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele. Se as cartas servem em mais de um lugar, os possíveis ficam realçados e você escolhe: um jogo, ou o **+** para um novo.",
+            "**Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado.",
             "Teclado: **← →** movem o cursor, **Espaço** seleciona, **C** compra, **L** leva o lixo, **B** baixa, **D** descarta.",
-            "**1 a 9** acrescentam a seleção ao jogo com esse número, **Esc** limpa e **Return** começa a próxima rodada.",
+            "**1 a 9** põem a seleção no jogo com esse número, **N** baixa um jogo novo, **Esc** limpa e **Return** começa a próxima rodada.",
         ])
 
     public static func makeScreen(store: SaveStore) -> some View { BuracoScreen(store: store) }

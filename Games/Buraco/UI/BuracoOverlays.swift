@@ -87,6 +87,8 @@ struct BuracoOverlays: View {
     let state: BuracoRules.State
     let layout: BuracoLayout
     let showsNumbers: Bool
+    /// Os lugares que podem receber as cartas escolhidas, enquanto o jogador decide.
+    let targets: Set<BuracoRules.Target>
     let cursor: BuracoCursor
     let tapMeld: (_ team: Int, _ index: Int) -> Void
     let draw: () -> Void
@@ -101,6 +103,7 @@ struct BuracoOverlays: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(layout.melds) { meld($0) }
+            if targets.contains(.new), let slot = layout.zones.first(where: { $0.id == .newMeld }) { targetRing.placed(in: slot.frame.insetBy(dx: -2, dy: -2)) }
             ForEach(layout.badges) { badge($0) }
             center
             cursorMark
@@ -112,6 +115,7 @@ struct BuracoOverlays: View {
     private func meld(_ box: BuracoLayout.MeldBox) -> some View {
         let labels = box.meld.labels(isStacked: BuracoLayout.stacksPills(layout.metrics), options: state.options)
         let number = box.team == 0 && showsNumbers && box.index < 9
+        let isTarget = box.team == 0 && targets.contains(.meld(box.index))
         let label = "\(box.team == 0 ? "Jogo \(box.index + 1)" : "Jogo adversário"): "
             + box.meld.spokenDescription(state.options)
         return Color.clear
@@ -121,6 +125,7 @@ struct BuracoOverlays: View {
                         .placed(in: wild.offsetBy(dx: -box.frame.minX, dy: -box.frame.minY))
                 }
             }
+            .overlay { if isTarget { targetRing.padding(-2) } }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(labels.indices, id: \.self) { index in
@@ -143,8 +148,15 @@ struct BuracoOverlays: View {
             .placed(in: box.frame)
             .accessibilityElement()
             .accessibilityLabel(label)
+            .accessibilityValue(isTarget ? "Pode receber as cartas escolhidas" : "")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { tapMeld(box.team, box.index) }
+    }
+
+    /// Em volta do jogo inteiro; o curinga e a seleção marcam uma carta só.
+    private var targetRing: some View {
+        RoundedRectangle(cornerRadius: layout.metrics.cornerRadius + 2, style: .continuous)
+            .strokeBorder(Theme.selection, lineWidth: 3)
     }
 
     private func badge(_ badge: BuracoLayout.Badge) -> some View {

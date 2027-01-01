@@ -98,8 +98,8 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
         #expect(taken.phase == .play && taken.pile.isEmpty && taken.melds[0].count == 1)
         #expect(Set(taken.hands[0]) == Set(cards("9s Jc Qd Kd 3s")))
         #expect(taken.known[0] == cards("Kd 3s"))
-        #expect(BuracoRules.pileMove(with: cards("5h 6h"), in: state) == .takePile([Play(cards("5h 6h 7h"))]))
-        #expect(BuracoRules.pileMove(with: cards("5h"), in: state) == nil)
+        #expect(BuracoRules.destinations(for: cards("5h 6h"), in: state).map(\.move) == [.takePile([Play(cards("5h 6h 7h"))])])
+        #expect(BuracoRules.destinations(for: cards("5h"), in: state).isEmpty)
     }
 
     @Test func pileMayExtendAMeldOnlyWhenTheRuleIsOn() throws {
@@ -110,6 +110,41 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
             #expect((state.after(.takePile([Play(cards("7h"), onto: 0)])) != nil) == isOn)
             #expect(BuracoRules.pileMoves(in: state).isEmpty == !isOn)
         }
+    }
+
+    /// Quando as cartas servem em mais de um lugar, as regras dizem todos, e quem escolhe é o jogador.
+    @Test func cardsMayGoToMoreThanOneMeld() throws {
+        func targets(_ selected: String, _ hand: String, _ melds: [String], pile: String? = nil, _ options: Options = .withoutJokers) throws -> [BuracoRules.Target] {
+            let state = try #require(State(
+                options: options, hands: [cards(hand), cards("4c 5s 9d")], melds: [melds.map(cards), []],
+                pile: cards(pile ?? "Kd"), phase: pile == nil ? .play : .draw))
+            let all = BuracoRules.destinations(for: cards(selected), in: state)
+            for item in all { #expect(state.after(item.move) != nil) }
+            return all.map(\.target)
+        }
+        let two = ["3h 4h 5h 6h", "9h 10h Jh Qh"], rest = " 9s Jc 3d"
+        // O 2 cabe em qualquer jogo limpo; o 8, com a de cima, em um dos dois ou nos dois.
+        #expect(try targets("2c", "2c" + rest, two) == [.meld(0), .meld(1)])
+        #expect(try targets("8h", "8h" + rest, two, pile: "4d 7h") == [.meld(0), .meld(1)])
+        #expect(try targets("7h", "7h" + rest, two) == [.meld(0)])
+        #expect(try targets("9s", rest, two).isEmpty)
+        // Um jogo novo ou o aumento de outro.
+        #expect(try targets("7h 8h 9h'", "7h 8h 9h'" + rest, two) == [.new, .meld(0)])
+        #expect(try targets("8h 9h'", "8h 9h'" + rest, two, pile: "4d 7h") == [.new, .meld(0)])
+        // O ás na trinca ou na sequência.
+        #expect(try targets("Ah", "Ah" + rest, ["As Ad Ac", "Jh Qh Kh"]) == [.meld(0), .meld(1)])
+        // Sem a regra de aumentar, o lixo só abre jogo novo; com a de juntar outra carta, a de cima não vai sozinha.
+        var closed = Options.withoutJokers
+        closed.pileFitsMelds = false
+        #expect(try targets("8h 9h'", "8h 9h'" + rest, two, pile: "4d 7h", closed) == [.new])
+        #expect(try targets("", "8h" + rest, two, pile: "4d 7h").isEmpty)
+        // Com o lixo aberto não há carta para encaixar.
+        #expect(try targets("8h 9h'", "8h 9h'" + rest, two, pile: "4d 7h", .open).isEmpty)
+        // Só contam jogadas legais: com o morto pego, ficar com uma carta pede uma canastra, e só o primeiro jogo vira uma.
+        let last = try #require(State(
+            options: .closed, hands: [cards("2c 9d"), cards("4c 5s 9s")],
+            melds: [[cards("3h 4h 5h 6h 7h 8h"), cards("10s Js Qs")], []], tookMorto: [true, true]))
+        #expect(BuracoRules.destinations(for: cards("2c"), in: last).map(\.target) == [.meld(0)])
     }
 
     /// A carta de cima e ao menos mais uma da mão, no mesmo jogo.
