@@ -16,6 +16,8 @@ struct BuracoTableView: View {
     @State private var isCursorVisible = false
     /// O jogador está escolhendo em que jogo as cartas entram.
     @State private var choice: Choice?
+    /// Os jogos que o jogador montou para a primeira baixada e ainda não confirmou.
+    @State private var draft: BuracoRules.Draft?
     @State private var message: String?
     @State private var messageTask: Task<Void, Never>?
     @State private var isSheetHidden = false
@@ -25,10 +27,14 @@ struct BuracoTableView: View {
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var hand: [Card] { sortsByRank ? state.hands[0].sortedByRank() : state.hands[0].sortedForHand() }
+    /// A montagem, só enquanto a partida está como quando ela começou: desfazer ou outra jogada a esquecem.
+    private var building: BuracoRules.Draft? { draft?.state == state ? draft : nil }
+    /// A mesa como aparece, com os jogos montados no lugar.
+    private var shown: BuracoRules.State { building?.shown ?? state }
+    private var hand: [Card] { sortsByRank ? shown.hands[0].sortedByRank() : shown.hands[0].sortedForHand() }
     /// A seleção na ordem da mão.
     private var chosen: [Card] { hand.filter(selection.contains) }
-    private var actions: BuracoActions { BuracoActions(state: state) }
+    private var actions: BuracoActions { BuracoActions(state: state, draft: building) }
     private var isMyTurn: Bool { canAct && state.turn == 0 && state.phase != .over }
 
     /// O que espera um lugar na mesa.
@@ -43,26 +49,32 @@ struct BuracoTableView: View {
     private var placing: Choice? {
         guard isMyTurn, let choice else { return nil }
         let isCurrent = switch choice {
-        case .pile(let card): state.phase == .draw && state.pile.last == card
-        case .hand(let cards): state.phase == .play && cards == chosen
+        case .pile(let card): needsTop && state.pile.last == card
+        case .hand(let cards): !needsTop && cards == chosen
         }
         return isCurrent ? choice : nil
     }
 
+    /// A carta de cima do lixo ainda não foi usada nem trocada por uma do monte.
+    private var needsTop: Bool { building?.needsTop ?? (state.phase == .draw) }
+
     private var pickedFromPile: Card? { if case .pile(let card) = placing { card } else { nil } }
 
-    /// Os lugares realçados durante a escolha.
-    private var targets: Set<BuracoRules.Target> { placing == nil ? [] : actions.targets(for: chosen) }
+    /// Os lugares realçados durante a escolha e, na montagem, assim que a seleção serve.
+    private var targets: Set<BuracoRules.Target> {
+        placing != nil || isMyTurn && building != nil && !selection.isEmpty ? actions.targets(for: chosen) : []
+    }
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = BuracoLayout(state: state, hand: hand, size: proxy.size)
+            let (building, shown) = (building, shown)
+            let layout = BuracoLayout(state: shown, hand: hand, size: proxy.size, hidesPile: building?.usesTop ?? false)
             let targets = targets
             ZStack(alignment: .topLeading) {
-                BuracoAreas(state: state, layout: layout)
+                BuracoAreas(state: shown, draft: building, layout: layout)
                 table(layout)
                 BuracoOverlays(
-                    state: state, layout: layout, showsNumbers: isFocused, targets: targets,
+                    state: shown, draft: building, layout: layout, showsNumbers: isFocused, targets: targets,
                     cursor: BuracoCursor(card: cursor, isVisible: isCursorVisible && isFocused,
                                          isSelected: cursor.map(selection.contains) ?? false),
                     tapMeld: tapMeld, draw: { perform(actions.draw()) }, tapPile: tapPile)
@@ -86,6 +98,7 @@ struct BuracoTableView: View {
         .onChange(of: hand, handChanged)
         .onChange(of: state.turn) { show(nil) }
         .onChange(of: state.phase) { choice = nil }
+        .onChange(of: state) { if building == nil { draft = nil } }
         // Desfazer ou recomeçar saem do placar: o próximo precisa aparecer de novo.
         .onChange(of: state.phase) { if state.phase == .over { inspected = nil } else { isSheetHidden = false } }
         .onChange(of: state.handNumber) {
@@ -106,6 +119,7 @@ struct BuracoTableView: View {
             lift: { card in
                 // A de cima do lixo fechado também se arrasta, com as que foram selecionadas para ir com ela.
                 if layout.places[card] == .pile { return card == liftableTop ? [card] + chosen : [] }
+                // Uma carta de um jogo montado não está mais na mão: para tirá-la, desfaz-se o jogo.
                 guard layout.places[card] == .hand else { return [] }
                 // A carta pega vem primeiro: é por ela que a mesa mede onde o grupo caiu.
                 return selection.contains(card) ? [card] + chosen.filter { $0 != card } : [card]
@@ -117,7 +131,7 @@ struct BuracoTableView: View {
     }
 
     private var liftableTop: Card? {
-        isMyTurn && state.phase == .draw && state.options.pile == .closed ? state.pile.last : nil
+        isMyTurn && state.phase == .draw && state.options.pile == .closed && needsTop ? state.pile.last : nil
     }
 
     /// Esquece a seleção do que saiu da mão. O cursor fica no mesmo lugar, na carta vizinha.
@@ -194,9 +208,9 @@ struct BuracoTableView: View {
     private func placeInNew() { perform(actions.lay(chosen, into: .new, takingPile: pickedFromPile != nil)) }
 
     /// Com cartas escolhidas, da mão ou do lixo, um jogo do jogador as recebe. Sem elas, e nos do adversário, o clique mostra
-    /// os jogos de perto.
+    /// os jogos de perto. Um jogo montado, sem nada escolhido, volta para a mão.
     private func tapMeld(_ team: Int, _ index: Int) {
-        if team == 0, !chosen.isEmpty || pickedFromPile != nil { add(to: index) } else { showMelds(of: team) }
+        if team == 0, !chosen.isEmpty || pickedFromPile != nil || building != nil { add(to: index) } else { showMelds(of: team) }
     }
 
     private func showMelds(of team: Int) {
@@ -209,6 +223,15 @@ struct BuracoTableView: View {
         isFocused = true
     }
 
+    private func confirm() { perform(actions.confirm()) }
+
+    private func cancelDraft() {
+        draft = nil
+        choice = nil
+        show(nil)
+        AccessibilityNotification.Announcement("Montagem cancelada. As cartas voltaram.").post()
+    }
+
     private func layChosen() { perform(actions.lay(chosen, takingPile: pickedFromPile != nil)) }
 
     /// `cards` são as da jogada tentada: se falta escolher o lugar, elas ficam selecionadas.
@@ -219,14 +242,20 @@ struct BuracoTableView: View {
         case .move(let move):
             if play(move) {
                 choice = nil
+                draft = nil
                 show(nil)
             }
         case .choose(let reason):
             let cards = cards.map { hand.filter($0.contains) } ?? chosen
             selection = Set(cards)
-            choice = state.phase == .draw ? state.pile.last.map(Choice.pile) : .hand(cards)
+            choice = needsTop ? state.pile.last.map(Choice.pile) : .hand(cards)
             show(reason)
             if reason == nil { AccessibilityNotification.Announcement(choiceHint(for: cards, actions.targets(for: cards))).post() }
+        case .build(let next):
+            draft = next.melds.isEmpty ? nil : next
+            choice = nil
+            show(nil)
+            AccessibilityNotification.Announcement(next.melds.isEmpty ? "Nenhum jogo montado." : draftHint(next)).post()
         case .refused(let reason): show(reason)
         }
     }
@@ -267,12 +296,20 @@ struct BuracoTableView: View {
         case .space:
             // Segurar a tecla não pode ficar marcando e desmarcando.
             guard press.phase == .down else { return .handled }
-            if isCursorVisible, let cursor, state.hands[0].contains(cursor) {
+            if isCursorVisible, let cursor, hand.contains(cursor) {
                 toggle(cursor)
             } else {
                 moveCursor(0)
             }
+        case .return:
+            guard building != nil else { return .ignored }
+            if press.phase == .down { confirm() }
         case .escape:
+            // O primeiro Esc limpa a seleção; o segundo devolve os jogos montados.
+            if building != nil, selection.isEmpty, placing == nil {
+                if press.phase == .down { cancelDraft() }
+                return .handled
+            }
             guard !selection.isEmpty || message != nil || isCursorVisible || placing != nil else { return .ignored }
             selection = []
             choice = nil
@@ -314,7 +351,7 @@ struct BuracoTableView: View {
     /// A selecionada ou, sem seleção, a que está sob o cursor.
     private func discard() {
         var cards = chosen
-        if cards.isEmpty, isCursorVisible, let cursor, state.hands[0].contains(cursor) { cards = [cursor] }
+        if cards.isEmpty, isCursorVisible, let cursor, hand.contains(cursor) { cards = [cursor] }
         perform(actions.discard(cards))
     }
 
@@ -334,6 +371,8 @@ struct BuracoTableView: View {
                         meldsButton
                         if !state.isMatchOver { Button("Próxima rodada", action: nextHand) }
                     }
+                } else if let building {
+                    draftButtons(building)
                 } else {
                     playButtons
                 }
@@ -357,6 +396,24 @@ struct BuracoTableView: View {
                 || !(selection.count == 1 || (selection.isEmpty && isCursorVisible)))
             .help("Descartar a carta selecionada (D)")
         meldsButton
+        sortButton
+    }
+
+    /// Enquanto se monta a primeira baixada, só se monta, confirma ou cancela.
+    @ViewBuilder private func draftButtons(_ draft: BuracoRules.Draft) -> some View {
+        Button("Montar jogo", action: layChosen)
+            .disabled(!isMyTurn || selection.isEmpty)
+            .help("Montar um jogo com as cartas selecionadas (B)")
+        Button(draft.confirmation, action: confirm)
+            .disabled(!isMyTurn || draft.move == nil)
+            .help("\(draft.confirmation) (Return)")
+        Button("Cancelar", action: cancelDraft)
+            .help("Devolver todas as cartas dos jogos montados (Esc)")
+        meldsButton
+        sortButton
+    }
+
+    private var sortButton: some View {
         Button {
             sortsByRank.toggle()
         } label: {
@@ -382,9 +439,10 @@ struct BuracoTableView: View {
                 Text(message).fontWeight(.semibold)
             } else {
                 // Durante a escolha, é o que falta fazer.
-                Text(placing == nil ? hint : choiceHint(for: chosen, targets))
-                    .fontWeight(placing == nil ? .regular : .semibold)
-                    .foregroundStyle(placing == nil ? Theme.quietInk : Theme.ink)
+                let isBusy = placing != nil || building != nil
+                Text(placing != nil ? choiceHint(for: chosen, targets) : building.map(draftHint) ?? hint)
+                    .fontWeight(isBusy ? .semibold : .regular)
+                    .foregroundStyle(isBusy ? Theme.ink : Theme.quietInk)
             }
         }
         .font(.system(size: 12))
@@ -394,15 +452,26 @@ struct BuracoTableView: View {
 
     /// O que falta para as cartas entrarem na mesa.
     private func choiceHint(for cards: [Card], _ targets: Set<BuracoRules.Target>) -> String {
-        let top = state.phase == .draw ? state.pile.last : nil
+        let top = needsTop ? state.pile.last : nil
         let melds = targets.count { $0 != .new }
         if let top, cards.isEmpty, !actions.topGoesAlone {
             return "Selecione o que vai com \(top.name) e clique \(melds == 0 ? "no +" : "no jogo que recebe")."
         }
         if targets.isEmpty { return "Essas cartas não servem\(top.map { " com \($0.name)" } ?? ""). Troque a seleção." }
-        if melds == 0 { return "Clique no + para baixar um jogo novo." }
+        if melds == 0 {
+            return state.needsOpening(team: 0) ? "Clique no + para montar esse jogo." : "Clique no + para baixar um jogo novo."
+        }
         return (melds == 1 ? "Clique no jogo realçado" : "Clique em um dos jogos realçados")
             + (targets.contains(.new) ? ", ou no + para um jogo novo." : ".")
+    }
+
+    /// Quanto a montagem soma e o que falta para confirmar.
+    private func draftHint(_ draft: BuracoRules.Draft) -> String {
+        if draft.needsTop, let top = draft.top { return "Selecione o que vai com \(top.name) e clique no +." }
+        if draft.missing > 0 {
+            return "Somam \(tally(draft.points)) de \(tally(state.options.openingMinimum)) pontos. Selecione outro jogo e clique no +."
+        }
+        return "Somam \(tally(draft.points)) pontos. Confirme, ou clique em um jogo montado para desfazê-lo."
     }
 
     private var hint: String {
@@ -447,4 +516,11 @@ struct BuracoTableView: View {
             .animation(reduceMotion ? nil : .smooth, value: isSheetHidden)
         }
     }
+}
+
+extension BuracoRules.Draft {
+    /// O que a confirmação faz, no botão e no aviso.
+    var confirmation: String { top == nil ? "Baixar os jogos" : "Levar o lixo" }
+    /// A carta de cima do lixo está em um dos jogos montados.
+    var usesTop: Bool { top != nil && !needsTop }
 }

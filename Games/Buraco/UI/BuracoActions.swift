@@ -7,6 +7,8 @@ enum BuracoAttempt {
     case move(BuracoRules.Move)
     /// As cartas servem em mais de um lugar, ou falta dizer quais: o jogador escolhe na mesa. O texto, se há um, diz por quê.
     case choose(String?)
+    /// Os jogos montados mudaram; ainda não é uma jogada.
+    case build(BuracoRules.Draft)
     case refused(String)
 }
 
@@ -19,6 +21,11 @@ struct BuracoActions {
     typealias Target = BuracoRules.Target
 
     let state: BuracoRules.State
+    /// Os jogos já montados para a primeira baixada, se há algum.
+    var draft: BuracoRules.Draft?
+
+    /// A montagem em andamento ou uma vazia, se a mesa pede um mínimo agora.
+    private var opening: BuracoRules.Draft? { draft ?? BuracoRules.Draft(in: state) }
 
     private var hand: [Card] { state.hands[0] }
 
@@ -33,6 +40,7 @@ struct BuracoActions {
     func draw() -> BuracoAttempt {
         if let refusal = refusalOutOfTurn { return .refused(refusal) }
         guard state.phase == .draw else { return .refused("Você já comprou nesta vez.") }
+        if draft != nil { return .refused("Leve o lixo ou cancele os jogos montados antes de comprar.") }
         return attempt(.draw, else: "O monte está vazio.")
     }
 
@@ -42,12 +50,14 @@ struct BuracoActions {
         guard state.phase == .draw else { return .refused("O lixo só pode ser levado antes de comprar.") }
         guard let top = state.pile.last else { return .refused("O lixo está vazio.") }
         if state.options.pile == .open { return attempt(.takePile([]), else: "Não dá para levar o lixo agora.") }
+        if let opening { return build(cards, into: target, in: opening) }
         if cards.isEmpty {
             let moves = BuracoRules.pileMoves(in: state).filter { target == nil || Self.target(of: $0) == target }
             if let target {
-                if moves.count == 1 { return .move(moves[0]) }
-                if moves.count > 1 {
-                    return .choose("Há mais de um jeito: selecione as cartas que vão com \(top.name)\(target == .new ? "" : " nesse jogo").")
+                // Um clique no jogo que aceita a carta de cima sozinha já é a escolha. Se falta outra da mão, quem diz qual é o jogador.
+                if let attempt = place([], into: target) { return attempt }
+                if !moves.isEmpty {
+                    return .choose("Selecione as cartas que vão com \(top.name)\(target == .new ? "" : " nesse jogo").")
                 }
             } else if !moves.isEmpty {
                 // Mesmo com um jeito só: sem nada escolhido, a carta nunca vai sozinha para um jogo.
@@ -61,40 +71,91 @@ struct BuracoActions {
             return attempt
         }
         let used = cards + [top]
-        guard let plays = plays(for: used, into: target) else {
+        guard let play = play(for: used, into: target) else {
             return .refused("Essas cartas não formam jogo com a de cima do lixo (\(top.name)).")
         }
-        if !state.options.pileFitsMelds, plays.first?.onto != nil {
+        if !state.options.pileFitsMelds, play.onto != nil {
             return .refused("Nesta mesa a carta de cima só pode abrir um jogo novo.")
         }
-        if state.options.pileNeedsHandCard, cards.isEmpty, let onto = plays.first?.onto,
+        if state.options.pileNeedsHandCard, cards.isEmpty, let onto = play.onto,
            state.melds[0][onto].adding([top], options: state.options) != nil {
             return .refused("A carta de cima (\(top.name)) precisa ir com outra da sua mão, no mesmo jogo.")
         }
-        return .refused(explain(plays, using: used, available: hand.count + 1, gaining: state.pile.count - 1))
+        return .refused(explain([play], using: used, available: hand.count + 1, gaining: state.pile.count - 1))
     }
 
     /// Baixa as cartas escolhidas: em `target` ou, sem ele, no único lugar possível. Com mais de um, o jogador escolhe.
     /// Antes de comprar, com `takingPile`, é levar o lixo fechado com elas.
     func lay(_ cards: [Card], into target: Target? = nil, takingPile: Bool = true) -> BuracoAttempt {
         if let refusal = refusalOutOfTurn { return .refused(refusal) }
-        if case .meld(let index) = target, !state.melds[0].indices.contains(index) {
+        if case .meld(let index) = target, !(draft?.melds ?? state.melds[0]).indices.contains(index) {
             return .refused("Não há jogo com o número \(index + 1).")
         }
-        if state.phase == .draw, takingPile, state.options.pile == .closed, !state.pile.isEmpty { return takePile(with: cards, into: target) }
+        if state.phase == .draw, takingPile || draft != nil, state.options.pile == .closed, !state.pile.isEmpty { return takePile(with: cards, into: target) }
         guard state.phase == .play else { return .refused("Compre ou leve o lixo antes de baixar.") }
+        if let opening { return build(cards, into: target, in: opening) }
         guard !cards.isEmpty else {
             return .refused(target == nil || target == .new
                 ? "Selecione as cartas para baixar." : "Selecione as cartas para acrescentar a esse jogo.")
         }
         if let attempt = place(cards, into: target) { return attempt }
-        guard let plays = plays(for: cards, into: target) else { return .refused(invalidMeld(cards, into: target)) }
-        return .refused(explain(plays, using: cards, available: hand.count, gaining: 0))
+        guard let play = play(for: cards, into: target) else { return .refused(invalidMeld(cards, into: target)) }
+        return .refused(explain([play], using: cards, available: hand.count, gaining: 0))
     }
+
+    // MARK: Primeira baixada com mínimo
+
+    /// Põe as cartas em um jogo montado. Um jogo que sozinho já soma o mínimo é baixado na hora; quando é preciso mais de
+    /// um, nada acontece na partida até `confirm`. Sem cartas, um jogo montado volta para a mão.
+    private func build(_ cards: [Card], into target: Target?, in opening: BuracoRules.Draft) -> BuracoAttempt {
+        if cards.isEmpty {
+            if case .meld(let index) = target, opening.melds.indices.contains(index) { return .build(opening.removing(index)) }
+            if opening.needsTop, let top = opening.top {
+                return opening.canUseTop
+                    ? .choose(nil) : .refused("A carta de cima (\(top.name)) não forma jogo com as da sua mão.")
+            }
+            return target == nil && draft != nil ? confirm() : .refused("Selecione as cartas para baixar.")
+        }
+        let places = places(for: cards, in: opening)
+        if target == nil, places.count > 1 { return .choose(nil) }
+        guard let next = places.first(where: { target == nil || $0.target == target })?.next else {
+            return .refused(opening.needsTop
+                ? "Essas cartas não formam um jogo com a de cima do lixo (\(opening.top!.name))."
+                : invalidMeld(cards, into: target))
+        }
+        if draft == nil, let move = next.move { return .move(move) }
+        return .build(next)
+    }
+
+    /// Onde as cartas cabem entre os jogos montados, e como eles ficam.
+    private func places(for cards: [Card], in opening: BuracoRules.Draft) -> [(target: Target, next: BuracoRules.Draft)] {
+        let targets = [(Target.new, Int?.none)] + opening.melds.indices.map { (.meld($0), $0) }
+        return targets.compactMap { target, index in opening.adding(cards, to: index).map { (target, $0) } }
+    }
+
+    /// Baixa o que foi montado e, antes de comprar, leva o lixo.
+    func confirm() -> BuracoAttempt {
+        if let refusal = refusalOutOfTurn { return .refused(refusal) }
+        guard let draft else { return .refused("Selecione as cartas para baixar.") }
+        if let move = draft.move { return .move(move) }
+        if draft.needsTop, let top = draft.top { return .refused("Falta usar a carta de cima do lixo (\(top.name)).") }
+        if draft.missing > 0 {
+            return .refused("Faltam \(tally(draft.missing)) pontos: a primeira baixada precisa somar \(tally(state.options.openingMinimum)).")
+        }
+        let takes = draft.top != nil
+        return .refused(explain(draft.plays, using: draft.melds.flatMap(\.cards), available: hand.count + (takes ? 1 : 0),
+                                gaining: takes ? state.pile.count - 1 : 0))
+    }
+
+    // MARK: Lugares
 
     /// Os lugares que recebem as cartas escolhidas agora, para realçar na mesa.
     func targets(for cards: [Card]) -> Set<Target> {
         guard refusalOutOfTurn == nil else { return [] }
+        if let opening {
+            if cards.isEmpty { return opening.needsTop && opening.canUseTop ? [.new] : [] }
+            return Set(places(for: cards, in: opening).map(\.target))
+        }
         if cards.isEmpty, state.phase == .draw { return Set(BuracoRules.pileMoves(in: state).compactMap(Self.target)) }
         return Set(BuracoRules.destinations(for: cards, in: state).map(\.target))
     }
@@ -110,12 +171,11 @@ struct BuracoActions {
     }
 
     /// A jogada que se tentou, para explicar por que ela não vale.
-    private func plays(for cards: [Card], into target: Target?) -> [BuracoRules.Play]? {
-        switch target {
-        case nil: BuracoRules.plays(for: cards, in: state)
-        case .new: BuracoRules.newMelds(for: cards, in: state)
-        case .meld(let index): [BuracoRules.Play(cards, onto: index)]
-        }
+    private func play(for cards: [Card], into target: Target?) -> BuracoRules.Play? {
+        if case .meld(let index) = target { return BuracoRules.Play(cards, onto: index) }
+        if Meld.arrange(cards, options: state.options) != nil { return BuracoRules.Play(cards) }
+        guard target == nil else { return nil }
+        return state.melds[0].firstIndex { $0.adding(cards, options: state.options) != nil }.map { BuracoRules.Play(cards, onto: $0) }
     }
 
     /// Onde a jogada de levar o lixo põe a carta de cima.
@@ -126,6 +186,7 @@ struct BuracoActions {
 
     func discard(_ cards: [Card]) -> BuracoAttempt {
         if let refusal = refusalOutOfTurn { return .refused(refusal) }
+        if draft != nil { return .refused("Confirme ou cancele os jogos montados primeiro.") }
         guard state.phase == .play else { return .refused("Compre ou leve o lixo antes de descartar.") }
         guard cards.count == 1, let card = cards.first else {
             return .refused("Selecione uma única carta para descartar.")
@@ -145,6 +206,7 @@ struct BuracoActions {
            Set(naturals.map(\.suit)).count > 1 {
             return "Essa trinca não vale nesta mesa."
         }
+        if cards.count >= 6 { return "Essas cartas não formam um jogo só. Baixe um jogo de cada vez." }
         if cards.count >= 3 { return "Essas cartas não formam um jogo\(target == .new ? " novo" : "")." }
         return target == .new
             ? "Um jogo novo precisa de três cartas."
@@ -165,12 +227,6 @@ struct BuracoActions {
                     return invalidMeld(play.cards)
                 }
                 melds.append(meld)
-            }
-        }
-        if state.needsOpening(team: 0) {
-            let points = state.options.points(used)
-            if points < state.options.openingMinimum {
-                return "A primeira baixada precisa somar \(tally(state.options.openingMinimum)) pontos; essa soma \(tally(points))."
             }
         }
         let remaining = available - used.count + gaining

@@ -67,12 +67,13 @@ Em **Novo jogo**, nos botões **Jogos…**, **Batida…** e **Pontos…**. Mudar
 ## Controles
 
 - Clique no monte para comprar. Clique nas cartas da mão para selecionar.
-- Clique no lixo para levá-lo. No lixo fechado, selecione as cartas da mão que vão com a de cima, antes ou depois do clique, e clique no jogo que recebe. Outro clique no lixo, sem nada selecionado, desiste.
+- Clique no lixo para levá-lo. No lixo fechado, selecione as cartas da mão que vão com a de cima, antes ou depois do clique, e clique no jogo que recebe ou no **+**. Outro clique no lixo, sem nada selecionado, desiste.
 - Depois de comprar, clique no lixo (ou arraste uma carta até ele) para descartar.
 - **Baixar**: botão, ou arraste até a sua área. Para aumentar um jogo, clique nele ou arraste até ele. Se as cartas servem em mais de um lugar, os possíveis ficam realçados e você escolhe: um jogo, ou o **+** para um novo.
+- Quando a **primeira baixada** pede um mínimo, monte um jogo de cada vez: ele fica tracejado, com a soma à vista. Um clique em um jogo montado o desfaz. **Levar o lixo** ou **Baixar os jogos** confirma, e **Cancelar** devolve tudo.
 - **Ver jogos** (ou **V**) mostra de perto os jogos dos dois lados. Um clique em um jogo do adversário também, ou em um seu sem nada selecionado.
 - Teclado: **← →** movem o cursor, **Espaço** seleciona, **C** compra, **L** leva o lixo, **B** baixa, **D** descarta.
-- **1 a 9** põem a seleção no jogo com esse número, **N** baixa um jogo novo, **Esc** limpa e **Return** começa a próxima rodada.
+- **1 a 9** põem a seleção no jogo com esse número, **N** baixa um jogo novo, **Esc** limpa a seleção e depois cancela a montagem. **Return** confirma a montagem e começa a próxima rodada.
 
 ## Opções
 

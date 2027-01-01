@@ -372,9 +372,8 @@ private let stableHand = [31, 95, 23, 106, 84, 104, 82, 85, 94, 86, 30]
         }
         // Dois jogos de uma vez somam: 40 dos quatro de copas e 45 dos ases.
         let selected = cards("9h 10h Jh Qh As Ad Ac")
-        let plays = try #require(BuracoRules.plays(for: selected, in: state(750)))
-        #expect(plays.count == 2)
-        let opened = try #require(try state(750).after(.lay(plays)))
+        #expect(Meld.arrange(selected, options: Options()) == nil)
+        let opened = try #require(try state(750).after(.lay([Play(cards("9h 10h Jh Qh")), Play(cards("As Ad Ac"))])))
         #expect(opened.after(lay("Kd Ks Kc")) != nil)
     }
 }

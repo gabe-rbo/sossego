@@ -64,7 +64,8 @@ struct BuracoLayout {
     private static func mortoWidth(_ metrics: CardMetrics) -> CGFloat { max(metrics.width * 1.45 + 10, 62) }
     private static func closedPileWidth(_ metrics: CardMetrics) -> CGFloat { max(metrics.width * 1.8, 56) }
 
-    init(state: BuracoRules.State, hand: [Card], size: CGSize) {
+    /// Com `hidesPile`, a carta de cima do lixo fechado está em um jogo montado, e a de baixo dela continua escondida.
+    init(state: BuracoRules.State, hand: [Card], size: CGSize, hidesPile: Bool = false) {
         let fit = Self.fit(state: state, size: size)
         metrics = fit.metrics
         let width = size.width
@@ -87,7 +88,7 @@ struct BuracoLayout {
             }
             y += height + 6
         }
-        addCenter(state: state, x: centerX, y: y, width: width)
+        addCenter(state: state, x: centerX, y: y, width: width, hidesPile: hidesPile)
         y += height + Self.captionHeight + 4
 
         // Os dois painéis de jogos. A folga vai mais para o do jogador, onde se solta.
@@ -145,7 +146,7 @@ struct BuracoLayout {
             text: CGRect(x: stack.maxX + 5, y: y, width: max(40, textWidth), height: metrics.height)))
     }
 
-    private mutating func addCenter(state: BuracoRules.State, x: CGFloat, y: CGFloat, width: CGFloat) {
+    private mutating func addCenter(state: BuracoRules.State, x: CGFloat, y: CGFloat, width: CGFloat, hidesPile: Bool) {
         let (cardWidth, height) = (metrics.width, metrics.height)
         stockFrame = CGRect(x: x, y: y, width: Self.stockWidth(metrics), height: height)
         zones.append(CardZone(.stock, frame: stockFrame, symbol: state.stock.isEmpty ? "xmark" : nil, label: "Monte"))
@@ -169,7 +170,7 @@ struct BuracoLayout {
         } else {
             for (index, card) in state.pile.enumerated() {
                 add(card, at: CGPoint(x: pileX + CGFloat(index) * 0.1, y: y),
-                    faceUp: index == state.pile.count - 1, place: .pile)
+                    faceUp: index == state.pile.count - 1 && !hidesPile, place: .pile)
             }
             pileFrame = CGRect(x: pileX, y: y, width: min(room, Self.closedPileWidth(metrics)), height: height)
         }

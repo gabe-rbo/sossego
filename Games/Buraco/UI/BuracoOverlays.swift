@@ -15,6 +15,7 @@ extension View {
 /// Os painéis atrás dos jogos de cada lado, com o placar no título.
 struct BuracoAreas: View {
     let state: BuracoRules.State
+    var draft: BuracoRules.Draft?
     let layout: BuracoLayout
 
     var body: some View {
@@ -44,6 +45,9 @@ struct BuracoAreas: View {
             $0 + state.options.points($1.cards) + $1.bonus(state.options)
         }
         var parts = [names.melds(of: team)]
+        if team == 0, let draft {
+            return "\(parts[0]) · montando: \(tally(draft.points)) de \(tally(state.options.openingMinimum)) pontos"
+        }
         if points > 0 { parts.append("\(tally(points)) na mesa") }
         if state.tookMorto[team] { parts.append("pegou o morto") }
         if state.needsOpening(team: team) { parts.append("primeira baixada: \(state.options.openingMinimum)") }
@@ -85,6 +89,8 @@ struct WildRing: View {
 /// Etiquetas, contagens, nomes e o cursor. Nada aqui recebe cliques: a mesa é quem os trata.
 struct BuracoOverlays: View {
     let state: BuracoRules.State
+    /// Os jogos montados e ainda não baixados. Eles já estão em `state`, que aqui é só o desenho.
+    let draft: BuracoRules.Draft?
     let layout: BuracoLayout
     let showsNumbers: Bool
     /// Os lugares que podem receber as cartas escolhidas, enquanto o jogador decide.
@@ -116,7 +122,8 @@ struct BuracoOverlays: View {
         let labels = box.meld.labels(isStacked: BuracoLayout.stacksPills(layout.metrics), options: state.options)
         let number = box.team == 0 && showsNumbers && box.index < 9
         let isTarget = box.team == 0 && targets.contains(.meld(box.index))
-        let label = "\(box.team == 0 ? "Jogo \(box.index + 1)" : "Jogo adversário"): "
+        let isDraft = box.team == 0 && draft != nil
+        let label = "\(box.team == 0 ? "Jogo \(box.index + 1)\(isDraft ? " montado, ainda não baixado" : "")" : "Jogo adversário"): "
             + box.meld.spokenDescription(state.options)
         return Color.clear
             .overlay(alignment: .topLeading) {
@@ -125,7 +132,7 @@ struct BuracoOverlays: View {
                         .placed(in: wild.offsetBy(dx: -box.frame.minX, dy: -box.frame.minY))
                 }
             }
-            .overlay { if isTarget { targetRing.padding(-2) } }
+            .overlay { if isTarget { targetRing.padding(-2) } else if isDraft { draftRing.padding(-2) } }
             .overlay(alignment: .bottomLeading) {
                 VStack(alignment: .leading, spacing: 1) {
                     ForEach(labels.indices, id: \.self) { index in
@@ -157,6 +164,12 @@ struct BuracoOverlays: View {
     private var targetRing: some View {
         RoundedRectangle(cornerRadius: layout.metrics.cornerRadius + 2, style: .continuous)
             .strokeBorder(Theme.selection, lineWidth: 3)
+    }
+
+    /// Tracejado: o jogo está montado, mas ainda não foi baixado.
+    private var draftRing: some View {
+        RoundedRectangle(cornerRadius: layout.metrics.cornerRadius + 2, style: .continuous)
+            .strokeBorder(Theme.ink, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
     }
 
     private func badge(_ badge: BuracoLayout.Badge) -> some View {
@@ -223,6 +236,7 @@ struct BuracoOverlays: View {
     }
 
     private var pileLabel: String {
+        if draft?.usesTop == true { return "Lixo, a carta de cima está em um jogo montado" }
         guard let top = state.pile.last else { return "Lixo vazio" }
         return "Lixo, \(BuracoNames.cards(state.pile.count)), em cima \(top.name)"
     }

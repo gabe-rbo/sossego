@@ -1,46 +1,9 @@
 import CardCore
 
 extension BuracoRules {
-    /// Como baixar exatamente as cartas escolhidas: um jogo novo, o aumento de um jogo da mesa ou vários
-    /// jogos novos de uma vez. Não confere se a jogada inteira é legal; isso é de `applying`.
-    public static func plays(for cards: [Card], in state: State) -> [Play]? {
-        guard !cards.isEmpty else { return nil }
-        if Meld.arrange(cards, options: state.options) != nil { return [Play(cards)] }
-        let melds = state.melds[state.team]
-        if let index = melds.firstIndex(where: { $0.adding(cards, options: state.options) != nil }) {
-            return [Play(cards, onto: index)]
-        }
-        return partition(cards, options: state.options).map { $0.map { Play($0) } }
-    }
-
-    /// Divide as cartas em jogos válidos sem sobrar nenhuma. Limitado a 14 cartas, o que basta para uma mão.
-    static func partition(_ cards: [Card], options: BuracoOptions) -> [[Card]]? {
-        guard (6...14).contains(cards.count) else { return nil }
-        var failed = Set<Int>()
-        func pick(_ mask: Int) -> [Card] { cards.indices.filter { mask >> $0 & 1 == 1 }.map { cards[$0] } }
-        func solve(_ rest: Int) -> [[Card]]? {
-            if rest == 0 { return [] }
-            if rest.nonzeroBitCount < 3 || failed.contains(rest) { return nil }
-            let first = rest & -rest
-            let others = rest ^ first
-            // Todos os subconjuntos que contêm a primeira carta, dos maiores para os menores.
-            var subset = others
-            while true {
-                let group = subset | first
-                if group.nonzeroBitCount >= 3, Meld.arrange(pick(group), options: options) != nil,
-                   let tail = solve(rest ^ group) { return [pick(group)] + tail }
-                if subset == 0 { break }
-                subset = (subset - 1) & others
-            }
-            failed.insert(rest)
-            return nil
-        }
-        return solve((1 << cards.count) - 1)
-    }
-
     /// Onde cartas escolhidas podem entrar na mesa.
     public enum Target: Hashable, Sendable {
-        /// Um jogo novo, ou vários de uma vez.
+        /// Um jogo novo.
         case new
         /// Um jogo já baixado do próprio lado.
         case meld(Int)
@@ -53,7 +16,8 @@ extension BuracoRules {
     }
 
     /// Todos os lugares em que as cartas escolhidas podem entrar agora, só com jogadas legais. Antes de comprar,
-    /// com o lixo fechado, a carta de cima vai junto. Com mais de um lugar, quem escolhe é o jogador.
+    /// com o lixo fechado, a carta de cima vai junto. Com mais de um lugar, quem escolhe é o jogador. Quando a primeira
+    /// baixada pede um mínimo, quem junta os jogos é `Draft`.
     public static func destinations(for cards: [Card], in state: State) -> [Destination] {
         let all: [Card]
         switch state.phase {
@@ -64,23 +28,11 @@ extension BuracoRules {
             all = cards + [top]
         }
         guard !all.isEmpty else { return [] }
-        func destination(_ target: Target, _ plays: [Play]) -> Destination? {
-            let move: Move = state.phase == .draw ? .takePile(plays) : .lay(plays)
+        let targets = [(Target.new, Play(all))] + state.melds[state.team].indices.map { (.meld($0), Play(all, onto: $0)) }
+        return targets.compactMap { target, play in
+            let move: Move = state.phase == .draw ? .takePile([play]) : .lay([play])
             return applying(move, to: state) == nil ? nil : Destination(target: target, move: move)
         }
-        let new = newMelds(for: all, in: state).flatMap { destination(.new, $0) }
-        return [new].compactMap { $0 }
-            + state.melds[state.team].indices.compactMap { destination(.meld($0), [Play(all, onto: $0)]) }
-    }
-
-    /// Como baixar exatamente estas cartas só em jogos novos. Ao levar o lixo, o da carta de cima vem primeiro.
-    public static func newMelds(for cards: [Card], in state: State) -> [Play]? {
-        if Meld.arrange(cards, options: state.options) != nil { return [Play(cards)] }
-        guard var groups = partition(cards, options: state.options) else { return nil }
-        if state.phase == .draw, let top = state.pile.last, let first = groups.firstIndex(where: { $0.contains(top) }) {
-            groups.swapAt(0, first)
-        }
-        return groups.map { Play($0) }
     }
 
     /// Todas as formas de levar o lixo com poucas cartas da mão: serve para avisar que dá e para sugerir.
@@ -94,8 +46,7 @@ extension BuracoRules {
         let cards = state.hands[state.turn] + [top]
         let groups = MeldFinder.newMelds(in: cards, options: state.options, using: top)
         if state.needsOpening(team: state.team) {
-            let others = MeldFinder.newMelds(in: state.hands[state.turn], options: state.options)
-            moves += openings(startingWith: groups, others: others, in: state).map(Move.takePile)
+            moves += openings(startingWith: groups, in: state).map(Move.takePile)
         } else {
             moves += groups.map { .takePile([Play($0)]) }
         }
@@ -155,24 +106,35 @@ extension BuracoRules {
         let hand = state.hands[state.turn]
         let groups = MeldFinder.newMelds(in: hand, options: state.options)
         if state.needsOpening(team: state.team) {
-            return openings(startingWith: groups, others: groups, in: state).map(Move.lay)
+            return openings(startingWith: groups, in: state).map(Move.lay)
         }
         return groups.map { .lay([Play($0)]) } + state.melds[state.team].indices.flatMap { index in
             extensions(of: index, with: hand, in: state).map { .lay([$0]) }
         }
     }
 
-    /// Junta jogos sem cartas em comum até somar o mínimo da primeira baixada.
-    private static func openings(startingWith firsts: [[Card]], others: [[Card]], in state: State) -> [[Play]] {
-        let ranked = others.map { (cards: $0, points: state.options.points($0)) }.sorted { $0.points > $1.points }
+    /// Completa cada jogo com outros da mão até somar o mínimo da primeira baixada. Os jogos seguintes são procurados só
+    /// nas cartas que sobram: assim cada um usa o seu curinga.
+    private static func openings(startingWith firsts: [[Card]], in state: State) -> [[Play]] {
+        let options = state.options
         return firsts.compactMap { first in
-            var plays = [Play(first)], used = Set(first), points = state.options.points(first)
-            for group in ranked where points < state.options.openingMinimum && used.isDisjoint(with: group.cards) {
-                plays.append(Play(group.cards))
-                used.formUnion(group.cards)
-                points += group.points
+            // Uma busca sem saída não pode segurar o computador.
+            var budget = 30
+            func complete(_ groups: [[Card]], rest: [Card], points: Int) -> [[Card]]? {
+                if points >= options.openingMinimum { return groups }
+                guard budget > 0 else { return nil }
+                budget -= 1
+                let found = MeldFinder.newMelds(in: rest, options: options)
+                guard points + options.points(Set(found.joined())) >= options.openingMinimum else { return nil }
+                let ranked = found.map { (cards: $0, points: options.points($0)) }.sorted { $0.points > $1.points }
+                for group in ranked {
+                    let left = rest.filter { !group.cards.contains($0) }
+                    if let all = complete(groups + [group.cards], rest: left, points: points + group.points) { return all }
+                }
+                return nil
             }
-            return points >= state.options.openingMinimum ? plays : nil
+            let rest = state.hands[state.turn].filter { !first.contains($0) }
+            return complete([first], rest: rest, points: options.points(first))?.map { Play($0) }
         }
     }
 }
