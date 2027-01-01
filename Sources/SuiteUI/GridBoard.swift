@@ -8,7 +8,10 @@ public struct GridMetrics: Equatable, Sendable {
     /// Lado de uma célula, sempre em pontos inteiros para as linhas ficarem nítidas.
     public let cell: CGFloat
 
-    public init(size: GridSize, fitting available: CGSize, maximumCell: CGFloat) {
+    /// O tabuleiro enche a janela, até em tela cheia. O limite só evita casas enormes nos tabuleiros de poucas casas.
+    public static let largestCell: CGFloat = 160
+
+    public init(size: GridSize, fitting available: CGSize, maximumCell: CGFloat = GridMetrics.largestCell) {
         self.size = size
         let side = min(available.width / CGFloat(size.columns), available.height / CGFloat(size.rows))
         cell = max(1, min(maximumCell, side).rounded(.down))
@@ -103,7 +106,7 @@ public struct GridBoard<Overlay: View>: View {
     ///   - overlay: peças que precisam de animação própria, posicionadas com `GridMetrics`.
     public init(
         size: GridSize,
-        maximumCell: CGFloat = 64,
+        maximumCell: CGFloat = GridMetrics.largestCell,
         cursorStart: GridPoint = GridPoint(0, 0),
         label: @escaping (GridPoint) -> String,
         onPointer: @escaping (GridPointerEvent) -> Void,
@@ -215,7 +218,7 @@ public struct GridBoard<Overlay: View>: View {
 extension GridBoard where Overlay == EmptyView {
     public init(
         size: GridSize,
-        maximumCell: CGFloat = 64,
+        maximumCell: CGFloat = GridMetrics.largestCell,
         cursorStart: GridPoint = GridPoint(0, 0),
         label: @escaping (GridPoint) -> String,
         onPointer: @escaping (GridPointerEvent) -> Void,

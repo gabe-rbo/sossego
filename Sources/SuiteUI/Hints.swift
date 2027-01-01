@@ -45,11 +45,14 @@ public final class HintAssistant<R: GameRules, Hint: PuzzleHint> where Hint.Move
 }
 
 extension View {
-    /// Explicação da dica embaixo do tabuleiro. Use no tabuleiro, com `hintButton` na moldura.
+    /// Explicação da dica embaixo do tabuleiro, ou ao lado em janela larga. Use no tabuleiro, com `hintButton` na
+    /// moldura. Passe `goesBeside: false` quando o jogo usa a largura toda, como uma mesa de cartas.
     ///
     /// Destacar as casas da dica é com o jogo, a partir de `assistant.hint`.
-    public func hints<R: GameRules, Hint: PuzzleHint>(_ assistant: HintAssistant<R, Hint>) -> some View {
-        modifier(HintsModifier(assistant: assistant))
+    public func hints<R: GameRules, Hint: PuzzleHint>(
+        _ assistant: HintAssistant<R, Hint>, goesBeside: Bool = true
+    ) -> some View {
+        modifier(HintsModifier(assistant: assistant, goesBeside: goesBeside))
     }
 
     /// Botão Dica na barra de ferramentas. Use por fora de `GameScaffold`, para ficar com os botões do jogo.
@@ -66,26 +69,39 @@ extension View {
 
 private struct HintsModifier<R: GameRules, Hint: PuzzleHint>: ViewModifier where Hint.Move == R.Move {
     let assistant: HintAssistant<R, Hint>
+    let goesBeside: Bool
 
+    private let column: CGFloat = 196
+    private let strip: CGFloat = 56
+
+    /// Espaço fixo: a dica não cobre casas nem muda o tamanho do tabuleiro. Ela fica embaixo, e em janela larga vai
+    /// para o lado, onde não toma altura do tabuleiro. A mesma folga do outro lado deixa o tabuleiro no meio.
     func body(content: Content) -> some View {
-        VStack(spacing: 8) {
+        GeometryReader { space in
+            let isBeside = goesBeside && space.size.width - 2 * (column + 12) >= space.size.height * 1.2
             content
-            // Espaço fixo: a dica não cobre casas nem muda o tamanho do tabuleiro.
-            ZStack {
-                if let hint = assistant.hint {
-                    Text(hint.explanation)
-                        .font(.callout)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.85)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 8)
-                        .glassEffect(.regular, in: .capsule)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, isBeside ? column + 12 : 0)
+                .padding(.bottom, isBeside ? 0 : strip + 8)
+                .overlay(alignment: isBeside ? .trailing : .bottom) {
+                    if let hint = assistant.hint {
+                        explanation(hint, isBeside: isBeside)
+                            .frame(width: isBeside ? column : nil, height: isBeside ? nil : strip)
+                    }
                 }
-            }
-            .frame(height: 56)
         }
         .onChange(of: assistant.state) { assistant.clear() }
         .onDisappear { assistant.clear() }
+    }
+
+    private func explanation(_ hint: Hint, isBeside: Bool) -> some View {
+        Text(hint.explanation)
+            .font(.callout)
+            .multilineTextAlignment(.center)
+            .lineLimit(isBeside ? 14 : 3)
+            .minimumScaleFactor(0.85)
+            .padding(.horizontal, isBeside ? 12 : 18)
+            .padding(.vertical, isBeside ? 12 : 8)
+            .glassEffect(.regular, in: .rect(cornerRadius: isBeside ? 16 : 28))
     }
 }

@@ -234,6 +234,9 @@ Você passa o subtítulo (`caption`), o texto do fim (`result`), o tabuleiro (`b
   um nome tem até 18 letras.
 - Botões empilhados têm a mesma largura e alinham com o que está em cima e embaixo.
 - A frase da biblioteca (`tagline`) cabe em duas linhas do menor cartão.
+- O jogo cresce com a janela, até a tela cheia: tabuleiro, cartas e peças seguem o espaço disponível, sem um limite
+  fixo pequeno (`GridMetrics.largestCell` é só para tabuleiros de poucas casas). Em janela larga, botões e textos de
+  apoio vão para o lado do tabuleiro, para não tomar a altura dele, e letras e traços do tabuleiro crescem junto.
 - Olhe fotos da tela em 760 × 560, no tamanho comum e em tela cheia, no claro e no escuro, no começo e no fim da
   partida, com nomes compridos e números grandes. `LegibilityTests` pega parte disso; o resto só se vê olhando.
 

@@ -17,8 +17,6 @@ struct LibraryView: View {
     @State private var path = UserDefaults.standard.string(forKey: "AbrirJogo").map { [$0] } ?? []
     @State private var search = ""
     @State private var columns = NavigationSplitViewVisibility.all
-    /// A janela é estreita para as estantes e um jogo lado a lado.
-    @State private var isNarrow = false
     /// As estantes foram recolhidas pelo app, e não por quem joga.
     @State private var hasTucked = false
     /// Jogos com partida em andamento, do mais recente para o mais antigo.
@@ -64,8 +62,7 @@ struct LibraryView: View {
             }
         }
         .onGeometryChange(for: Bool.self) { $0.size.width < Self.roomyWidth } action: {
-            isNarrow = $0
-            tuck()
+            if $0 { tuck() }
         }
         .onChange(of: path.isEmpty) { tuck() }
         .onChange(of: shelf) {
@@ -101,16 +98,19 @@ struct LibraryView: View {
         .onChange(of: canAnnounce, initial: true) { if canAnnounce { updates.announce() } }
         .task { await updates.watch() }
         .onChange(of: path) { refresh() }
-        .onAppear(perform: refresh)
+        .onAppear {
+            refresh()
+            tuck()
+        }
     }
 
     private nonisolated static let roomyWidth: CGFloat = 1000
 
-    /// Na janela estreita, um jogo aberto fica com a largura toda; as estantes voltam com a biblioteca ou com a janela.
+    /// Um jogo aberto fica com a largura toda; as estantes voltam com a biblioteca. O botão da barra as mostra durante o
+    /// jogo, e elas ficam até a janela se estreitar.
     private func tuck() {
-        let wantsRoom = isNarrow && !path.isEmpty
-        if wantsRoom, columns != .detailOnly { (columns, hasTucked) = (.detailOnly, true) }
-        if !wantsRoom, hasTucked { (columns, hasTucked) = (.all, false) }
+        if !path.isEmpty, columns != .detailOnly { (columns, hasTucked) = (.detailOnly, true) }
+        if path.isEmpty, hasTucked { (columns, hasTucked) = (.all, false) }
     }
 
     /// Enquanto se digita o código, o aviso aparece ali mesmo.
