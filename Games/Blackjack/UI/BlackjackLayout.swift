@@ -39,7 +39,7 @@ struct BlackjackLayout {
         let rows = CGFloat((1..<max(2, state.seatCount)).map { others > 0 ? max(1, state.players[$0].hands.count) : 1 }.max()!)
         let fixed = Self.badgeHeight * (others > 0 ? 2 : 1) + Self.statusHeight + Self.controlsHeight + 3 * Self.tagSpace + 28
         let heights = others > 0 ? 3 + (max(2, rows) - 1) * Self.splitStep : 2.2
-        metrics = CardMetrics(width: max(36, min(112, (size.height - fixed) / (heights * 1.4), others > 0 ? column / 1.75 : 112)))
+        metrics = CardMetrics(width: max(36, min(200, (size.height - fixed) / (heights * 1.4), others > 0 ? column / 1.75 : 200)))
         let (width, height) = (metrics.width, metrics.height)
 
         controls = CGRect(x: 0, y: size.height - Self.controlsHeight, width: size.width, height: Self.controlsHeight)

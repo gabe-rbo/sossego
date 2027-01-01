@@ -30,7 +30,7 @@ struct SignpostBoardView: View {
         }
 
         return GridBoard(
-            size: state.board.size, maximumCell: 80,
+            size: state.board.size,
             label: label, onPointer: point, onKey: key, draw: painter.draw)
             .onChange(of: state.board) { (selected, drag) = (nil, nil) }
             // A dica usa as mesmas marcas da escolha.

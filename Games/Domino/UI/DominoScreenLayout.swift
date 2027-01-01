@@ -22,8 +22,8 @@ struct DominoScreenLayout {
     private static let spacing: CGFloat = 6
 
     init(size: CGSize, table seats: DominoOptions.Table) {
-        hand = max(24, min(50, size.height / 13, size.width / 15))
-        small = max(14, min(26, hand * 0.55))
+        hand = max(24, min(90, size.height / 13, size.width / 15))
+        small = max(14, min(46, hand * 0.55))
         let gap = Self.spacing
         let side = max(74, 2 * small + 18)
         let topHeight = Self.badgeHeight + 4 + 2 * small

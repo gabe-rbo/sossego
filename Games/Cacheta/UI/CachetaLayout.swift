@@ -32,7 +32,7 @@ struct CachetaLayout {
         let fixed = Self.badgeSize.height + Self.statusHeight + Self.controlsHeight + Self.labelHeight + 40
         // A mão, a carta do meio e meia altura da mão da frente.
         let byHeight = (size.height - fixed) / (2.65 * 1.4)
-        var cardWidth = min(112, byHeight, size.width / 7.8)
+        var cardWidth = min(200, byHeight, size.width / 7.8)
         if state.phase == .over, let win = state.result?.win {
             cardWidth = min(cardWidth, (size.width - Self.sideRoom(state).margin) / (Self.winWidth(win) + Self.sideRoom(state).cards))
         }

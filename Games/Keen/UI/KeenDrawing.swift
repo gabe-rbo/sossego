@@ -9,7 +9,7 @@ struct KeenLayout {
     let side: Int
     let cell: CGFloat
 
-    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = 80) {
+    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = GridMetrics.largestCell) {
         self.side = side
         cell = max(1, min(maximumCell, min(size.width, size.height) / CGFloat(side)).rounded(.down))
     }

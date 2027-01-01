@@ -33,7 +33,7 @@ struct CopasLayout {
         // A mão, a vaza (1,6 altura) e meia altura da mão da frente.
         let byHeight = (size.height - fixed) / (3.15 * 1.4)
         let byWidth = min(size.width / 7.4, (size.width - 2 * Self.badgeSize.width) / 4.4)
-        metrics = CardMetrics(width: max(40, min(108, byHeight, byWidth)))
+        metrics = CardMetrics(width: max(40, min(200, byHeight, byWidth)))
         let (width, height) = (metrics.width, metrics.height)
 
         // Embaixo: a mão, os botões e a frase.

@@ -22,7 +22,7 @@ struct BeltBoard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height, 32))
+            let unit = max(1, min(proxy.size.width / BeltState.width, proxy.size.height / BeltState.height))
             ZStack {
                 BeltSky(unit: unit).equatable()
                 Live(session) { state, progress in

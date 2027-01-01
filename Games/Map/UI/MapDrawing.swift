@@ -43,7 +43,7 @@ struct MapLayout {
         self.board = board
         self.outline = outline
         let width = available.width - 2 * Self.margin, height = available.height - 2 * Self.margin
-        unit = max(1, min(52, width / CGFloat(board.size.columns), height / CGFloat(board.size.rows)))
+        unit = max(1, min(GridMetrics.largestCell, width / CGFloat(board.size.columns), height / CGFloat(board.size.rows)))
     }
 
     var size: CGSize {
@@ -69,7 +69,7 @@ struct MapLayout {
 
     func center(_ region: Int) -> CGPoint { point(outline.centers[region].point) }
     /// Quanto cabe em volta do centro, até um tamanho confortável.
-    func room(_ region: Int) -> CGFloat { min(unit * outline.centers[region].room, 26) }
+    func room(_ region: Int) -> CGFloat { min(unit * outline.centers[region].room, max(26, unit * 0.5)) }
 }
 
 struct MapPainter {

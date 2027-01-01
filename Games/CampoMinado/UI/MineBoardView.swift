@@ -16,7 +16,6 @@ struct MineBoardView: View {
         let painter = MinePainter(state: state, hint: hint, pressed: pressed)
         GridBoard(
             size: GridSize(rows: state.field.rows, columns: state.field.columns),
-            maximumCell: 40,
             label: label,
             onPointer: point,
             onKey: key,

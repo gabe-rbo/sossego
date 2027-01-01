@@ -243,7 +243,7 @@ struct SpiderLayout {
         let columns = CGFloat(SpiderRules.columnCount)
         let gapRatio: CGFloat = 0.12
         metrics = CardMetrics(width: min(
-            available.width / (columns + (columns - 1) * gapRatio), available.height / 5.6, 116))
+            available.width / (columns + (columns - 1) * gapRatio), available.height / 5.6))
         let gap = metrics.width * gapRatio
         let left = (available.width - columns * metrics.width - (columns - 1) * gap) / 2
         func x(_ column: Int) -> CGFloat { left + CGFloat(column) * (metrics.width + gap) }

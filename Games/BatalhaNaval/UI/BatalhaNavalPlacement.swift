@@ -31,38 +31,50 @@ struct BatalhaNavalPlacement: View {
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// A largura das frases e dos botões ao lado do mar.
+    private static let side: CGFloat = 200
+
     private var ships: [Ship] { state.seas[0].ships }
 
     var body: some View {
         GeometryReader { proxy in
             let margin = BatalhaNavalSeaFrame<EmptyView>.margin
-            let cell = max(1, min(56, (proxy.size.width - margin) / 10, (proxy.size.height - margin - 104) / 10)
+            // As frases e os botões ficam onde o mar perde menos: ao lado em janelas largas, embaixo nas altas.
+            let isWide = proxy.size.width - Self.side - 24 > proxy.size.height - 104
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 10))
+            let buttons = isWide ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            let cell = max(1, min(GridMetrics.largestCell, (proxy.size.width - margin - (isWide ? Self.side + 24 : 0)) / 10,
+                                  (proxy.size.height - margin - (isWide ? 0 : 104)) / 10)
                 .rounded(.down))
-            VStack(spacing: 10) {
+            layout {
                 BatalhaNavalSeaFrame(cell: cell) { board(cell) }
                     .modifier(Shake(animatableData: shakes))
-                VStack(spacing: 2) {
-                    Text(state.options.allowsTouching
-                        ? "Os navios podem se encostar, mas não se cruzar."
-                        : "Os navios não podem se encostar, nem na diagonal.")
-                    Text(warning ?? (held?.isDrag == false
-                        ? "Setas levam o navio, Espaço solta, R gira, Esc desiste."
-                        : "Arraste para mover e clique para girar."))
-                        .foregroundStyle(warning == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.error))
-                        .fontWeight(warning == nil ? .regular : .semibold)
+                VStack(spacing: isWide ? 20 : 10) {
+                    VStack(spacing: isWide ? 10 : 2) {
+                        Text(state.options.allowsTouching
+                            ? "Os navios podem se encostar, mas não se cruzar."
+                            : "Os navios não podem se encostar, nem na diagonal.")
+                        Text(warning ?? (held?.isDrag == false
+                            ? "Setas levam o navio, Espaço solta, R gira, Esc desiste."
+                            : "Arraste para mover e clique para girar."))
+                            .foregroundStyle(warning == nil ? AnyShapeStyle(Theme.quietInk) : AnyShapeStyle(Theme.error))
+                            .fontWeight(warning == nil ? .regular : .semibold)
+                    }
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(isWide ? 4 : 1)
+                    .minimumScaleFactor(0.85)
+                    buttons {
+                        Button("Sortear", systemImage: "shuffle") { session.play(.shuffle) }
+                            .buttonStyle(.action)
+                        Button("Começar a batalha", systemImage: "flag.fill") { session.play(.start) }
+                            .buttonStyle(.mainAction)
+                    }
+                    // Em uma sala, quem já está pronto espera o outro.
+                    .disabled(!session.acceptsInput)
+                    .controlSize(.large)
                 }
-                .font(.callout)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                HStack(spacing: 12) {
-                    Button("Sortear", systemImage: "shuffle") { session.play(.shuffle) }
-                        .buttonStyle(.action)
-                    Button("Começar a batalha", systemImage: "flag.fill") { session.play(.start) }
-                        .buttonStyle(.mainAction)
-                }
-                // Em uma sala, quem já está pronto espera o outro.
-                .disabled(!session.acceptsInput)
-                .controlSize(.large)
+                .frame(width: isWide ? Self.side : nil)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

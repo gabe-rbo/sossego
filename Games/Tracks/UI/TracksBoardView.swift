@@ -28,7 +28,7 @@ struct TracksBoardView: View {
         if let stroke, stroke.isDrag { painter.preview = changes(of: stroke) }
 
         return GeometryReader { proxy in
-            let metrics = GridMetrics(size: TracksPainter.grid(of: state.board), fitting: proxy.size, maximumCell: 64)
+            let metrics = GridMetrics(size: TracksPainter.grid(of: state.board), fitting: proxy.size)
             let side = metrics.cell
             GridBoard(
                 size: GridSize(rows: state.board.size.rows + 1, columns: state.board.size.columns + 1), maximumCell: side,

@@ -42,7 +42,7 @@ struct TrucoOverlays: View {
         .allowsHitTesting(false)
     }
 
-    private var tagSize: CGFloat { max(10, min(13, layout.metrics.width * 0.17)) }
+    private var tagSize: CGFloat { max(10, min(18, layout.metrics.width * 0.17)) }
 
     @ViewBuilder private func nickname(_ card: Card, in frame: CGRect) -> some View {
         if let name = state.options.nickname(card, vira: state.vira) {

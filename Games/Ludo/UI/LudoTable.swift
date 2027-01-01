@@ -41,7 +41,7 @@ struct LudoTable: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let cell = max(10, min(58, min(proxy.size.width, proxy.size.height - Self.bar - 10) / CGFloat(LudoGeometry.side))).rounded(.down)
+            let cell = max(10, min(GridMetrics.largestCell, min(proxy.size.width, proxy.size.height - Self.bar - 10) / CGFloat(LudoGeometry.side))).rounded(.down)
             let geometry = LudoGeometry(cell: cell, viewer: LudoBoard.arm(of: state.viewer, players: players), pieces: state.options.pieces)
             VStack(spacing: 10) {
                 board(geometry)
@@ -170,7 +170,7 @@ struct LudoTable: View {
                 }
             }
             Text(LudoText.name(seat, state))
-                .font(.system(size: max(11, min(17, cell * 0.44)), weight: .semibold, design: .rounded))
+                .font(.system(size: max(11, min(26, cell * 0.44)), weight: .semibold, design: .rounded))
                 .foregroundStyle(Color(light: 0x2B2720, dark: 0xFBF7EC))
                 .lineLimit(1)
                 .truncationMode(.tail)

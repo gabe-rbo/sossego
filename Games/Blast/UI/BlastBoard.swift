@@ -47,7 +47,7 @@ struct BlastBoard: View {
     private var field: some View {
         GeometryReader { proxy in
             let unit = max(8, floor(min(proxy.size.width / CGFloat(BlastRules.size.columns),
-                                        proxy.size.height / CGFloat(BlastRules.size.rows), 56)))
+                                        proxy.size.height / CGFloat(BlastRules.size.rows))))
             let drawing = BlastDrawing(unit: unit)
             ZStack {
                 Live(session) { state, _ in BlastGround(arena: state.arena, unit: unit).equatable() }

@@ -248,7 +248,7 @@ struct BuracoLayout {
 
     private static func gap(_ metrics: CardMetrics) -> CGFloat { max(6, metrics.width * 0.18) }
 
-    static func pillSize(_ metrics: CardMetrics) -> CGFloat { max(10, min(13, metrics.width * 0.2)) }
+    static func pillSize(_ metrics: CardMetrics) -> CGFloat { max(10, min(18, metrics.width * 0.2)) }
     /// Com cartas baixas, as duas etiquetas de uma canastra suja cobririam o índice: vira uma só.
     static func stacksPills(_ metrics: CardMetrics) -> Bool { metrics.height >= pillSize(metrics) * 5 }
 
@@ -298,7 +298,7 @@ struct BuracoLayout {
 
     /// As maiores cartas com que tudo cabe. Antes de encolher, aperta os jogos, e as canastras primeiro.
     private static func fit(state: BuracoRules.State, size: CGSize) -> Fit {
-        var width = max(smallest, min(92, size.width / 9).rounded(.down))
+        var width = max(smallest, min(160, size.width / 9).rounded(.down))
         while true {
             for step in steps {
                 let isLast = width <= smallest && step == steps.last

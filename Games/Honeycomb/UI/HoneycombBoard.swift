@@ -33,7 +33,7 @@ struct HoneycombBoard: View {
         let points = (state.cells + state.openCells).map(unit.center)
         let minX = points.map(\.x).min()! - sqrt(3) / 2, maxX = points.map(\.x).max()! + sqrt(3) / 2
         let minY = points.map(\.y).min()! - 1, maxY = points.map(\.y).max()! + 1
-        let radius = max(6, min(size.width / (maxX - minX), size.height / (maxY - minY), 46))
+        let radius = max(6, min(size.width / (maxX - minX), size.height / (maxY - minY), 90))
         return HexLayout(radius: radius, origin: CGPoint(x: size.width / 2 - (minX + maxX) / 2 * radius,
                                                          y: size.height / 2 - (minY + maxY) / 2 * radius))
     }

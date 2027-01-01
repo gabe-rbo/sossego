@@ -22,7 +22,7 @@ struct GoLayout {
         let length = min(width, height)
         var cell = (length / CGFloat(side + 1)).rounded(.down)
         if cell < 26 { cell = ((length - 26) / CGFloat(side)).rounded(.down) }
-        self.cell = max(1, min(76, cell))
+        self.cell = max(1, min(GridMetrics.largestCell, cell))
         margin = max(13, (self.cell / 2).rounded(.down))
     }
 }

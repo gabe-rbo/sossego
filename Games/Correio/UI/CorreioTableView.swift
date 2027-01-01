@@ -12,6 +12,9 @@ enum TableFit {
     init(_ size: CGSize) {
         self = size.width < 715 ? .narrow : size.width > 900 && size.height > 560 ? .roomy : .compact
     }
+
+    /// Quanto as cartas crescem além do tamanho da mesa espaçosa.
+    static func growth(_ size: CGSize) -> CGFloat { min(1.8, max(1, min(size.width / 1000, size.height / 590))) }
 }
 
 struct CorreioTableView: View {
@@ -26,7 +29,7 @@ struct CorreioTableView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { space in table(TableFit(space.size)) }
+        GeometryReader { space in table(TableFit(space.size), TableFit.growth(space.size)) }
             .focusable()
             .focused($isFocused)
             .focusEffectDisabled()
@@ -40,20 +43,20 @@ struct CorreioTableView: View {
             }
     }
 
-    private func table(_ fit: TableFit) -> some View {
+    private func table(_ fit: TableFit, _ growth: CGFloat) -> some View {
         HStack(spacing: 14) {
             VStack(spacing: fit == .narrow ? 7 : 10) {
                 HStack(alignment: .top, spacing: fit == .narrow ? 6 : 10) {
                     ForEach(1..<state.players, id: \.self) { seat in
                         CorreioSeatView(state: state, seat: seat, choose: chooser(seat),
-                                        cardWidth: fit == .roomy ? 62 : fit == .compact ? 44 : 36)
+                                        cardWidth: fit == .roomy ? 62 * growth : fit == .compact ? 44 : 36)
                     }
                 }
                 if fit == .narrow { GuestStrip(state: state) }
                 Spacer(minLength: 0)
                 stage(fit)
                 Spacer(minLength: 0)
-                mine(fit)
+                mine(fit, growth)
             }
             .frame(maxWidth: .infinity)
             if fit != .narrow { GuestList(state: state).frame(width: fit == .roomy ? 236 : 200) }
@@ -148,8 +151,8 @@ struct CorreioTableView: View {
         [state.guest(of: 0), state.phase == .play && state.turn == 0 ? state.drawnGuest : nil].compactMap { $0 }
     }
 
-    private func mine(_ fit: TableFit) -> some View {
-        let width: CGFloat = fit == .roomy ? 150 : 104
+    private func mine(_ fit: TableFit, _ growth: CGFloat) -> some View {
+        let width: CGFloat = fit == .roomy ? (150 * growth).rounded() : 104
         return HStack(alignment: .bottom, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {

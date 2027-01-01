@@ -18,7 +18,7 @@ struct VeredasCamera: Equatable {
         }
         // Uma casa de folga em volta, para as jogadas novas.
         let rows = CGFloat(bottom - top + 3), columns = CGFloat(right - left + 3)
-        let fitted = min(size.width / columns, size.height / rows, 92)
+        let fitted = min(size.width / columns, size.height / rows, 150)
         tile = max(8, fitted * zoom)
         origin = CGPoint(
             x: size.width / 2 + pan.width - (CGFloat(left - 1) + columns / 2) * tile,

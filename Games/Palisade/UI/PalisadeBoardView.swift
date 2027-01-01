@@ -18,7 +18,7 @@ struct PalisadeBoardView: View {
     @State private var boardSpace = CGSize.zero
 
     /// O mesmo limite do `GridBoard`, para as contas baterem.
-    private static let maximumCell: CGFloat = 64
+    private static let maximumCell = GridMetrics.largestCell
 
     private struct Gesture {
         let button: GridPointerEvent.Button

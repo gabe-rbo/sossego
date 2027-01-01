@@ -23,11 +23,11 @@ struct BatalhaNavalBattle: View {
     var body: some View {
         GeometryReader { proxy in
             let margin = BatalhaNavalSeaFrame<EmptyView>.margin
-            let right = max(160, min(300, proxy.size.width * 0.3)).rounded()
+            let right = max(160, min(420, proxy.size.width * 0.3)).rounded()
             let gap: CGFloat = proxy.size.width > 700 ? 28 : 14
-            let big = max(1, min(58, (proxy.size.width - right - gap - margin) / 10,
+            let big = max(1, min(GridMetrics.largestCell, (proxy.size.width - right - gap - margin) / 10,
                                  (proxy.size.height - margin - 72) / 10).rounded(.down))
-            let small = max(1, min(28, (right - margin) / 10, big * 0.7).rounded(.down))
+            let small = max(1, min(40, (right - margin) / 10, big * 0.7).rounded(.down))
             let marks = state.marks(on: 1)
             HStack(alignment: .top, spacing: gap) {
                 VStack(spacing: 6) {

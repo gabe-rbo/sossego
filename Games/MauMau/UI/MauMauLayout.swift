@@ -35,7 +35,7 @@ struct MauMauLayout {
         repeat {
             rows += 1
             let heights = 3.1 + CGFloat(rows - 1) * Self.rowStep
-            metrics = CardMetrics(width: max(36, min(112, (size.height - fixed) / (heights * 1.4), size.width / 7.8)))
+            metrics = CardMetrics(width: max(36, min(200, (size.height - fixed) / (heights * 1.4), size.width / 7.8)))
         } while rows < 5 && rows * (Int((size.width - metrics.width) / (metrics.width * Self.indexStep)) + 1) < cards.count
         let perRow = max(1, Int((Double(cards.count) / Double(rows)).rounded(.up)))
         let (width, height) = (metrics.width, metrics.height)

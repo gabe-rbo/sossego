@@ -20,7 +20,7 @@ struct InvasionBoard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let unit = max(1, min(proxy.size.width / InvasionState.width, proxy.size.height / InvasionState.height, 30))
+            let unit = max(1, min(proxy.size.width / InvasionState.width, proxy.size.height / InvasionState.height))
             Live(session) { state, progress in
                 let drawing = InvasionDrawing(state: state, progress: session.isRunning ? progress : 0, unit: unit)
                 Canvas { context, _ in drawing.draw(&context) }

@@ -21,13 +21,13 @@ struct CanteiroLayout: Equatable {
     /// Lado a lado quando a janela é larga; senão a mão vai embaixo. Vale o que der o jardim maior.
     init(size: CGSize, side: Int) {
         let count = CGFloat(side), gap = Self.gap, title = Self.titleHeight
-        func cellFor(_ length: CGFloat) -> CGFloat { max(4, min(46, length / count).rounded(.down)) }
+        func cellFor(_ length: CGFloat) -> CGFloat { max(4, min(110, length / count).rounded(.down)) }
 
-        let slotWidth = max(20, min(68, size.width / 11).rounded(.down))
+        let slotWidth = max(20, min(100, size.width / 11).rounded(.down))
         let lowMini = max(3, ((slotWidth - 4) / 5).rounded(.down))
         let lowSlot = lowMini * 3 + 8
         let low = cellFor(min(size.width - 128 - gap, size.height - 2 * lowSlot - title - 8))
-        let panelWidth = max(240, min(340, size.width - size.height - gap))
+        let panelWidth = max(240, min(460, size.width - size.height - gap))
         let beside = cellFor(min(size.height, size.width - panelWidth - gap))
 
         if beside >= low {
@@ -46,7 +46,7 @@ struct CanteiroLayout: Equatable {
             var best = (columns: 6, mini: CGFloat(0))
             for columns in 4...9 {
                 let rows = CGFloat((21 + columns - 1) / columns)
-                let fit = min((panelWidth / CGFloat(columns) - 4) / 5, (room / rows - 6) / 3, 16).rounded(.down)
+                let fit = min((panelWidth / CGFloat(columns) - 4) / 5, (room / rows - 6) / 3, 24).rounded(.down)
                 if fit > best.mini { best = (columns, fit) }
             }
             mini = max(3, best.mini)

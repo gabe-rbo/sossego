@@ -10,7 +10,7 @@ struct TowersLayout {
     let cell: CGFloat
     let margin: CGFloat
 
-    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = 72) {
+    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = GridMetrics.largestCell) {
         self.side = side
         // A margem das pistas mede sete décimos de casa de cada lado.
         cell = max(1, min(maximumCell, min(size.width, size.height) / (CGFloat(side) + 1.4)).rounded(.down))

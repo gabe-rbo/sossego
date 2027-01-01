@@ -6,7 +6,7 @@ import SwiftUI
 struct HexGeometry: Equatable {
     enum Edge: CaseIterable { case top, bottom, left, right }
 
-    static let maximumRadius: CGFloat = 34
+    static let maximumRadius: CGFloat = 90
     /// Largura visível da faixa de cada borda, em raios.
     static let band: CGFloat = 0.4
 

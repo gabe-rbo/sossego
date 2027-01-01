@@ -12,28 +12,35 @@ struct FloodBoardView: View {
 
     var body: some View {
         let painter = FloodPainter(state: state), reachable = state.reachable, area = state.area
-        VStack(spacing: 14) {
-            GridBoard(
-                size: state.size, maximumCell: 80, label: { label($0, area) },
-                onPointer: { event in
-                    if event.phase == .began, let cell = event.cell { fill(state.cells[state.size.index(cell)]) }
-                }, onKey: key, draw: painter.draw)
-            HStack(spacing: 16) {
-                VStack(spacing: 0) {
-                    Text("\(state.movesLeft)")
-                        .font(.title2.weight(.semibold).monospacedDigit())
-                    Text(state.movesLeft == 1 ? "jogada" : "jogadas")
-                        .font(.callout)
+        GeometryReader { proxy in
+            // As cores ficam onde o tabuleiro perde menos: ao lado em janelas largas, embaixo nas altas.
+            let isWide = proxy.size.width - 128 > proxy.size.height - 58
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 14))
+            let palette = isWide ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
+            let buttons = isWide ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            layout {
+                GridBoard(
+                    size: state.size, label: { label($0, area) },
+                    onPointer: { event in
+                        if event.phase == .began, let cell = event.cell { fill(state.cells[state.size.index(cell)]) }
+                    }, onKey: key, draw: painter.draw)
+                palette {
+                    VStack(spacing: 0) {
+                        Text("\(state.movesLeft)")
+                            .font(.title2.weight(.semibold).monospacedDigit())
+                        Text(state.movesLeft == 1 ? "jogada" : "jogadas")
+                            .font(.callout)
+                    }
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 64)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(state.movesLeft == 1 ? "Resta 1 jogada" : "Restam \(state.movesLeft) jogadas")
+                    buttons {
+                        ForEach(0..<state.colors, id: \.self) { color in button(color, canFill: reachable.contains(color)) }
+                    }
                 }
-                .foregroundStyle(Theme.ink)
-                .frame(width: 64)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(state.movesLeft == 1 ? "Resta 1 jogada" : "Restam \(state.movesLeft) jogadas")
-                HStack(spacing: 8) {
-                    ForEach(0..<state.colors, id: \.self) { color in button(color, canFill: reachable.contains(color)) }
-                }
+                .frame(width: isWide ? 64 : nil, height: isWide ? nil : 44)
             }
-            .frame(height: 44)
         }
     }
 

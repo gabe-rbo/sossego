@@ -180,7 +180,7 @@ struct FairBoard: View {
         GeometryReader { proxy in
             let cards = hand
             let count = CGFloat(max(9, cards.count))
-            let width = max(38, min(96, (proxy.size.width + 6) / count - 6))
+            let width = max(38, min(150, (proxy.size.width + 6) / count - 6, (proxy.size.height - 110) / 2.9))
             let spacing = min(6, (proxy.size.width - CGFloat(cards.count) * width) / CGFloat(max(1, cards.count - 1)))
             VStack(spacing: 10) {
                 FairCounter(state: state, selection: selected, counting: counting, width: width * 0.78)

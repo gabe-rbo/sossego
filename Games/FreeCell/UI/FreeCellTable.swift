@@ -244,7 +244,7 @@ struct FreeCellLayout {
         let gapRatio: CGFloat = 0.18
         // A altura reserva espaço para uma coluna de tamanho comum; as maiores se apertam.
         metrics = CardMetrics(width: min(
-            available.width / (columns + (columns - 1) * gapRatio), available.height / 5.4, 132))
+            available.width / (columns + (columns - 1) * gapRatio), available.height / 5.4))
         let gap = metrics.width * gapRatio
         let left = (available.width - columns * metrics.width - (columns - 1) * gap) / 2
         func x(_ column: Int) -> CGFloat { left + CGFloat(column) * (metrics.width + gap) }

@@ -20,7 +20,7 @@ struct BricksBoard: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let unit = max(1, min(proxy.size.width / BricksState.width, proxy.size.height / BricksState.height, 70))
+            let unit = max(1, min(proxy.size.width / BricksState.width, proxy.size.height / BricksState.height))
             ZStack {
                 Live(session) { state, _ in
                     BrickWall(bricks: state.bricks, unit: unit).equatable()

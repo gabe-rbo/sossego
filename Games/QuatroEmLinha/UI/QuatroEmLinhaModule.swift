@@ -162,7 +162,7 @@ private struct FourTable: View {
 
     /// O maior lado de casa que cabe, em pontos inteiros.
     private func cell(_ width: CGFloat, _ available: CGFloat) -> CGFloat {
-        var cell = min(96, width / (CGFloat(state.position.columns) + 0.32)).rounded(.down)
+        var cell = min(GridMetrics.largestCell, width / (CGFloat(state.position.columns) + 0.32)).rounded(.down)
         while cell > 8, height(cell) > available { cell -= 1 }
         return max(8, cell)
     }

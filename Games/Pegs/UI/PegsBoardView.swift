@@ -25,7 +25,7 @@ struct PegsBoardView: View {
 
     var body: some View {
         let painter = PegsPainter(state: state, hint: hint, selected: selected, carried: drag?.location)
-        GridBoard(size: board.size, maximumCell: 72, cursorStart: middle, label: label, onPointer: point, onKey: key, draw: painter.draw)
+        GridBoard(size: board.size, cursorStart: middle, label: label, onPointer: point, onKey: key, draw: painter.draw)
             // Dois tabuleiros sorteados podem ter o mesmo tamanho e formas diferentes: o cursor recomeça em um furo.
             .id(board.holes)
             .onChange(of: state) {

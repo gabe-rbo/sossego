@@ -16,7 +16,7 @@ struct DobraBoardView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let side = max(1, min(proxy.size.width, proxy.size.height, 520).rounded(.down))
+            let side = max(1, min(proxy.size.width, proxy.size.height, 960).rounded(.down))
             let cell = (side / CGFloat(state.side)).rounded(.down)
             let length = cell * CGFloat(state.side)
 

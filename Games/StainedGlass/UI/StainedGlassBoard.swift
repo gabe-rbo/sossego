@@ -32,7 +32,7 @@ struct StainedGlassBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let cell = max(8, floor(min(proxy.size.width / CGFloat(grid.columns),
-                                        proxy.size.height / CGFloat(grid.rows), 76)))
+                                        proxy.size.height / CGFloat(grid.rows), GridMetrics.largestCell)))
             let width = cell * CGFloat(grid.columns), height = cell * CGFloat(grid.rows)
 
             ZStack(alignment: .topLeading) {

@@ -153,7 +153,7 @@ private struct ShogiTable: View {
             // O painel só entra se o tabuleiro ficar de bom tamanho ao lado dele.
             let showsPanel = (proxy.size.width - panel - gap) / columns >= min(44, (proxy.size.height - ShogiBoard.header) / rows)
             let width = showsPanel ? proxy.size.width - panel - gap : proxy.size.width
-            let cell = max(1, min(84, min(width / columns, (proxy.size.height - ShogiBoard.header) / rows)).rounded(.down))
+            let cell = max(1, min(GridMetrics.largestCell, min(width / columns, (proxy.size.height - ShogiBoard.header) / rows)).rounded(.down))
             HStack(spacing: gap) {
                 ShogiBoard(state: state, session: session, bottom: bottom, cell: cell).zIndex(1)
                 if showsPanel {

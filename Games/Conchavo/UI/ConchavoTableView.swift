@@ -12,6 +12,9 @@ enum TableFit {
     init(_ size: CGSize) {
         self = size.width < 715 ? .narrow : size.width > 900 && size.height > 560 ? .roomy : .compact
     }
+
+    /// Quanto as cartas crescem além do tamanho da mesa espaçosa.
+    static func growth(_ size: CGSize) -> CGFloat { min(1.8, max(1, min(size.width / 1000, size.height / 590))) }
 }
 
 struct ConchavoTableView: View {
@@ -38,7 +41,7 @@ struct ConchavoTableView: View {
     }
 
     var body: some View {
-        GeometryReader { space in table(TableFit(space.size)) }
+        GeometryReader { space in table(TableFit(space.size), TableFit.growth(space.size)) }
             .animation(reduceMotion ? nil : Theme.motion, value: state.coins)
             .focusable()
             .focused($isFocused)
@@ -61,18 +64,18 @@ struct ConchavoTableView: View {
             }
     }
 
-    private func table(_ fit: TableFit) -> some View {
+    private func table(_ fit: TableFit, _ growth: CGFloat) -> some View {
         HStack(spacing: 14) {
             VStack(spacing: fit == .narrow ? 8 : 12) {
                 HStack(alignment: .top, spacing: fit == .narrow ? 5 : 8) {
                     ForEach(1..<state.options.players, id: \.self) { seat in
-                        ConchavoSeatView(state: state, seat: seat, choose: target(seat), cardWidth: fit == .roomy ? 50 : 32)
+                        ConchavoSeatView(state: state, seat: seat, choose: target(seat), cardWidth: fit == .roomy ? 50 * growth : 32)
                     }
                 }
                 Spacer(minLength: 0)
                 stage(fit)
                 Spacer(minLength: 0)
-                mine(fit)
+                mine(fit, growth)
             }
             .frame(maxWidth: .infinity)
             if fit != .narrow { ConchavoLogView(events: state.log).frame(width: fit == .roomy ? 240 : 204) }
@@ -172,8 +175,8 @@ struct ConchavoTableView: View {
 
     // MARK: Minha parte
 
-    private func mine(_ fit: TableFit) -> some View {
-        let cardWidth: CGFloat = fit == .roomy ? 128 : fit == .compact ? 88 : 74, showsPower = fit != .narrow
+    private func mine(_ fit: TableFit, _ growth: CGFloat) -> some View {
+        let cardWidth: CGFloat = fit == .roomy ? (128 * growth).rounded() : fit == .compact ? 88 : 74, showsPower = fit != .narrow
         return HStack(alignment: .bottom, spacing: fit == .narrow ? 10 : 14) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: fit == .narrow ? 5 : 8) {
@@ -213,7 +216,7 @@ struct ConchavoTableView: View {
                 }
                 if fit == .narrow { logButton }
             }
-            .frame(maxWidth: 470)
+            .frame(maxWidth: 470 * growth)
         }
     }
 

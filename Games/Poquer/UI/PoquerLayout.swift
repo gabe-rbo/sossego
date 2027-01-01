@@ -25,7 +25,7 @@ struct PoquerLayout {
     init(state: PoquerRules.State, size: CGSize) {
         let others = state.seatCount - 1, column = size.width / CGFloat(others)
         let fixed = Self.badgeHeight + Self.statusHeight + Self.controlsHeight + Self.potHeight + 2 * Self.tagSpace + 38
-        metrics = CardMetrics(width: max(34, min(108, (size.height - fixed) / (3 * 1.4), size.width / 5.6, column / 1.7)))
+        metrics = CardMetrics(width: max(34, min(200, (size.height - fixed) / (3 * 1.4), size.width / 5.6, column / 1.7)))
         let (width, height) = (metrics.width, metrics.height)
 
         // No fim da mão sobra a fileira dos valores, e a frase, que pode falar de vários potes, ocupa esse lugar.

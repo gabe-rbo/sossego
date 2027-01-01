@@ -59,7 +59,7 @@ private struct FreeCellScreen: View {
                 FreeCellTable(
                     state: state, hint: assistant.hint, canAct: session.acceptsInput,
                     play: { session.play($0) }, collect: collect, askHint: assistant.request)
-                    .hints(assistant)
+                    .hints(assistant, goesBeside: false)
             },
             optionsForm: { options in
                 Picker("Células livres", selection: options.freeCells) {

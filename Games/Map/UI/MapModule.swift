@@ -49,7 +49,7 @@ private struct MapScreen: View {
             result: { _, _ in GameResult("Mapa pronto", "Quatro cores bastaram, e nenhuma vizinha se repete.") },
             board: { state in
                 MapBoardView(state: state, hint: hints.hint, session: session, requestHint: hints.request)
-                    .hints(hints)
+                    .hints(hints, goesBeside: false)
             },
             optionsForm: { options in
                 Picker("Tamanho", selection: options.size) {

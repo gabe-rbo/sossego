@@ -118,7 +118,7 @@ struct GoBoardView: View {
             let wood = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 8)
             context.fill(wood, with: .color(GoStyle.wood))
             context.stroke(wood, with: .color(GoStyle.woodEdge), lineWidth: 1.5)
-            let font = Font.system(size: min(13, max(10, cell * 0.24)), weight: .semibold, design: .rounded)
+            let font = Font.system(size: min(18, max(10, cell * 0.24)), weight: .semibold, design: .rounded)
             for index in 0..<side {
                 let offset = margin + (CGFloat(index) + 0.5) * cell
                 context.draw(Text(GoText.column(index)).font(font).foregroundStyle(GoStyle.onWood),

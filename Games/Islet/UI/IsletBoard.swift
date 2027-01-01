@@ -36,7 +36,7 @@ struct IsletBoard: View {
     private var field: some View {
         GeometryReader { proxy in
             let unit = max(10, floor(min(proxy.size.width / CGFloat(IsletState.size.columns),
-                                         proxy.size.height / CGFloat(IsletState.size.rows), 56)))
+                                         proxy.size.height / CGFloat(IsletState.size.rows), GridMetrics.largestCell)))
             let drawing = IsletDrawing(unit: unit)
             Canvas { context, _ in draw(drawing, &context) }
                 .frame(width: drawing.size.width, height: drawing.size.height)

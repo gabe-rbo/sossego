@@ -20,7 +20,7 @@ struct GomokuTable: View {
             let length = min(isWide ? size.width - Self.panel - Self.gap : size.width,
                              hasBar ? size.height - Self.bar - 8 : size.height)
             // As coordenadas pedem ao menos treze pontos de cada lado.
-            let cell = max(8, min(64, min(length / 16, (length - 26) / 15).rounded(.down)))
+            let cell = max(8, min(GridMetrics.largestCell, min(length / 16, (length - 26) / 15).rounded(.down)))
             let margin = max(13, (cell / 2).rounded(.down))
             let board = GomokuBoardView(state: state, session: session, cell: cell, margin: margin)
             Group {

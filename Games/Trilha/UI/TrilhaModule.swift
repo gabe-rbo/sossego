@@ -154,7 +154,7 @@ private struct TrilhaTable: View {
             let fits = proxy.size.width - panel - gap >= min(tall, 420)
             let width = fits ? proxy.size.width - panel - gap : proxy.size.width
             let side = min(width, tall)
-            let cell = max(8, min(104, side / 7.48, (side - 24) / 7).rounded(.down))
+            let cell = max(8, min(GridMetrics.largestCell, side / 7.48, (side - 24) / 7).rounded(.down))
             let length = cell * 7 + 2 * TrilhaBoard.margin(cell)
             // Quem está jogando contra o computador fica embaixo.
             let bottom = state.computerSeat == nil ? TrilhaColor.white : state.humanColor

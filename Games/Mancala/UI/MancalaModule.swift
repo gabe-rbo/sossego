@@ -138,7 +138,7 @@ private struct MancalaTable: View {
     var body: some View {
         GeometryReader { proxy in
             let tall = proxy.size.height - 2 * (Self.bar + 14)
-            let cell = max(20, min(150, proxy.size.width / MancalaLayout.columns, tall / MancalaLayout.rows).rounded(.down))
+            let cell = max(20, min(240, proxy.size.width / MancalaLayout.columns, tall / MancalaLayout.rows).rounded(.down))
             // Quem está jogando contra o computador fica embaixo.
             let bottom = state.computerSeat == nil ? MancalaSide.south : state.humanSide
             let layout = MancalaLayout(cell: cell, bottom: bottom)

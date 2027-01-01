@@ -178,7 +178,7 @@ private struct ReversiTable: View {
             let side = CGFloat(state.position.side)
             let fits = proxy.size.width - panel - gap >= min(proxy.size.height, 400)
             let width = fits ? proxy.size.width - panel - gap : proxy.size.width
-            let cell = max(1, min(92, min(width, proxy.size.height) / side).rounded(.down))
+            let cell = max(1, min(GridMetrics.largestCell, min(width, proxy.size.height) / side).rounded(.down))
             HStack(spacing: gap) {
                 ReversiBoard(state: state, session: session, showsTargets: showsTargets, cell: cell)
                 if fits {

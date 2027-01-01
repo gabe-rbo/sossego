@@ -47,7 +47,7 @@ struct TrucoLayout {
         // Numa janela estreita, quem está dos lados joga embaixo da própria mão, e não ao lado: as cartas de todos crescem.
         let inColumn = min((size.height - 150) / 4 / 1.4, (size.width / 2 - 72) / 3)
         let isStacked = !isDuel && inColumn > inRow * 1.15
-        metrics = CardMetrics(width: max(34, min(110, isStacked ? inColumn : inRow)))
+        metrics = CardMetrics(width: max(34, min(200, isStacked ? inColumn : inRow)))
         let (width, height) = (metrics.width, metrics.height)
         // O bastante para ver o número e o naipe de cada carta coberta em parte.
         let step = metrics.width * 0.5

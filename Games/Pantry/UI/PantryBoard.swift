@@ -15,7 +15,7 @@ struct PantryBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let unit = max(8, floor(min(proxy.size.width / CGFloat(PantryMaze.size.columns),
-                                        proxy.size.height / CGFloat(PantryMaze.size.rows), 52)))
+                                        proxy.size.height / CGFloat(PantryMaze.size.rows))))
             let size = PantryDrawing(unit: unit).size
             ZStack {
                 Live(session) { state, _ in PantryShelves(level: state.level, unit: unit).equatable() }

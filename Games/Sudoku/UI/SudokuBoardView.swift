@@ -15,9 +15,14 @@ struct SudokuBoardView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(spacing: 14) {
-            board
-            controls
+        GeometryReader { proxy in
+            // Os botões ficam onde o tabuleiro perde menos: ao lado em janelas largas, embaixo nas altas.
+            let isWide = proxy.size.width - 170 > proxy.size.height - 104
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 20)) : AnyLayout(VStackLayout(spacing: 14))
+            layout {
+                board
+                controls(isWide: isWide)
+            }
         }
         .focusable()
         .focused($isFocused)
@@ -39,7 +44,7 @@ struct SudokuBoardView: View {
     private var board: some View {
         GeometryReader { proxy in
             let side = state.side
-            let cell = max(1, min(64, min(proxy.size.width, proxy.size.height) / CGFloat(side)).rounded(.down))
+            let cell = max(1, min(GridMetrics.largestCell, min(proxy.size.width, proxy.size.height) / CGFloat(side)).rounded(.down))
             let painter = SudokuPainter(state: state, selected: selected, hint: hint, cell: cell)
 
             Canvas { context, _ in painter.draw(&context) }
@@ -87,10 +92,14 @@ struct SudokuBoardView: View {
 
     // MARK: Botões
 
-    private var controls: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(1...state.side, id: \.self) { digit in
+    private func controls(isWide: Bool) -> some View {
+        // De pé, números e ferramentas dividem a mesma largura, três números por linha.
+        let width: CGFloat = 150, third = (width - 12) / 3
+        let rows = isWide ? stride(from: 1, through: state.side, by: 3).map { Array($0...min($0 + 2, state.side)) } : [Array(1...state.side)]
+        let actions = isWide ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(spacing: isWide ? 16 : 10) {
+            Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                ForEach(rows, id: \.self) { row in GridRow { ForEach(row, id: \.self) { digit in
                     let left = state.remaining[digit - 1]
                     Button {
                         enter(digit)
@@ -99,27 +108,31 @@ struct SudokuBoardView: View {
                             Text("\(digit)").font(.title2.weight(.semibold)).fontDesign(.rounded)
                             Text("\(left)").font(.caption2).foregroundStyle(Theme.quietInk)
                         }
-                        .frame(width: 26, height: 38)
+                        .frame(width: isWide ? third - 22 : 26, height: 38)
                     }
                     .buttonStyle(.action)
                     .available(left > 0)
                     .accessibilityLabel("Número \(digit), faltam \(left)")
-                }
+                } } }
             }
-            HStack(spacing: 8) {
-                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil") }
+            actions {
+                Toggle(isOn: $isNoting) { Label("Anotar", systemImage: "pencil").frame(maxWidth: isWide ? .infinity : nil) }
                     .toggleStyle(.button)
                     .help("Anotar (N)")
-                Button("Apagar", systemImage: "eraser", action: erase)
+                Button(action: erase) { Label("Apagar", systemImage: "eraser").frame(maxWidth: isWide ? .infinity : nil) }
                     .help("Apagar (Delete)")
-                Button("Anotar tudo", systemImage: "square.grid.3x3") {
+                Button {
                     session.play(.fillNotes)
                     isFocused = true
+                } label: {
+                    Label("Anotar tudo", systemImage: "square.grid.3x3").frame(maxWidth: isWide ? .infinity : nil)
                 }
                 .help("Escreve os candidatos de todas as casas vazias")
             }
             .buttonStyle(.action)
+            .frame(width: isWide ? width : nil)
         }
+        .fixedSize()
         .disabled(!session.acceptsInput)
     }
 

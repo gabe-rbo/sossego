@@ -10,7 +10,7 @@ struct UnequalLayout {
     let cell: CGFloat
     let gap: CGFloat
 
-    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = 64) {
+    init(side: Int, fitting size: CGSize, maximumCell: CGFloat = GridMetrics.largestCell) {
         self.side = side
         // O vão mede 36 centésimos de casa.
         cell = max(1, min(maximumCell, min(size.width, size.height) / (CGFloat(side) * 1.36 - 0.36)).rounded(.down))

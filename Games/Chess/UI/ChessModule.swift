@@ -115,7 +115,7 @@ private struct ChessTable: View {
             let gap: CGFloat = 24
             let showsPanel = proxy.size.width - panel - gap >= min(proxy.size.height, 400)
             let width = showsPanel ? proxy.size.width - panel - gap : proxy.size.width
-            let cell = max(1, min(92, min(width, proxy.size.height) / 8).rounded(.down))
+            let cell = max(1, min(GridMetrics.largestCell, min(width, proxy.size.height) / 8).rounded(.down))
             // Uma só pilha: o tabuleiro não é recriado quando o painel aparece ou some.
             HStack(spacing: gap) {
                 ChessBoard(state: state, session: session, isBlackAtBottom: isBlackAtBottom, cell: cell)

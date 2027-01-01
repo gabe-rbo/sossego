@@ -19,7 +19,7 @@ struct SnakeBoard: View {
     var body: some View {
         GeometryReader { proxy in
             let size = session.options.field.size
-            let cell = max(1, min(proxy.size.width / CGFloat(size.columns), proxy.size.height / CGFloat(size.rows), 44)
+            let cell = max(1, min(proxy.size.width / CGFloat(size.columns), proxy.size.height / CGFloat(size.rows))
                 .rounded(.down))
             ZStack {
                 SnakeField(size: size, wraps: session.options.wraps, cell: cell).equatable()

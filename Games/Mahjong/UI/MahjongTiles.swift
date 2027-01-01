@@ -30,7 +30,7 @@ struct MahjongMetrics {
         // A folga de 8 pontos é do contorno da peça escolhida.
         let width = max(8, min(
             (size.width - 8) / (columns + layers * thickness),
-            (size.height - 8) / (rows * ratio + layers * thickness), 76))
+            (size.height - 8) / (rows * ratio + layers * thickness), 150))
         tile = CGSize(width: width, height: width * ratio)
         depth = width * thickness
         let board = CGSize(width: columns * width + layers * depth, height: rows * tile.height + layers * depth)

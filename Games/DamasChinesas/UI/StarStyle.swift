@@ -83,7 +83,7 @@ struct StarGeometry: Equatable {
 
     init(fitting size: CGSize, point: Int) {
         // Doze intervalos de largura e dezesseis linhas de altura, mais a margem dos dois lados.
-        spacing = max(6, min(52, min(size.width / 13.7, size.height / (16 * 0.866 + 1.9))))
+        spacing = max(6, min(120, min(size.width / 13.7, size.height / (16 * 0.866 + 1.9))))
         margin = spacing * 0.85
         turns = (Star.points - point) % Star.points
     }

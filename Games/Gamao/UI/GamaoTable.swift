@@ -58,7 +58,7 @@ struct GamaoTable: View {
             let controls: CGFloat = 46
             let width = proxy.size.width - (showsPanel ? panel + gap : 0)
             let height = proxy.size.height - controls - 8 - (showsPanel ? 0 : strip + 8)
-            let unit = max(8, min(72, width / GamaoGeometry.columns, height / GamaoGeometry.rows))
+            let unit = max(8, min(GridMetrics.largestCell, width / GamaoGeometry.columns, height / GamaoGeometry.rows))
             let geometry = GamaoGeometry(unit: unit)
             // Numa janela baixa o tabuleiro estreita, mas o placar e os botões não precisam estreitar junto.
             let bars = min(width, max(geometry.size.width, 500))

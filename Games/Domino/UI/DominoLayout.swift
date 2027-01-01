@@ -150,7 +150,7 @@ enum DominoLayout {
     }
 
     /// O maior lado curto de uma peça na mesa, em pontos.
-    static let maximumScale: CGFloat = 40
+    static let maximumScale: CGFloat = 72
 
     /// A abertura fica no centro enquanto a fila couber assim; depois a mesa só desliza o necessário.
     /// A largura nunca passa de `fold`, então na horizontal nada se move.

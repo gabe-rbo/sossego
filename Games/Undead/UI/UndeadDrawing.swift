@@ -9,7 +9,7 @@ struct UndeadLayout {
     let cell: CGFloat
     let margin: CGFloat
 
-    init(size: GridSize, fitting space: CGSize, maximumCell: CGFloat = 84) {
+    init(size: GridSize, fitting space: CGSize, maximumCell: CGFloat = GridMetrics.largestCell) {
         self.size = size
         // A margem das pistas mede sete décimos de casa de cada lado.
         let side = min(space.width / (CGFloat(size.columns) + 1.4), space.height / (CGFloat(size.rows) + 1.4))

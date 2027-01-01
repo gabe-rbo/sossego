@@ -17,7 +17,7 @@ struct CachetaOverlays: View {
     private var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: layout.metrics.cornerRadius, style: .continuous)
     }
-    private var tagSize: CGFloat { max(9, min(13, layout.metrics.width * 0.14)) }
+    private var tagSize: CGFloat { max(9, min(18, layout.metrics.width * 0.14)) }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
