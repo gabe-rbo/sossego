@@ -471,6 +471,8 @@ struct BuracoTableView: View {
         if draft.missing > 0 {
             return "Somam \(tally(draft.points)) de \(tally(state.options.openingMinimum)) pontos. Selecione outro jogo e clique no +."
         }
+        // A soma basta, mas a mão ficaria com cartas de menos.
+        if draft.move == nil, case .refused(let reason) = BuracoActions(state: state, draft: draft).confirm() { return reason }
         return "Somam \(tally(draft.points)) pontos. Confirme, ou clique em um jogo montado para desfazê-lo."
     }
 
