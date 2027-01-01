@@ -8,8 +8,8 @@ enum VincoGenerator {
         let (goal, level) = (options.goal, options.level)
         let salt = UInt64(folds * 16 + goal.rawValue * 4 + level.rawValue)
         var random = SeededGenerator(seed: seed ^ salt << 48)
-        // Com cinco dobras a folha pequena acaba em um farelo.
-        let side = level == .easy && folds < 5 ? 4 : 6
+        // Na folha pequena quase não há desenhos de caber que peçam cinco dobras.
+        let side = level == .easy && (folds < 5 || goal == .shape) ? 4 : 6
         let sheet = VincoState.sheet(side), table = VincoState.table(side)
         while true {
             try Task.checkCancellation()

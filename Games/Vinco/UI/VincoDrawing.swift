@@ -74,7 +74,7 @@ struct VincoPainter {
     var showsDots = true
 
     func draw(_ context: inout GraphicsContext) {
-        if showsDots { dots(&context, Theme.line) }
+        if showsDots { dots(&context, Theme.faintInk) }
         hatch(&context)
         if let fold {
             let (kept, moved) = stack.split(by: fold)
@@ -92,7 +92,7 @@ struct VincoPainter {
         } else {
             for layer in stack.layers { draw(layer.corners.map(layout.location), layer.showsFront, &context) }
         }
-        if showsDots { dots(&context, VincoInk.edge.opacity(0.28), onPaper: true) }
+        if showsDots { dots(&context, VincoInk.edge.opacity(0.75)) }
         outline(&context)
         if let landing {
             let path = path(around: landing)
@@ -124,9 +124,9 @@ struct VincoPainter {
         }
     }
 
-    /// Os cantos das casas, para mirar. No papel, mais fracos.
-    private func dots(_ context: inout GraphicsContext, _ color: Color, onPaper: Bool = false) {
-        let radius = max(1.2, layout.cell * 0.028)
+    /// Os cantos das casas, para mirar.
+    private func dots(_ context: inout GraphicsContext, _ color: Color) {
+        let radius = max(1.7, layout.cell * 0.032)
         var path = Path()
         for y in layout.range.dropFirst().dropLast() {
             for x in layout.range.dropFirst().dropLast() {

@@ -17,7 +17,7 @@ struct VincoBoardView: View {
     @State private var isCancelled = false
     @State private var shown = 0.0
     @State private var before: PaperStack?
-    /// A dobra que o ponteiro soltou já estava desenhada: não se anima outra vez.
+    /// A dobra que se estava mostrando já aparecia feita: não se anima outra vez.
     @State private var wasDropped = false
     @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -202,13 +202,7 @@ struct VincoBoardView: View {
                 held = Fold.carrying(fromX: from.x, fromY: from.y, toX: to.x, toY: to.y)
             }
             .onEnded { _ in
-                if !isCancelled, let held {
-                    if refusal == nil { wasDropped = true }
-                    if !session.play(.fold(held)) {
-                        wasDropped = false
-                        refuse()
-                    }
-                }
+                if !isCancelled, let held { play(held) }
                 held = nil
                 isDragging = false
                 isCancelled = false
@@ -285,6 +279,15 @@ struct VincoBoardView: View {
     private func commit() {
         guard canAim else { return }
         guard let fold = held else { return aimFirst() }
-        if !session.play(.fold(fold)) { refuse() }
+        play(fold)
+    }
+
+    /// Faz a dobra que está à mostra.
+    private func play(_ fold: Fold) {
+        wasDropped = state.refusal(of: fold) == nil
+        if !session.play(.fold(fold)) {
+            wasDropped = false
+            refuse()
+        }
     }
 }

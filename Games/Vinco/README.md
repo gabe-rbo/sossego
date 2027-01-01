@@ -30,8 +30,8 @@ Uma folha de papel, uma área tracejada e poucas dobras. Os desenhos são sortea
 
 ## Dificuldade
 
-- **Fácil.** Folha de 4 por 4 casas (6 por 6 com cinco dobras). Há um caminho em que toda dobra segue um lado do tracejado.
-- **Médio.** O mesmo, sempre em uma folha de 6 por 6, com mais retas para escolher.
+- **Fácil.** Folha de 4 por 4 casas. Há um caminho em que toda dobra segue um lado do tracejado.
+- **Médio.** O mesmo, sempre em uma folha de 6 por 6, com mais retas para escolher. Em **Caber dentro** com cinco dobras, o Fácil também usa essa folha e fica igual ao Médio.
 - **Difícil.** Folha de 6 por 6. Com o mínimo de dobras, pelo menos uma cai onde o tracejado não mostra.
 
 ## Para começar bem
